@@ -14,11 +14,11 @@ const messages = {
   en: {
     workbench: "Workbench",
     runs: "Runs",
-    compare: "Compare",
+    compare: "Performance",
     extensions: "Extensions",
     ready: "System ready",
     connectionLost: "Connection unavailable",
-    agentFirst: "Agent-first knowledge surgery",
+    agentFirst: "Unlearn, inject, edit",
     planIntent: "Describe the knowledge change",
     intentPlaceholder:
       "Example: Edit 2 CounterFact facts on Qwen2.5-1.5B with ROME, then evaluate locality.",
@@ -258,11 +258,11 @@ const messages = {
   zh: {
     workbench: "工作台",
     runs: "运行",
-    compare: "对比",
+    compare: "性能对比",
     extensions: "扩展",
     ready: "系统就绪",
     connectionLost: "连接暂不可用",
-    agentFirst: "智能体优先的知识手术",
+    agentFirst: "知识遗忘、注入与编辑",
     planIntent: "描述你的知识更新目标",
     intentPlaceholder:
       "示例：使用 ROME 在 Qwen2.5-1.5B 上编辑 2 条 CounterFact 事实，并评估局部性。",

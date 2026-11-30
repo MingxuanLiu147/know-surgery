@@ -30,6 +30,8 @@ or inputs. Review a smoke run at its own budget. The helper caps the case budget
 `trainer.args.max_steps=1` for injection and unlearning. Use the operation's run skill for
 another budget.
 
+For a short authorized run, keep the model command in the foreground. When a device mask is already set for the worker, omit `--cuda` to inherit it. Set a shell wait interval appropriate to the measured smoke duration and leave time for one status read. If the shell returns a running process handle, wait for its exit and read the saved trainer state or edit results before reporting. The same replay script can run the requested evaluator after a successful model command and save both exit statuses.
+
 ## Verify the outcome
 
 Inspect the exit status, command, resolved configuration, input manifest, trace, and result

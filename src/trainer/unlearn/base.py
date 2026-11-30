@@ -15,10 +15,6 @@ from transformers.utils import (
     is_sagemaker_mp_enabled,
 )
 
-from accelerate.utils import (
-    is_deepspeed_available,
-)
-
 if is_sagemaker_mp_enabled():
     from smdistributed.modelparallel import __version__ as SMP_VERSION
 
@@ -30,9 +26,6 @@ if is_sagemaker_mp_enabled():
     )
 else:
     IS_SAGEMAKER_MP_POST_1_10 = False
-
-if is_deepspeed_available():
-    import deepspeed
 
 
 class UnlearnTrainer(FinetuneTrainer):
@@ -63,6 +56,8 @@ class UnlearnTrainer(FinetuneTrainer):
         - 如果不是 ZeRO-3，则强制使用 Stage 0 (禁用 ZeRO 分片)，通常用于 Reference Model 以便快速推理。
         """
         # Adapted from accelerate: https://github.com/huggingface/accelerate/blob/739b135f8367becb67ffaada12fe76e3aa60fefd/src/accelerate/accelerator.py#L1473
+        import deepspeed
+
         deepspeed_plugin = self.accelerator.state.deepspeed_plugin
         config_kwargs = deepcopy(deepspeed_plugin.deepspeed_config)
 

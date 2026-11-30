@@ -60,7 +60,6 @@ methods:
     requirements:
     - memit_are
     - alphaedit_are
-    - unke_are
     - backend_model_mapping
   MENDEditor:
     config: configs/trainer/edit/MEND.yaml

@@ -959,6 +959,24 @@ def inspect_configuration(cfg, *, root=None) -> dict:
             warning=True,
         )
 
+    role_audit = None
+    if config.get("operation", config.get("mode")) in {"unlearning", "unlearn"}:
+        from know_surgery.unlearning_roles import inspect_local_roles
+
+        try:
+            role_audit = inspect_local_roles(config.get("data") or {}, root)
+            if role_audit and role_audit["disjoint"] is False:
+                issue(
+                    "role_conflict",
+                    "data",
+                    "Forget and retain inputs share questions. Review the listed source rows before updating.",
+                    "遗忘与保持数据包含相同问题，请在更新前核对所列源记录。",
+                )
+        except (ValueError, KeyError, OSError, TypeError) as exc:
+            issue(
+                "role_audit_failed", "data", str(exc), "无法核对角色数据：" + str(exc)
+            )
+
     def semantic_config(value):
         if isinstance(value, dict):
             return {
@@ -1000,6 +1018,7 @@ def inspect_configuration(cfg, *, root=None) -> dict:
         "operation": config.get("operation", config.get("mode")),
         "parameters": parameters,
         "datasets": datasets,
+        "role_audit": role_audit,
         "auxiliary_models": auxiliary_models,
         "inputs": inputs,
         "errors": errors,

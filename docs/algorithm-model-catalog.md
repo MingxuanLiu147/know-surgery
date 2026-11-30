@@ -2,7 +2,7 @@
 
 Know-Surgery organizes knowledge updates into three operations: **Inject**, **Unlearning**, and **Edit**. The tables link each public implementation to its configuration and source. Model-specific preparation is listed alongside the method; evaluation results belong to individual runs.
 
-This catalog follows the public repository at [revision b920df0](https://github.com/MingxuanLiu147/know-survey/tree/b920df08f0f702bc48378b6ce965464d64c2c566). It contains 43 operation–method–modality entries: 6 for injection, 19 for unlearning, and 18 for editing. Text and image–text adapters of the same method appear separately.
+This checkout provides 44 operation and modality entries, including the retain-only reference. The tables cover six injection entries, twenty unlearning entries and eighteen editing entries. Profiles and aliases share their parent entry.
 
 [Injection](#inject) · [Unlearning](#unlearning) · [Editing](#edit) · [Models](#models)
 
@@ -14,7 +14,7 @@ CLI operation: `operation=inject`. Inputs are supervised knowledge examples, wit
 
 | Method | Modality | Mechanism | Configuration / code | Preparation |
 |---|---|---|---|---|
-| Full FT | Text | Supervised updates to the base model parameters. | [Config](../configs/trainer/finetune.yaml) · [Code](../src/trainer/base.py) | Disable adapters and check the intended trainable parameters. |
+| Full FT | Text | Supervised updates to the base model parameters. | [Config](../configs/trainer/inject/FT.yaml) · [Code](../src/trainer/inject/base.py) | Disable adapters and check the intended trainable parameters. |
 
 ### Parameter-efficient fine-tuning
 
@@ -70,6 +70,7 @@ This group covers loss shaping, reweighting, retention constraints, output disti
 |---|---|---|---|---|
 | [RMU](https://proceedings.mlr.press/v235/li24bc.html) | Text | Redirects forget representations while preserving retain representations. | [Config](../configs/trainer/RMU.yaml) · [Code](../src/trainer/unlearn/rmu.py) | Model-specific layer mappings, retain set, and reference representations. |
 | MANU adapter | Image–text | Ranks language-model neurons from paired text/image–text activations and attenuates selected weight columns. | [Config](../configs/trainer/MMMANU.yaml) · [Code](../src/trainer/unlearn/mm_manu.py) | Port of the simplified MANU baseline in [MIP-Editor](https://github.com/PreckLi/MIP-Editor), informed by the [MANU paper](https://arxiv.org/abs/2502.15910). Canonical trainer: `MMMANU`. |
+| VKD adapter | Image–text | Prunes visual MLP neurons, then combines masked forget gradients, retain updates, and projector-feature distillation. | [Config](../configs/trainer/MMVKD.yaml) · [Code](../src/trainer/unlearn/mm_vkd.py) | Qwen visual adaptation with training-only calibration. See the [benchmark recipe](../configs/experiment/unlearn/multimodal/vkd_qwen25vl3b_mllmu.yaml). |
 
 ## Edit
 
@@ -123,7 +124,7 @@ CLI operation: `operation=edit`. Requests specify the prompt and new target, wit
 
 ## Additional records
 
-The public [multimodal registry](../src/mm_registry.py) includes VKD as `MMVKD`, a paper-based Qwen visual adaptation with training-only calibration. See [unlearning](unlearning.md) for its recipe and scope. UnKE and the `UnKE_ARE` backend are excluded from the public distribution, as documented in the [AnyEdit source](../src/trainer/edit/anyedit.py).
+UnKEBench records can be used with the distributed editors. For the UnKE algorithm and the optional AnyEdit backend, see the [distribution terms](../THIRD_PARTY_NOTICES.md).
 
 For execution settings, see the [editing guide](../docs/editing.md), [experiment configuration guide](../docs/experiments.md), and [evaluation guide](../docs/evaluation.md). Preview the composed configuration before starting a run.
 

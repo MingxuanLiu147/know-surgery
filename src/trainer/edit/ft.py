@@ -53,14 +53,14 @@ class FTEditor(EditTrainer):
         results: Dict[str, Any] = {
             "success": True,
             "edited_count": 0,
-            "metrics": {},
+            "metrics": {"optimizer_steps": 0, "last_step_loss": None},
             "layers_edited": [],
         }
 
         try:
             layer_indices = self._resolve_layer_indices(self.layers)
             results["layers_edited"] = layer_indices
-            self._finetune(requests, layer_indices)
+            self._finetune(requests, layer_indices, metrics=results["metrics"])
             results["edited_count"] = len(requests)
         except Exception as e:
             logger.error("FT edit failed: %s", e, exc_info=True)
@@ -171,7 +171,9 @@ class FTEditor(EditTrainer):
             limits.append(configured_limit)
         return min(limits)
 
-    def _finetune(self, requests: List[EditRequest], layer_indices: List[int]) -> None:
+    def _finetune(
+        self, requests: List[EditRequest], layer_indices: List[int], metrics=None
+    ) -> None:
         model = self.model
         if self.num_steps < 1:
             raise ValueError("FT num_steps must be positive.")
@@ -180,6 +182,7 @@ class FTEditor(EditTrainer):
         grad_flags = [(p, p.requires_grad) for p in model.parameters()]
         params = []
         original_weights = []
+        completed_updates = 0
         try:
             model.train()
             if self.edit_layers_only:
@@ -206,6 +209,7 @@ class FTEditor(EditTrainer):
                         f"FT gradient is non-finite at step {step}."
                     )
                 optimizer.step()
+                completed_updates += 1
                 if any(not torch.isfinite(parameter).all() for parameter in params):
                     raise FloatingPointError(
                         f"FT parameter is non-finite after optimizer step {step}."
@@ -218,6 +222,8 @@ class FTEditor(EditTrainer):
             with torch.no_grad():
                 for parameter, original in zip(params, original_weights):
                     parameter.copy_(original)
+            if metrics is not None and original_weights:
+                metrics["rolled_back_optimizer_steps"] = completed_updates
             raise
         finally:
             for parameter in params:
@@ -226,9 +232,13 @@ class FTEditor(EditTrainer):
                 parameter.requires_grad_(requires_grad)
             for module, training in training_modes:
                 module.training = training
+        if metrics is not None:
+            metrics.update(
+                optimizer_steps=completed_updates, last_step_loss=loss.detach().item()
+            )
         logger.info(
             "FT edit finished: %d requests, %d steps, layers=%s",
             len(requests),
-            self.num_steps,
+            completed_updates,
             layer_indices,
         )

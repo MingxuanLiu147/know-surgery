@@ -6,7 +6,14 @@ import argparse
 from pathlib import Path
 import shutil
 
-from know_surgery.resources import resource_root
+WORKFLOW_SCRIPTS = (
+    "skill_runtime.py",
+    "bounded_training.py",
+    "injection_extension.py",
+    "local_edit.py",
+    "register_edit_dataset.py",
+    "evaluate_unlearning_local.py",
+)
 
 
 def export_skills(destination: str | Path) -> list[Path]:
@@ -28,21 +35,25 @@ def export_skills(destination: str | Path) -> list[Path]:
     resources = Path(__file__).parent / "_skill_resources"
     if resources.is_dir():
         skills = resources / "skills"
-        runtime = resources / "scripts" / "skill_runtime.py"
+        scripts = resources / "scripts"
     else:
+        from know_surgery.resources import resource_root
+
         root = resource_root()
         skills = root / ".claude" / "skills"
-        runtime = root / "scripts" / "skill_runtime.py"
+        scripts = root / "scripts"
     files = [
         (source, destination / ".claude" / "skills" / source.relative_to(skills))
         for source in sorted(skills.rglob("*"))
         if source.is_file() and source.suffix in {".md", ".py", ".json", ".yaml"}
     ]
-    if not files or not runtime.is_file():
+    if not files or any(not (scripts / name).is_file() for name in WORKFLOW_SCRIPTS):
         raise FileNotFoundError(
             "The installed distribution is missing Agent Skill resources."
         )
-    files.append((runtime, destination / "scripts" / "skill_runtime.py"))
+    files.extend(
+        (scripts / name, destination / "scripts" / name) for name in WORKFLOW_SCRIPTS
+    )
     conflicts = [
         target
         for source, target in files

@@ -12,7 +12,7 @@ Container Toolkit; configuration previews can run without a GPU.
 The `v0.2.0` release workflow builds a wheel, source package, dependency lock and
 SHA256 checksums, and publishes the container as
 `ghcr.io/mingxuanliu147/know-surgery:0.2.0`. Check the successful
-[release workflow](https://github.com/MingxuanLiu147/know-survey/actions/workflows/release.yml)
+[release workflow](https://github.com/MingxuanLiu147/know-surgery/actions/workflows/release.yml)
 before using that tag; pushing source code alone does not publish an image.
 The workflow uses GitHub's built-in token, with no server credentials in the image.
 The full environment targets Linux x86-64 with NVIDIA CUDA. CPU-only machines can
@@ -21,7 +21,7 @@ preview configurations, but the full GPU lock is not a macOS environment.
 ## Declared environment
 
 The [Dockerfile](../Dockerfile) fixes the versions below. The `v0.2.0`
-[release build](https://github.com/MingxuanLiu147/know-survey/actions/runs/43020673021)
+[release build](https://github.com/MingxuanLiu147/know-surgery/actions/runs/43020673021)
 passed packaging, image construction, CLI startup and an offline WikiDYK
 configuration preview. GPU training is validated separately from these checks.
 

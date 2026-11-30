@@ -5,30 +5,14 @@ description: "Preview, preflight, or execute a registered editing plan and check
 
 # Run a knowledge edit
 
-## Inputs
-
-A plan with `operation=edit`, its model and method, the cases, and the device and budget for
-execution.
-
-## Workflow
+For independent FT on local records, first [register the requested dataset](../add-dataset/SKILL.md) if it has no selectable config. Run the following from the checkout root with the requested budget and an unused output directory.
 
 ```bash
-python .claude/skills/run-edit/scripts/run.py --plan PLAN --output artifacts/TASK/edit_trace.json
+python scripts/local_edit.py --dataset "$DATASET" --model "$MODEL_ID" --checkpoint "$KS_MODEL" \
+  --cases "$CASES" --steps "$STEPS" --max-length "$TOKENS" --seed "$SEED" \
+  --output-dir "$OUT" --execute
 ```
 
-1. Check the case count and targets. Verify the method's layer mapping, statistics, and
-   auxiliary checkpoints against the chosen model.
-2. Preview the plan. Add `--method ID` to select one method from a multi-method plan. Run the
-   same selection with `--preflight` and inspect the errors and `review_hash` for that method.
-3. Follow the [model execution workflow](../_shared/references/execution.md) for an authorized
-   run. Report missing prerequisites against the method the user selected.
-4. Inspect the completed cases, predictions, and evaluation outputs. Report reliability on the
-   original prompts, generalization on paraphrases, and locality on unrelated probes where the
-   data and scoring protocol support them.
+Add `--layers` for model-specific FT layer indices. The helper inherits the worker's device, previews the public command, checks its preflight hash, then executes in the foreground. Omit `--execute` for preview/preflight only. Wait for exit. Read `$OUT/receipt.json`, `reproduce.sh`, and each `edit_EVAL.json`. The receipt links each registered input ID and original line to its evaluation. Each case reports the number of committed optimizer updates and the loss used for the final update. Report the completed count, reliability, paraphrase generalization and locality, with denominators. Keep missing scores unavailable.
 
-## Completion criteria
-
-Return the configuration, trace, and outputs for the completed cases, or the specific blocker.
-Mark unmeasured dimensions as unavailable.
-
-[Shared workflow conventions](../_shared/references/workflow.md)
+For other methods or an existing plan, preview with `python .claude/skills/run-edit/scripts/run.py --plan PLAN --output TRACE_JSON`, add `--preflight`, then use `--execute --reviewed-config METHOD=HASH` for an authorized run. Verify the selected editor's layers, statistics and auxiliary assets. [Plan execution](../_shared/references/execution.md)

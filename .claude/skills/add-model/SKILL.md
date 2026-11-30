@@ -26,6 +26,8 @@ python .claude/skills/add-model/scripts/run.py --path CONFIG_YAML \
 3. Compose and preflight the target operation. For an authorized compatibility check, load the
    model and run a small forward pass, generation, or method-specific smoke test.
 
+After introducing a selectable model, compose it and an existing model from the same family with the same public operation. Save both model bindings and check the existing selection still resolves to its original handler and checkpoint.
+
 ## Completion criteria
 
 Return the model configuration and identify which stages passed for this method, from YAML

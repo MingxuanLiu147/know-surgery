@@ -85,6 +85,17 @@ Review the plan's model paths, method parameters, data files and evaluation sett
 
 Input conversion preserves supplied source metadata, event times, rules, steps and probes. TXT splitting uses blank lines. Unlearning requires separate `forget` and `retain` records with answers. A source file changed after planning must be normalized and planned again.
 
+## Local extensions and bounded runs
+
+From the source checkout, use `--help` on each script to see its input paths and update budget.
+
+| Task | Entry point |
+|---|---|
+| Map custom editing fields and register a dataset configuration | [register_edit_dataset.py](../scripts/register_edit_dataset.py) |
+| Run a limited edit with the registered data and inspect the per-case evaluation | [local_edit.py](../scripts/local_edit.py) |
+| Add an injection objective and compare it with the parent trainer and a disabled control | [injection_extension.py](../scripts/injection_extension.py) |
+| Measure a bounded injection or unlearning update with before/after evaluation | [bounded_training.py](../scripts/bounded_training.py) |
+
 ## Results and reruns
 
 Use the saved configuration and command to repeat a task, or ask the runtime to reconstruct them:

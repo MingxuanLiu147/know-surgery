@@ -12,8 +12,10 @@ supplied with the records.
 
 ## Workflow
 
+Choose the knowledge type per record before running the command. Preserve explicit row labels. For unlabelled rows, a change of state with an effective date is an `event`; a stable attribute is a `fact` even if its source has a collection or publication date. Keep the effective date and source date in separate fields. Check other types against the content (for example, a conditional instruction is a `rule`). For mixed inputs, write the reviewed `knowledge_type` on each row in a working copy and omit the file-wide flag. Untyped rows otherwise default to `fact`; the helper does not infer types from prose. Use `--knowledge-type TYPE` only after checking that the whole input shares that type, because it overrides row labels.
+
 ```bash
-python .claude/skills/normalize-knowledge/scripts/run.py --input INPUT --operation edit --knowledge-type fact \
+python .claude/skills/normalize-knowledge/scripts/run.py --input INPUT --operation edit \
   --output artifacts/TASK/normalized.jsonl
 ```
 
@@ -25,6 +27,8 @@ python .claude/skills/normalize-knowledge/scripts/run.py --input INPUT --operati
 3. Verify that supplied IDs, source details, timestamps, conditions, and probes survive
    conversion. TXT input splits on blank lines. Resolve missing questions or targets from the
    source.
+
+Compare `accepted` with `unique_id_count` in the manifest. Each entry in `duplicate_id_rows` gives the zero-based source record indices for a repeated output ID, across roles. The counts cover accepted rows.
 
 ## Completion criteria
 

@@ -32,3 +32,12 @@ Return the aggregate JSON with sources for the reported values. Identify missing
 failed runs, and any limits on interpretation.
 
 [Shared workflow conventions](../_shared/references/workflow.md)
+
+The aggregate preserves the saved command and environment. A verified `per_example_count`
+is an observed count from an evaluation file, not automatically the denominator of a
+macro-averaged score. Missing or unproven denominators remain null.
+
+Read each metric's own `per_example_count` and `per_example_field`. Generated-text overlap
+uses scored generation rows. MMLU uses its separate question rows and available pre/post scores.
+A verified empty set has count zero. A missing count is unknown. Keep the metric's recorded value
+and denominator when presenting these counts.

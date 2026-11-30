@@ -1,142 +1,120 @@
 <div align="center">
 
-<img src="webui/frontend/public/know-surgery-mark.png" alt="Know-Surgery alpaca mark" width="128" height="128" />
+<img src="webui/frontend/public/know-surgery-mark.png" alt="Know-Surgery alpaca" width="100" height="100" />
 
 # Know-Surgery
 
-**A workbench for knowledge unlearning, injection, and editing.**
+**A Unified and Extensible Toolkit for Knowledge Updates in Language and Multimodal Models**
 
-**English** | [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md)
 
-[Quickstart](#quickstart) · [Methods](#methods-and-data) · [WebUI](#webui) · [Agent](#agent) · [Documentation](docs/README.md)
+[Quickstart](#quickstart) · [Models](#models) · [Algorithms](#algorithms) · [Datasets](#datasets) · [WebUI and agents](#webui-and-agents) · [Documentation](docs/README.md)
 
 </div>
 
-Know-Surgery brings model knowledge updates into one configurable workflow. Choose a model, data and method; run through the CLI, WebUI or an Agent; inspect both the intended change and its side effects. The project builds on [OpenUnlearning](https://github.com/locuslab/open-unlearning), with editing integrations informed by [EasyEdit](https://github.com/zjunlp/EasyEdit) and individual method implementations.
+A model may need to learn a new fact, correct an outdated answer, or forget selected information. Each update raises a second question. What happens to the knowledge the model should keep? **Know-Surgery** lets researchers and coding agents run all three operations through the same workbench and measure the intended change alongside its side effects.
 
-| Goal | Operation | Main inputs |
+## Research contributions
+
+- **One interface for three different updates.** The CLI and WebUI resolve the same configuration and dispatch it to an injection, editing, or unlearning backend. Each backend keeps its own objective and evaluation protocol.
+- **One data contract for different kinds of knowledge.** Represent facts, dated events, procedures, and rules as structured records, free text, or image–text pairs. Adapters preserve supplied targets, sources, and probes so the same cases can be reused across compatible methods.
+- **An inspectable workflow for researchers and agents.** Codex and Claude Code share 19 repository skills for preparing data, planning, running, comparing, and extending experiments. The workbench exposes the equivalent command and saves the resolved configuration, predictions, and available metrics. [Architecture](docs/architecture.md) · [Agent guide](docs/agent_mode.md)
+
+## Evaluated in the paper
+
+| Operation | Benchmark and model | What the experiment measures |
 |---|---|---|
-| Forget selected knowledge | `unlearning` | Separate forget and retain sets |
-| Learn new knowledge | `inject` | Supervised examples and evaluation data |
-| Correct existing knowledge | `edit` | New answers, paraphrases and unrelated probes |
+| [Inject](docs/injection.md) | WikiDYK · Qwen2.5-1.5B Base · 5 methods | Acquisition of new facts, transfer to paraphrases, and retention relative to the base model |
+| [Edit](docs/editing.md) | zsRE · Qwen2.5-7B-Instruct · 8 editors, 1,301 independent edits | Reliability, paraphrase generalization, locality, and portability |
+| [Unlearn](docs/unlearning.md) | MLLMU-Bench · Qwen2.5-VL-3B-Instruct · 5 methods, forget-5% | Forget and shared-retain performance on visual QA, visual generation, and text-only QA |
 
-## Three operation guides
+For example, on zsRE, FT reached 100.00% reliability and 89.65% locality. IKE had the highest portability (72.44%) and 36.55% locality. The WebUI includes the paper's benchmark summaries alongside a separate view for your own runs. [Benchmark data](webui/frontend/src/data/benchmark-results.json) · [Metric definitions](docs/evaluation.md)
 
-| Operation | Guide | Current paper benchmark |
-|---|---|---|
-| `inject` | [Learn new knowledge](docs/injection.md) | WikiDYK · Qwen2.5-1.5B Base |
-| `edit` | [Correct knowledge](docs/editing.md) | zsRE · Qwen2.5-7B-Instruct |
-| `unlearning` | [Forget selected knowledge](docs/unlearning.md) | MLLMU-Bench · Qwen2.5-VL-3B-Instruct |
+In the paper's six-task coding-agent case study, the same agent completed 3 of 6 tasks without the skills and 6 of 6 with them. Mean token usage fell by 22.6% and mean elapsed time rose from 94.1 to 160.5 seconds.
+
+![The zsRE results view compares reliability and locality for eight editors](assets/benchmark-comparison.png)
 
 ## Quickstart
 
-Use Python **3.11+** and a PyTorch environment suited to your hardware. Install from the [GitHub repository](https://github.com/MingxuanLiu147/know-survey):
+From a checkout of `main`, use Python 3.11 or later. The following commands install the toolkit and preview a one-case editing configuration. The preview runs without model weights or a GPU.
 
 ```bash
-git clone --branch v0.2.0 --depth 1 https://github.com/MingxuanLiu147/know-survey.git
-cd know-survey
+git clone https://github.com/MingxuanLiu147/know-surgery.git
+cd know-surgery
 python -m venv .venv
 source .venv/bin/activate
-pip install -e ".[webui]"
+python -m pip install -e ".[webui]"
+know-surgery operation=edit experiment=edit/model_coverage/gpt2_ft_counterfact \
+  task_name=first_edit max_edits=1 --cfg job
 ```
 
-For the pinned Linux environment and container build, see [uv and Docker](docs/docker.md).
+For a model run, supply the checkpoint, dataset and any method-specific assets. Use `--preflight` to get the review hash, then run the same configuration with `--reviewed-config HASH`. Optional dependencies, the pinned uv environment, and the container are documented in the installation guide. [Run configuration](docs/experiments.md) · [uv and Docker](docs/docker.md)
 
-Optional extras are `[gpu]` for DeepSpeed/bitsandbytes, `[reft]` for PyReFT and `[lm-eval]` for downstream evaluation. Model weights and datasets are prepared separately.
+## Models
 
-Preview a configuration without loading a model:
+The release ships **27 model configurations**. Choose a checkpoint first, then check the editor's layer mapping or the vision–language binding for the intended method. [Model YAML files](configs/model) · [Model–method details](docs/algorithm-model-catalog.md#models)
 
-```bash
-know-surgery operation=edit \
-  experiment=edit/model_coverage/gpt2_ft_counterfact \
-  task_name=first_edit --cfg job
-```
-
-To run this example, set paths to a local GPT-2 checkpoint and CounterFact JSON file. Select an available GPU, inspect `--preflight`, then execute with `--reviewed-config YOUR_REVIEW_HASH`:
-
-```bash
-export MODEL_PATH=/path/to/gpt2
-export EDIT_DATA=/path/to/counterfact.json
-CUDA_VISIBLE_DEVICES=0 know-surgery operation=edit \
-  experiment=edit/model_coverage/gpt2_ft_counterfact \
-  task_name=first_edit max_edits=1 save_edited_model=false \
-  trainer.args.bf16=false \
-  model.model_args.pretrained_model_name_or_path="$MODEL_PATH" \
-  model.tokenizer_args.pretrained_model_name_or_path="$MODEL_PATH" \
-  +data.edit.CounterFact_edit.args.data_path="$EDIT_DATA" --cfg job
-```
-
-`know-surgery`, `python -m know_surgery` and `python src/surgery.py` share the same entrypoint. A preview checks configuration composition; execution also needs readable inputs and method-specific assets. Results normally appear in `saves/<mode>/<task_name>/`.
-
-Other operation previews:
-
-```bash
-know-surgery operation=unlearning experiment=unlearn/tofu/default \
-  trainer=GradAscent forget_split=forget10 retain_split=retain90 \
-  task_name=forget_example --cfg job
-
-know-surgery operation=inject experiment=inject/ruletaker/default \
-  trainer=inject/LoRA task_name=inject_example --cfg job
-```
-
-TOFU unlearning requires the intended starting checkpoint. The RuleTaker recipe disables evaluation by default; supply target and retention data to enable it. See [experiment configuration](docs/experiments.md).
-
-## Methods and data
-
-| Family | Methods | Before running |
+| Modality | Family | Configured checkpoints |
 |---|---|---|
-| Unlearning | GradAscent, GradDiff, NPO, SimNPO, DPO, RMU, UNDIAL, CEU, SatImp, WGA, PDU | Select compatible forget/retain data and evaluation |
-| Injection | Full FT, LoRA, DoRA, AdaLoRA, LoReFT | Set supervised data and model-specific adapter modules |
-| Weight editing | FT, ROME, MEMIT, AlphaEdit | Check layers and statistics; ROME/MEMIT/AlphaEdit offer explicit reference profiles |
-| Long-target editing | AnyEdit with MEMIT/AlphaEdit ARE | Set target chunks, model mappings and preservation statistics |
-| Memory / adapter editing | IKE, GRACE, WISE, SERAC | IKE needs demonstrations; WISE needs scope negatives; SERAC needs trained auxiliary networks |
-| Auxiliary-network editing | MEND, MALMEN, InstructEdit | MEND offers a factor-network profile; each requires a matching trained checkpoint |
-| Image–text updates | Multimodal unlearning, LoRA injection and editing adapters | Experimental, model/method-specific; [local image/text injection](docs/components.md#imagetext-injection) |
+| Text | GPT | GPT-2, GPT-2 XL, GPT-J 6B |
+| Text | Llama | Llama 2 7B, 7B Chat, 13B · Llama 3 8B Instruct · Llama 3.1 8B Instruct · Llama 3.2 1B and 3B Instruct |
+| Text | Qwen2.5 | 1.5B Base · 1.5B, 3B, 7B Instruct |
+| Text | DeepSeek-R1 Distill | Qwen 1.5B and 7B · Llama 8B |
+| Text | Phi, Gemma, Zephyr | Phi-1.5, Phi-3.5 Mini Instruct · Gemma 7B IT · Zephyr 7B Beta |
+| Image–text | Qwen-VL | Qwen2-VL 2B and 7B Instruct · Qwen2.5-VL 3B Instruct · Qwen3-VL 4B Instruct (loader configuration only) |
+| Image–text | LLaVA, BLIP-2 | LLaVA 1.5 7B · BLIP-2 OPT-2.7B (MM-IKE binding) |
 
-Text configurations cover GPT-2/XL, GPT-J, Llama, Qwen2.5, Phi, Gemma, Zephyr and DeepSeek distillations. Dataset adapters include WikiDYK, TOFU, CounterFact, zsRE, LEME, ELKEN, AKEW, WikiHow, RuleTaker, RuleArena, Alpaca/ShareGPT, ConceptEdit and image–text datasets. A configuration does not guarantee compatibility with every method.
+## Algorithms
 
-Use [editing methods](docs/editing.md) for prerequisites and commands, [components](docs/components.md) for your own model or data, and [evaluation](docs/evaluation.md) to interpret results. Reference profiles reproduce specified mechanisms with model adapters; they do not promise the original paper's scores on every model.
+The catalog contains **44 entries** when counted by operation and modality, covering 6 injection, 18 editing, and 20 unlearning entries (including the retain-only reference). Aliases and implementation profiles share one entry. The detailed catalog links each method to its configuration, implementation, and prerequisites. [Algorithm catalog](docs/algorithm-model-catalog.md) · [Multimodal method bindings](src/mm_registry.py)
 
-## WebUI
+| Operation | Text | Image–text |
+|---|---|---|
+| Injection | Full FT, LoRA, DoRA, AdaLoRA, LoReFT | MM-LoRA |
+| Editing | FT, ROME, MEMIT, AlphaEdit, AnyEdit, MEND, MALMEN, InstructEdit, GRACE, IKE, WISE, SERAC | MM-LoRA, MM-GRACE, MM-IKE, MM-MEND, MM-SERAC, MM-WISE |
+| Unlearning | GradAscent, GradDiff, DPO, NPO, SimNPO, RMU, UNDIAL, CEU, SatImp, WGA, PDU | MMGradAscent, MMGradDiff, MMKLMin, MMNPO, MMSCRUB, MMUnlearner, MANU, VKD · MMRetainFT (retain-only reference) |
 
-Build the React frontend, then start the FastAPI workbench:
+ROME, MEMIT, and AlphaEdit include explicit reference profiles. AnyEdit provides MEMIT and AlphaEdit backends. Editors such as MEND and SERAC require compatible trained auxiliary networks. [Editing prerequisites](docs/editing.md)
+
+## Datasets
+
+The **84 dataset configurations** include separate splits, roles, and input formats for the same benchmark. Model weights, benchmark files, and auxiliary checkpoints are obtained separately. [Dataset YAML files](configs/data/datasets) · [Custom data and field mappings](docs/components.md)
+
+| Operation or role | Datasets and inputs | Coverage |
+|---|---|---|
+| Inject facts and instructions | WikiDYK, Alpaca, WikiHow, GSM8K, PRM800K, UltraFeedback | Factual QA, instruction following, procedures, and reasoning. Custom records can use Alpaca or ShareGPT format. |
+| Inject rules and evaluate reasoning | RuleTaker, ProofWriter, FOLIO, CLUTRR, LogicBench | Locally prepared training and evaluation splits. RuleArena has evaluation presets, including Airline. |
+| Evaluate injection | GSM8K, HellaSwag, SVAMP, MathQA, MATH-500, AMC23, TruthfulQA | Prepared reasoning and retention inputs, including analysis-only sets. |
+| Edit text | zsRE, CounterFact, LEME, AKEW (CounterFact, MQuAKE, WikiUpdate), ELKEN, ConceptEdit, EditEvery, UnKEBench | Facts, events, concepts, and long-form answers. UnKEBench is a dataset adapter. |
+| Unlearn text | TOFU, MUSE, WMDP | Forget and retain sets with benchmark-specific evaluation. TOFU also has a separate injection recipe. |
+| Update image–text knowledge | MLLMU-Bench, CLEAR (unlearning) · MMEdit, VLKEB, MMKE-Bench (editing data) · local image–text records (injection) | MMEdit has VQA and caption inputs. MMKE-Bench has visual-entity, visual-semantic, and user-specific subsets. Check the method binding before running. |
+| Use your own data | Canonical JSON/JSONL, CSV, and TXT imports | Supply the operation-specific target and held-out probes. Local image–text injection also requires readable images. |
+
+## WebUI and agents
+
+Build the frontend and start the API from the repository root.
 
 ```bash
-cd webui/frontend
-npm ci
-npm run build
-cd ../..
+(cd webui/frontend && npm ci && npm run build)
 python -m webui.backend.app --host 127.0.0.1 --port 17860
 ```
 
-Open [localhost:17860](http://127.0.0.1:17860). Select a recipe or describe a goal, preview inputs and the equivalent command, then run and inspect results. The interface supports English and Chinese. See the [WebUI guide](webui/README.md).
+Open [the local workbench](http://127.0.0.1:17860). Select a recipe, inspect its command and inputs, then view individual answers and aggregate metrics. [WebUI guide](webui/README.md)
 
-## Agent
+Try this request from a checkout opened in Codex or Claude Code.
 
-The built-in Agent chooses tools for planning, data preparation, execution and reporting:
+> Preview one CounterFact edit with GPT-2 and FT. Show me the input fields, the resolved command, and how locality would be scored.
 
-```bash
-know-surgery agent --root . --provider deepseek \
-  --intent "Inspect recipes and preview one GPT-2 CounterFact edit with FT" \
-  --max-steps 12 --max-cases 2 --timeout 600
-```
+The built-in agent also accepts natural-language requests via the CLI. Set the provider's API key on the server. [19 shared skills](.claude/skills) · [Agent CLI and providers](docs/agent_mode.md)
 
-Set `DEEPSEEK_API_KEY` or `OPENAI_API_KEY` on the server. Preview is the default; add `--execute --cuda 0` for bounded model execution. Codex and Claude Code can also use the shared workflows in `.claude/skills/`. See [Agent usage](docs/agent_mode.md).
+## Project and attribution
 
-## Project layout
+| To find | Go to |
+|---|---|
+| CLI, data adapters, trainers, evaluators | [Source](src) |
+| Model, dataset, method and experiment presets | [Configurations](configs) |
+| Example records and operation guides | [Examples](demos) · [Documentation](docs/README.md) |
 
-```text
-src/           CLI, models, datasets, trainers, evaluation and Agent runtime
-configs/       Model, data, method, evaluation and experiment YAML
-webui/         FastAPI + React workbench
-.claude/skills/ Shared Agent workflows
-scripts/       Data preparation, auxiliary training and result helpers
-demos/         Small input and usage examples
-docs/          Configuration and usage guides
-```
+Know-Surgery builds on OpenUnlearning and draws on EasyEdit and the original editing methods. Related workbenches include Open-MMUnlearning for multimodal unlearning and TSFLab (formerly ModernTSF) for agent-driven forecasting research. [OpenUnlearning](https://github.com/locuslab/open-unlearning) · [EasyEdit](https://github.com/zjunlp/EasyEdit) · [Open-MMUnlearning](https://github.com/JunkaiChen1/Open-MMunlearning) · [TSFLab](https://github.com/D2I-Group/TSFLab)
 
-See [architecture](docs/architecture.md) for the execution flow and [documentation](docs/README.md) for all guides. Saved editing runs may need method state in addition to weights; keep the entire output directory when restoring an editor.
-
-## Acknowledgements and license
-
-Know-Surgery preserves OpenUnlearning attribution. Cite the methods and datasets used in your experiment. Project code is distributed under the [MIT license](LICENSE), with third-party terms in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and `LICENSES/`. Model weights and datasets retain their own terms.
+Project code is distributed under the MIT license. Cite the original methods and datasets you use and check their individual terms. [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

@@ -15,7 +15,7 @@ Install, choose an operation, preview the configuration, then run and evaluate.
 |---|---|
 | Entrypoints and execution flow / 入口与流程 | [Architecture](architecture.md) · [中文仓库导读](repository-tour.zh-CN.md) |
 | Recipes and overrides / 配方与参数 | [Run configuration](experiments.md) · [Hydra](hydra.md) |
-| Models, data and extensions / 模型、数据与扩展 | [Components](components.md) · [Method/model catalog](algorithm-model-catalog.md) |
+| Models, data and extensions / 模型、数据与扩展 | [Components](components.md) · [Method/model catalog](algorithm-model-catalog.md) · [Dataset table / 数据集表](../README.md#datasets) |
 | Metrics and outputs / 指标与产物 | [Evaluation](evaluation.md) |
 | Python interface / Python 接口 | [Python API](python-api.md) |
 | Skills and providers / Agent 技能与模型服务 | [Agent usage](agent_mode.md) |

@@ -4,7 +4,8 @@ import {
   RefreshCw,
   Scale,
   Square,
-  TriangleAlert
+  Info,
+  Search
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -17,7 +18,12 @@ import {
   XAxis,
   YAxis
 } from "recharts";
+import "../comparison.css";
 import { api } from "../api";
+import { useSearchParams } from "react-router-dom";
+import { BenchmarkComparison } from "../components/BenchmarkComparison";
+import { benchmarks } from "../data/benchmarks";
+import { methodName } from "../components/RecipePicker";
 import { formatMetric, metricDisplayLabel } from "../components/MetricsView";
 import { CaseInspector } from "../components/CaseInspector";
 import {
@@ -65,11 +71,50 @@ interface Comparison {
 
 export function Compare() {
   const { language, t } = useI18n();
+  const [params, setParams] = useSearchParams();
+  const showRuns = params.get("view") === "runs";
+  const benchmark = benchmarks.find(item => item.id === params.get("benchmark")) || benchmarks[0];
+  const chooseView = (runs: boolean) => setParams(previous => {
+    const next = new URLSearchParams(previous);
+    if (runs) next.set("view", "runs"); else next.delete("view");
+    return next;
+  }, { replace: true });
+  return <div className="page performance-page">
+    <header className="performance-heading"><h1>{t("compare")}</h1>
+    </header>
+    <div className="performance-tabs" role="group" aria-label={language === "zh" ? "结果来源" : "Result source"}>
+      <button type="button" aria-pressed={!showRuns} onClick={() => chooseView(false)}>{language === "zh" ? "基准结果" : "Benchmarks"}</button>
+      <button type="button" aria-pressed={showRuns} onClick={() => chooseView(true)}>{language === "zh" ? "我的运行" : "My runs"}</button>
+    </div>
+    {showRuns ? <RunComparison /> : <>
+      <div className="benchmark-tabs" role="group" aria-label={language === "zh" ? "选择基准" : "Select benchmark"}>
+        {benchmarks.map(item => <button key={item.id} type="button" aria-pressed={item.id === benchmark.id}
+          onClick={() => setParams({ benchmark: item.id }, { replace: true })}>
+          <span>{t(item.operation)}</span><strong>{item.name}</strong>
+        </button>)}
+      </div>
+      <BenchmarkComparison key={benchmark.id} benchmark={benchmark} />
+    </>}
+  </div>;
+}
+
+function resultLabel(result: ResultSummary): string {
+  const method = result.metadata.method || result.metadata.trainer;
+  const label = typeof method === "string" ? methodName(method).replace(/(?:Merge)?Editor$/, "") : "";
+  const history = result.metadata.history;
+  const step = history && typeof history === "object" ? (history as Record<string, unknown>).step : null;
+  return label ? `${label}${typeof step === "number" ? ` · ${step}` : ""}` : displayTechnicalText(result.name);
+}
+
+function RunComparison() {
+  const { language, t } = useI18n();
   const [results, setResults] = useState<ResultSummary[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [comparison, setComparison] = useState<Comparison | null>(null);
   const [metricId, setMetricId] = useState("");
   const [operation, setOperation] = useState("all");
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(40);
   const [loading, setLoading] = useState(true);
   const [comparing, setComparing] = useState(false);
   const [error, setError] = useState("");
@@ -107,9 +152,10 @@ export function Compare() {
     () =>
       results.filter(
         (item) =>
-          operation === "all" || item.operation === operation
+          (operation === "all" || item.operation === operation) &&
+          `${resultLabel(item)} ${item.name} ${item.path} ${JSON.stringify(item.metadata)}`.toLowerCase().includes(query.toLowerCase())
       ),
-    [results, operation]
+    [results, operation, query]
   );
 
   const runComparison = async () => {
@@ -121,7 +167,7 @@ export function Compare() {
       const value = await api.compare(selectedIds);
       if (version !== requestVersion.current) return;
       setComparison(value);
-      setMetricId(value.metric_ids[0] || "");
+      setMetricId(value.metric_ids.find(id => value.results.some(result => result.metrics.some(metric => metric.id === id && metric.category === "efficacy"))) || value.metric_ids[0] || "");
     } catch (caught) {
       if (version === requestVersion.current) setError(uiErrorMessage(caught, language));
     } finally {
@@ -137,11 +183,7 @@ export function Compare() {
         return {
           id: result.id,
           fullName: displayTechnicalText(result.name),
-          name: displayTechnicalText(
-            result.name.length > 26
-              ? result.name.slice(0, 24) + "…"
-              : result.name
-          ),
+          name: resultLabel(result),
           value: metric?.value,
           formatted: metric ? formatMetric(metric) : "N/A",
           color: chartColors[index % chartColors.length]
@@ -161,11 +203,9 @@ export function Compare() {
 
   if (loading) {
     return (
-      <div className="page compare-page">
+      <div className="compare-page run-comparison">
         <SectionHeader
-          eyebrow={t("compareEyebrow")}
-          title={t("compare")}
-          description={t("compareDescription")}
+          title={language === "zh" ? "运行对比" : "Run comparison"}
           action={
             <Button icon={Scale} disabled>
               {t("compareSelected")} · 0
@@ -208,11 +248,10 @@ export function Compare() {
   const unmatchedConditions = Object.entries(comparison?.fairness || {}).filter(([, item]) => !item.known || !item.equal);
 
   return (
-    <div className="page compare-page">
+    <div className="compare-page run-comparison">
       <SectionHeader
-        eyebrow={t("compareEyebrow")}
-        title={t("compare")}
-        description={t("compareDescription")}
+        title={language === "zh" ? "运行对比" : "Run comparison"}
+        description={language === "zh" ? "选择已有结果，比较同一指标与逐例输出。" : "Select saved results to compare a shared metric and individual outputs."}
         action={
           <Button
             icon={Scale}
@@ -241,7 +280,7 @@ export function Compare() {
                   <button
                     key={value}
                     className={operation === value ? "active" : ""}
-                    onClick={() => setOperation(value)}
+                    onClick={() => { setOperation(value); setLimit(40); }}
                   >
                     {value === "all" ? t("all") : language === "zh" ? ({ unlearning: "遗忘", inject: "注入", edit: "编辑", evaluation: "评测" } as Record<string, string>)[value] : ({ unlearning: "Unlearning", inject: "Injection", edit: "Editing", evaluation: "Evaluation" } as Record<string, string>)[value]}
                   </button>
@@ -249,9 +288,16 @@ export function Compare() {
               )}
             </div>
           </div>
+          <label className="result-search"><Search size={16} /><input type="search"
+            aria-label={language === "zh" ? "搜索模型、方法或运行" : "Search models, methods, or runs"}
+            placeholder={language === "zh" ? "搜索模型、方法或运行" : "Search models, methods, or runs"}
+            value={query} onChange={event => { setQuery(event.target.value); setLimit(40); }} /></label>
+          <div className="selection-summary"><span>{language === "zh" ? `已选择 ${selectedIds.length} 项` : `${selectedIds.length} selected`}</span>
+            {selectedIds.length > 0 && <button type="button" className="text-action" onClick={() => selectResults([])}>{language === "zh" ? "清空" : "Clear"}</button>}
+          </div>
           <div className="result-picker-list">
             {!visible.length ? <p className="section-description">{language === "zh" ? "没有符合条件的结果。完成任务后可在这里选择对比。" : "No matching results. Complete a task to compare its results here."}</p> : null}
-            {visible.map((result) => {
+            {visible.slice(0, limit).map((result) => {
               const selected = selectedIds.includes(result.id);
               const history = historyDescription(result, language);
               return (
@@ -270,17 +316,17 @@ export function Compare() {
                     <Square size={17} />
                   )}
                   <div>
-                    <strong>{displayTechnicalText(result.name)}</strong>
+                    <strong>{resultLabel(result)}</strong>
+                    {typeof result.metadata.model === "string" && <span>{result.metadata.model.split("/").filter(Boolean).at(-1)}</span>}
                     {history ? <span>{history}</span> : null}
-                    <span className="mono">
-                      {displayTechnicalText(result.path)}
-                    </span>
+                    <span title={result.path}>{displayTechnicalText(result.name)}</span>
                   </div>
                   <OperationBadge operation={result.operation} />
                   <StatusBadge level={result.evidence_level} compact />
                 </button>
               );
             })}
+            {visible.length > limit && <Button variant="ghost" onClick={() => setLimit(value => value + 40)}>{language === "zh" ? `显示更多（共 ${visible.length} 项）` : `Show more (${visible.length} total)`}</Button>}
           </div>
         </section>
 
@@ -296,7 +342,7 @@ export function Compare() {
                 {comparison.comparable ? (
                   <Scale size={20} />
                 ) : (
-                  <TriangleAlert size={20} />
+                  <Info size={20} />
                 )}
                 <div>
                   <strong>
@@ -312,14 +358,14 @@ export function Compare() {
                 </div>
               </div>
 
-              {comparison.comparison_basis ? <p className="section-description">{comparisonNote(comparison.comparison_basis)}</p> : null}
-              {comparison.warnings.length ? <div className="comparison-notes" role="note">
-                {comparison.warnings.map((warning, index) => <p key={index}>{comparisonNote(warning)}</p>)}
-              </div> : null}
               <details className="source-details">
                 <summary>{language === "zh" ? "查看比较条件" : "View comparison conditions"} · {unmatchedConditions.length
                   ? (language === "zh" ? `${unmatchedConditions.length} 项缺失或不同` : `${unmatchedConditions.length} missing or different`)
                   : (language === "zh" ? "已记录条件一致" : "Recorded conditions match")}</summary>
+              {comparison.comparison_basis ? <p className="section-description">{comparisonNote(comparison.comparison_basis)}</p> : null}
+              {comparison.warnings.length ? <div className="comparison-notes" role="note">
+                {comparison.warnings.map((warning, index) => <p key={index}>{comparisonNote(warning)}</p>)}
+              </div> : null}
                 <div className="fairness-grid">
                 {Object.entries(comparison.fairness).map(([key, item]) => (
                   <div
@@ -373,37 +419,21 @@ export function Compare() {
                     ? "此指标比较更新前后的逐词预测。100% 表示预测未变，不表示参考答案正确率为 100%。"
                     : "This metric compares token predictions before and after the update. 100% means unchanged predictions, not 100% reference-answer accuracy."}</p> : null}
                   {chartCompatible ? <figure className="comparison-chart">
-                    <ResponsiveContainer width="100%" height={300}>
+                    <ResponsiveContainer width="100%" height={Math.max(220, chartData.length * 48 + 40)}>
                       <BarChart
                         data={chartData}
-                        margin={{ top: 12, right: 12, bottom: 70, left: 8 }}
+                        layout="vertical"
+                        margin={{ top: 8, right: 24, bottom: 8, left: 4 }}
                       >
                         <CartesianGrid
                           stroke="var(--border-subtle)"
-                          vertical={false}
+                          horizontal={false}
                         />
-                        <XAxis
-                          dataKey="name"
-                          angle={-32}
-                          textAnchor="end"
-                          interval={0}
-                          tick={{
-                            fill: "var(--text-muted)",
-                            fontSize: 11
-                          }}
-                          axisLine={false}
-                          tickLine={false}
-                        />
-                        <YAxis
-                          domain={chartMetrics[0]?.unit === "ratio" ? [0, 1] : undefined}
+                        <YAxis type="category" dataKey="name" width={120} interval={0}
+                          tick={{ fill: "var(--text-secondary)", fontSize: 12 }} axisLine={false} tickLine={false} />
+                        <XAxis type="number" domain={chartMetrics[0]?.unit === "ratio" ? [0, 1] : undefined}
                           tickFormatter={(value: number) => chartMetrics[0]?.unit === "ratio" ? `${Math.round(value * 100)}%` : chartMetrics[0]?.unit === "multiplier" ? `${value}×` : String(value)}
-                          tick={{
-                            fill: "var(--text-muted)",
-                            fontSize: 11
-                          }}
-                          axisLine={false}
-                          tickLine={false}
-                        />
+                          tick={{ fill: "var(--text-muted)", fontSize: 12 }} axisLine={false} tickLine={false} />
                         <Tooltip
                           labelFormatter={(_label, payload) => payload[0]?.payload?.fullName || _label}
                           formatter={(_value, _name, item) => [
@@ -419,8 +449,9 @@ export function Compare() {
                         />
                         <Bar
                           dataKey="value"
-                          radius={[3, 3, 0, 0]}
-                          maxBarSize={54}
+                          radius={[0, 3, 3, 0]}
+                          maxBarSize={22}
+                          isAnimationActive={false}
                         >
                           {chartData.map((item) => (
                             <Cell key={item.id} fill={item.color} />
@@ -444,7 +475,7 @@ export function Compare() {
                         {comparison.results.map((result) => (
                           <tr key={result.id}>
                             <td>
-                              <strong>{displayTechnicalText(result.name)}</strong>
+                              <strong title={result.path}>{resultLabel(result)}</strong>
                               {historyDescription(result, language) ? <p className="muted">{historyDescription(result, language)}</p> : null}
                               <StatusBadge
                                 level={result.evidence_level}

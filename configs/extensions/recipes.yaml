@@ -749,26 +749,6 @@ recipes:
       - operation=inject
       - experiment=inject/alpaca/qwen25_7b_loreft
 
-  - id: builtin-unke-unke-qwen25-7b
-    operation: edit
-    modality: text
-    experiment: edit/unke/unke
-    model: configs/model/Qwen2.5-7B-Instruct.yaml
-    method: configs/trainer/edit/UNKE.yaml
-    datasets:
-      edit: configs/data/datasets/UnKE_edit.yaml
-    evaluation: configs/eval/edit.yaml
-    model_family: qwen2
-    knowledge_types: [free_text]
-    model_hparams: null
-    argv:
-      - python
-      - src/surgery.py
-      - --config-name=surgery.yaml
-      - operation=edit
-      - experiment=edit/unke/unke
-      - max_edits=1
-
   - id: builtin-unke-anyedit-qwen25-7b
     operation: edit
     modality: text

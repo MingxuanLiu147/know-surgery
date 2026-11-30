@@ -1,4 +1,4 @@
 interface:
   display_name: "Run Knowledge Injection"
-  short_description: "Preview injection and check acquisition and retention"
-  default_prompt: "Use $run-inject to preview my injection plan and show which data it will use to evaluate acquisition and retention."
+  short_description: "Train injection methods and compare a custom objective"
+  default_prompt: "Use $run-inject. For a trainer extension, start with python scripts/injection_extension.py create --name CHILD --parent FT, implement the requested objective, then run its compare command."

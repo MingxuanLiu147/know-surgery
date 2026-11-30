@@ -2,7 +2,7 @@
 # Low-Rank Adaptation
 
 defaults:
-  - inject/base_inject@_here_
+  - /trainer/inject/base_inject@_here_
   - _self_
 
 handler: LoRATrainer

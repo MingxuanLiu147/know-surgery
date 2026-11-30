@@ -1,4 +1,5 @@
 from pathlib import Path
+from runpy import run_path
 
 from setuptools import find_packages, setup
 from setuptools.command.build_py import build_py
@@ -42,11 +43,13 @@ class BuildPy(build_py):
                 destination = resource_root / "skills" / source.relative_to(skill_root)
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 self.copy_file(str(source), str(destination))
-        runtime = ROOT / "scripts" / "skill_runtime.py"
-        if runtime.is_file():
-            destination = resource_root / "scripts" / runtime.name
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            self.copy_file(str(runtime), str(destination))
+        workflow_scripts = run_path(str(ROOT / "src/know_surgery/skill_export.py"))[
+            "WORKFLOW_SCRIPTS"
+        ]
+        destination = resource_root / "scripts"
+        destination.mkdir(parents=True, exist_ok=True)
+        for name in workflow_scripts:
+            self.copy_file(str(ROOT / "scripts" / name), str(destination / name))
 
 
 with (ROOT / "requirements.txt").open(encoding="utf-8") as f:
@@ -93,7 +96,7 @@ setup(
     description="Know-Surgery: a toolkit for controlled LLM knowledge unlearning, injection, editing, and evaluation.",
     long_description=(ROOT / "README.md").read_text(encoding="utf-8"),
     long_description_content_type="text/markdown",
-    url="https://github.com/MingxuanLiu147/know-survey",
+    url="https://github.com/MingxuanLiu147/know-surgery",
     license="MIT",
     license_files=["LICENSE", "THIRD_PARTY_NOTICES.md", "LICENSES/*.txt"],
     packages=find_packages("src") + ["know_surgery.configs"],

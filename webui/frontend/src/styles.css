@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  --bg: #f8f7fc;
+  --bg: #f7f8fa;
   --code-bg: #252032;
   --code-toolbar: #30283f;
   --code-text: #eee9f6;
@@ -9,14 +9,14 @@
   --code-accent: #cfbaff;
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --surface-soft: #f9f8fc;
-  --surface-hover: #f0edf8;
+  --surface-soft: #f8f8fa;
+  --surface-hover: #f1eff8;
   --surface-inverse: #27213c;
-  --text-primary: #27213c;
-  --text-secondary: #554e69;
-  --text-muted: #706780;
+  --text-primary: #272638;
+  --text-secondary: #57566a;
+  --text-muted: #6a687c;
   --text-inverse: #fcfaff;
-  --border-subtle: #e6e2ef;
+  --border-subtle: #e4e4ed;
   --border-strong: #c9c1da;
   --shadow: 0 8px 24px rgba(52, 36, 80, 0.06);
   --accent: #6d4ae6;
@@ -249,7 +249,6 @@ code,
 .app-shell {
   min-height: 100vh;
   padding-left: var(--sidebar-width);
-  transition: padding-left 160ms ease;
 }
 
 .sidebar {
@@ -767,7 +766,7 @@ code,
 
 .workbench-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 318px;
+  grid-template-columns: minmax(0, 1fr) 280px;
   align-items: start;
   gap: 14px;
 }
@@ -2822,6 +2821,35 @@ textarea::placeholder {
   font-size: 11px;
 }
 
+
+/* Keep configuration in the first screen; optional tools expand in place. */
+.configuration-modality { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 400; }
+.configuration-modality > span { color: var(--text-muted); }
+.configuration-modality select { padding: 7px 10px; min-width: 120px; font: inherit; border: 1px solid var(--border-strong); border-radius: 5px; color: var(--text-primary); background: var(--surface); }
+.recipe-panel > .section-header { align-items: center; margin-bottom: 24px; }
+.recipe-selector-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; }
+.recipe-picker .field > span { font-size: 13px; }
+.recipe-picker select { min-height: 44px; font-size: 14px; }
+.recipe-picker-foot { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; margin-top: 12px; color: var(--text-muted); font-size: 13px; }
+.text-action { padding: 2px 0; border: 0; background: transparent; color: var(--accent); font: inherit; white-space: nowrap; text-underline-offset: 3px; }
+.text-action:hover { text-decoration: underline; }
+.recipe-advanced { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-subtle); }
+.recipe-advanced > summary, .parameter-editor > summary { color: var(--text-secondary); font-size: 13px; }
+.recipe-advanced[open] > summary { margin-bottom: 16px; }
+.recipe-panel .parameter-editor { margin-top: 12px; }
+.agent-panel > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.agent-panel > summary::-webkit-details-marker { display: none; }
+.agent-expand-icon { margin-left: auto; color: var(--text-muted); transition: transform 180ms ease-out; }
+.agent-panel[open] .agent-expand-icon { transform: rotate(180deg); }
+.agent-panel > summary > span { color: var(--text-muted); font-size: 13px; }
+.agent-panel-content { padding-top: 20px; }
+.agent-panel .intent-input { line-height: 1.7; }
+.summary-comparison-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 16px; margin-top: 20px; border-top: 1px solid var(--border-subtle); font-size: 13px; }
+.task-summary { padding: 20px; }
+.task-summary dd { overflow-wrap: anywhere; }
+.recipe-panel .execute-bar { margin-top: 20px; }
+.performance-page button, .recipe-picker button { transition: background-color 160ms ease-out, color 160ms ease-out; }
+
 @media (max-width: 1280px) {
   .workbench-grid {
     grid-template-columns: minmax(0, 1fr) 280px;
@@ -2888,6 +2916,7 @@ textarea::placeholder {
   .app-shell,
   .sidebar-collapsed {
     padding-left: 0;
+    transition: none;
   }
 
   .sidebar {
@@ -3283,3 +3312,12 @@ textarea::placeholder {
 .comparison-notes pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .source-details dl.metadata-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 720px) { .source-details dl.metadata-grid { grid-template-columns: 1fr; } }
+
+@media (max-width: 600px) {
+  .recipe-selector-grid { grid-template-columns: minmax(0, 1fr); }
+  .recipe-picker-foot { flex-wrap: wrap; gap: 4px; }
+  .agent-panel > summary { flex-wrap: wrap; }
+  .agent-panel > summary > span { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) { .agent-expand-icon, .recipe-picker button { transition: none; } }

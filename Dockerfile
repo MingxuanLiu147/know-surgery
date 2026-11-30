@@ -60,7 +60,7 @@ RUN export HTTP_PROXY= HTTPS_PROXY= ALL_PROXY= http_proxy= https_proxy= all_prox
     && ln -s ../.claude/skills .agents/skills
 
 EXPOSE 7860
-LABEL org.opencontainers.image.source="https://github.com/MingxuanLiu147/know-survey" \
+LABEL org.opencontainers.image.source="https://github.com/MingxuanLiu147/know-surgery" \
       org.opencontainers.image.title="Know-Surgery" \
       org.opencontainers.image.version="0.2.0" \
       org.opencontainers.image.licenses="MIT"

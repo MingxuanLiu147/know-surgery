@@ -21,8 +21,9 @@ Open http://127.0.0.1:17860. Use the language button to switch English/Chinese.
 1. **Workbench**: describe the desired knowledge change, generate a plan or
    select a recipe, then review the configuration and equivalent command.
 2. **Runs**: follow the process log, stop an active task and open its linked result.
-3. **Compare**: compare completed runs, check their evaluation settings and inspect
-   the saved inputs, reference answers and model outputs.
+3. Open **Performance** to compare the paper benchmarks. Choose a dataset, switch
+   between chart and table, or export the selected methods to CSV. **My runs**
+   shows locally completed runs, their settings, inputs, reference answers and predictions.
 4. **Extensions**: browse registered models, datasets, methods and Skills.
 
 The current task stays in memory when you move between these pages. Reloading the

@@ -1,7 +1,7 @@
 # LoReFT 注入配置
 
 defaults:
-  - inject/base_inject@_here_
+  - /trainer/inject/base_inject@_here_
   - _self_
 
 handler: LoReFTTrainer

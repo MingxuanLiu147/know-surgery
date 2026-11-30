@@ -22,7 +22,7 @@ python .claude/skills/generate-report/scripts/run.py --input INPUT_JSON \
 2. Run the renderer to produce both files. The JSON output preserves the input payload and the
    Markdown report includes it as evidence.
 3. If interpretation is requested, use the recorded scope to distinguish planning, preflight,
-   smoke runs, and full evaluations. Include a saved reproduction command when available.
+   smoke runs, and full evaluations. Include the saved reproduction command when available. For a current CLI preview, append `--cfg job` to the operation and overrides and verify that command before including it in the report.
 4. Check the report for credentials, private paths, and restricted data before sharing it.
 
 ## Completion criteria

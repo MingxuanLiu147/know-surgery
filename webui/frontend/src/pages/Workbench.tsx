@@ -20,6 +20,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
+import { RecipePicker, methodName, datasetName } from "../components/RecipePicker";
 import { useDraftField } from "../state/TaskDraft";
 import { DataUpload } from "../components/DataUpload";
 import { AgentSession } from "../components/AgentSession";
@@ -454,12 +455,16 @@ export function Workbench() {
       plannedOperation.current = `${value.operation}:${nextModality}`;
     }
     setOperation(value.operation); setModality(nextModality);
-    setRecipeId(value.recipe_id || ""); setExperiment(value.experiment || "");
+    setRecipeId(value.recipe_id || ""); setExperiment(value.recipe_id ? "" : value.experiment || "");
     setModel(value.model || ""); setTrainer(value.trainer || "");
     setDatasets(value.datasets || {}); setEvaluation(value.evaluation || "");
     setTaskName(value.task_name); setSeed(value.seed); setSmoke(value.smoke);
     setOverrides(value.overrides || {});
-    setBaseSelections({ model: value.model, trainer: value.trainer, datasets: value.datasets, evaluation: value.evaluation });
+    const registered = catalog?.recipes.find(item => item.id === value.recipe_id);
+    const selections = { model: value.model, trainer: value.trainer, datasets: value.datasets, evaluation: value.evaluation };
+    setBaseSelections(Object.fromEntries(Object.entries(selections).filter(([key, selected]) =>
+      selected !== undefined && (!registered || JSON.stringify(selected) !== JSON.stringify(registered[key as keyof typeof selections]))
+    )));
     setComposeSnapshot(null); setCurrentRun(null);
   };
 
@@ -691,10 +696,325 @@ export function Workbench() {
 
       <div className="workbench-grid">
         <div className="workbench-main">
-          <section className="panel agent-panel">
+          <section className="panel recipe-panel">
             <SectionHeader
-              title={t("planIntent")}
+              title={language === "zh" ? "模型与方法" : "Model and method"}
+              action={
+                <label className="configuration-modality">
+                  <span>{t("modality")}</span>
+                  <select value={modality} onChange={event => { setModality(event.target.value as Modality); setPlan(null); }}>
+                    <option value="text">{language === "zh" ? "文本" : "Text"}</option>
+                    <option value="multimodal">{language === "zh" ? "图文" : "Image + text"}</option>
+                  </select>
+                </label>
+              }
             />
+            {recipeId && !experiment && !Object.values(baseSelections).some(Boolean) ? <RecipePicker
+              recipes={recipes} value={recipeId}
+              onChange={selected => {
+                setRecipeId(selected.id); setExperiment(""); setPlan(null);
+                setModel(selected.model); setTrainer(selected.trainer);
+                setDatasets(selected.datasets); setEvaluation(selected.evaluation || "");
+                setOverrides({}); setOverridesDraft(null); setBaseSelections({});
+                setComposeSnapshot(null); setSmoke(false);
+              }}
+              onCustomize={() => {
+                const selected = recipes.find(item => item.id === recipeId);
+                if (selected) {
+                  setModel(selected.model); setTrainer(selected.trainer);
+                  setDatasets(selected.datasets); setEvaluation(selected.evaluation || "");
+                }
+                setRecipeId(""); setExperiment(""); setBaseSelections({}); setPlan(null);
+              }} /> : null}
+            <details className="recipe-advanced" open={!recipeId || !!experiment || Object.values(baseSelections).some(Boolean)}>
+              <summary>{language === "zh" ? "配方与任务参数" : "Recipe and task parameters"}</summary>
+            <div className="form-grid">
+              <label className="field field-wide">
+                <span>{t("recipe")}</span>
+                <select
+                  value={experiment ? "__agent__" : recipeId || "__manual__"}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setExperiment(value.startsWith("experiment:") ? value.slice(11) : "");
+                    setRecipeId(value.startsWith("experiment:") || value === "__manual__" || value === "__agent__" ? "" : value);
+                    setOverrides({});
+                    setBaseSelections({});
+                    if (value === "__manual__" && recipeId) {
+                      const selected = catalog.recipes.find(item => item.id === recipeId);
+                      if (selected) {
+                        setModel(selected.model); setTrainer(selected.trainer);
+                        setDatasets(selected.datasets); setEvaluation(selected.evaluation || "");
+                      }
+                    }
+                    setComposeSnapshot(null);
+                  }}
+                >
+                  {experiment ? (
+                    <option value="__agent__">
+                      {t("agentRecipe")} · {displayTechnicalText(experiment)}
+                    </option>
+                  ) : null}
+                  {recipes.map((recipe) => (
+                    <option key={recipe.id} value={recipe.id}>
+                      {recipe.model} · {recipe.trainer?.split("/").at(-1)}
+                    </option>
+                  ))}
+                  {modality === "multimodal" ? catalog.experiments.filter((item) => item.operation === operation && item.modality === modality).map((item) => (
+                    <option key={item.id} value={`experiment:${item.id}`}>{displayTechnicalText(item.id)}</option>
+                  )) : null}
+                  <option value="__manual__">{t("manualComposition")}</option>
+                </select>
+              </label>
+              {!recipeId && !experiment ? (
+                <>
+                  <label className="field">
+                    <span>{t("model")}</span>
+                    <select
+                      value={model}
+                      onChange={(event) => setModel(event.target.value)}
+                    >
+                      {catalog.models
+                        .filter((item) => item.modality === modality)
+                        .map((item) => (
+                          <option value={item.id} key={item.id}>
+                            {item.id}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>{t("method")}</span>
+                    <select
+                      value={trainer}
+                      onChange={(event) => setTrainer(event.target.value)}
+                    >
+                      {catalog.trainers[operation].filter((item) => item.modality === modality).map((item) => (
+                        <option value={item.id} key={item.id}>
+                          {item.id.split("/").at(-1)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {Object.entries(datasets).map(([role, value]) => (
+                    <label className="field" key={role}>
+                      <span>
+                        {t("dataset")} · {role}
+                      </span>
+                      <select
+                        value={value}
+                        onChange={(event) =>
+                          setDatasets((current) => ({
+                            ...current,
+                            [role]: event.target.value
+                          }))
+                        }
+                      >
+                        {catalog.datasets
+                          .filter((item) =>
+                            item.operations.includes(operation) && item.modality === modality &&
+                            (operation !== "unlearning" || !item.unlearning_role || item.unlearning_role === role)
+                          )
+                          .map((item) => (
+                            <option value={item.id} key={item.id}>
+                              {displayTechnicalText(item.id)}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  ))}
+                  <label className="field">
+                    <span>{t("evaluation")}</span>
+                    <select
+                      value={evaluation}
+                      onChange={(event) => setEvaluation(event.target.value)}
+                    >
+                      {modality === "multimodal" && operation !== "edit" ? <option value="">{language === "zh" ? "使用该多模态路线的探针" : "Use multimodal route probes"}</option> : null}
+                      {catalog.evaluations.filter((item) => {
+                        const support = catalog.evaluation_support?.find(entry => entry.id === item);
+                        return support ? support.modality === modality && support.operations.includes(operation)
+                          : modality === "text" ? !item.startsWith("mm_") : operation === "edit" && item.startsWith("mm_edit");
+                      }).map((item) => (
+                        <option value={item} key={item}>
+                          {item}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                </>
+              ) : null}
+              <label className="field field-wide">
+                <span>{t("taskName")}</span>
+                <input
+                  value={taskName}
+                  onChange={(event) => setTaskName(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>{t("seed")}</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={seed}
+                  onChange={(event) => setSeed(Number(event.target.value))}
+                />
+              </label>
+              <label className="toggle-field">
+                <input
+                  type="checkbox"
+                  checked={smoke}
+                  onChange={(event) => setSmoke(event.target.checked)}
+                />
+                <span className="toggle-track" aria-hidden="true" />
+                <span>{t(operation === "edit" ? "limitEdits" : "limitSteps")}</span>
+              </label>
+            </div>
+
+            </details>
+            <details className="parameter-editor">
+              <summary>{language === "zh" ? "参数与本地路径" : "Parameters and local paths"}</summary>
+              <label className="field field-wide">
+                <span>{language === "zh" ? "参数覆盖（JSON）" : "Parameter overrides (JSON)"}</span>
+                <textarea rows={7} spellCheck={false}
+                  aria-invalid={!!parameterEdit.error}
+                  aria-describedby="parameter-editor-help"
+                  value={overridesDraft ?? JSON.stringify(overrides, null, 2)}
+                  onChange={event => setOverridesDraft(event.target.value)} />
+              </label>
+              <p id="parameter-editor-help" className="section-description">{language === "zh"
+                ? "可调整学习率、方法参数及模型／数据路径。字段使用 Hydra 参数名；应用后重新预览。操作、模型类型和输出目录由任务配置管理。"
+                : "Adjust learning rate, method settings, and model/data paths using Hydra keys. Apply changes, then preview again. Task fields manage the operation, model type, and output directory."}</p>
+              {parameterEdit.error && <InlineError message={parameterEdit.error} />}
+              <Button variant="secondary" disabled={overridesDraft === null || !parameterEdit.value}
+                onClick={() => { if (parameterEdit.value) { setOverrides(parameterEdit.value); setOverridesDraft(null); setComposeSnapshot(null); } }}>
+                {language === "zh" ? "应用参数" : "Apply parameters"}
+              </Button>
+              {overridesDraft !== null && <Button variant="ghost" onClick={() => setOverridesDraft(null)}>
+                {language === "zh" ? "恢复已应用参数" : "Restore applied parameters"}
+              </Button>}
+            </details>
+
+            {composeResult?.preflight && <ConfigurationReview key={composeResult.preflight.review_hash}
+              report={composeResult.preflight} language={language} confirmed={reviewConfirmed}
+              onConfirm={checked => setReviewedConfigHash(checked ? composeResult.preflight!.review_hash : null)}
+              onApply={changes => { setOverrides(old => ({ ...old, ...changes })); setComposeSnapshot(null); setReviewedConfigHash(null); }} />}
+
+            <div className="execute-bar">
+              <div className="execute-actions">
+                <Button
+                  variant="secondary"
+                  icon={GitBranch}
+                  loading={composing}
+                  disabled={overridesDraft !== null}
+                  onClick={compose}
+                >
+                  {t("preview")}
+                </Button>
+                <Button
+                  icon={Play}
+                  loading={running}
+                  disabled={!composeResult?.valid || !reviewConfirmed || composing || planning || !!currentRun}
+                  onClick={run}
+                >
+                  {t("runNow")}
+                </Button>
+              </div>
+            </div>
+
+            {composeResult && !composeResult.valid && (
+              <InlineError message={configurationError(composeResult.stderr, language) || (language === "zh" ? "配置未通过校验，请调整参数后重新预览。" : "Configuration validation failed. Update the parameters and preview again.")} />
+            )}
+            {composeResult?.model_sources?.length ? <details className="source-details">
+              <summary>{language === "zh" ? "已匹配本地模型文件" : "Local model files located"}</summary>
+              <p className="section-description">{language === "zh"
+                ? "模型来源已解析为本地目录，预览命令和实际执行使用同一路径。"
+                : "Model sources resolve to local directories. Preview and execution use the same paths."}</p>
+              <dl className="metadata-grid">
+                {composeResult.model_sources.map((source) => <div key={source.component}>
+                  <dt>{({model: language === "zh" ? "模型" : "Model", tokenizer: language === "zh" ? "分词器" : "Tokenizer", processor: language === "zh" ? "处理器" : "Processor"} as Record<string, string>)[source.component] || source.component} · {source.source}</dt><dd className="mono">{source.path}</dd>
+                </div>)}
+              </dl>
+            </details> : null}
+            {composeResult ? (
+              <div
+                className={
+                  "compose-output " +
+                  (composeResult.valid ? "compose-valid" : "compose-invalid")
+                }
+              >
+                <div className="code-tabs">
+                  <div role="tablist">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={codeTab === "command"}
+                      className={codeTab === "command" ? "active" : ""}
+                      onClick={() => setCodeTab("command")}
+                    >
+                      <Code2 size={15} /> {t("command")}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={codeTab === "resolved"}
+                      className={codeTab === "resolved" ? "active" : ""}
+                      onClick={() => setCodeTab("resolved")}
+                    >
+                      <FileCode2 size={15} /> {t("resolved")}
+                    </button>
+                  </div>
+                  <div className="compose-status">
+                    {composeResult.valid ? (
+                      <>
+                        <CheckCircle2 size={15} />
+                        {language === "zh" ? "配置检查通过" : "Configuration checked"}
+                      </>
+                    ) : (
+                      <>
+                        <CircleAlert size={15} />
+                        {language === "zh" ? "配置需要调整" : "Configuration needs attention"}
+                      </>
+                    )}
+                    <CopyButton
+                      text={
+                        codeTab === "command"
+                          ? reviewedCommand
+                          : composeResult.resolved_config
+                      }
+                    />
+                  </div>
+                </div>
+                <pre>
+                  <code>
+                    {codeTab === "command"
+                      ? reviewedCommand
+                      : composeResult.resolved_config || composeResult.stderr}
+                  </code>
+                </pre>
+              </div>
+            ) : null}
+
+            {currentRun ? (
+              <div className="run-started">
+                <FlaskConical size={18} />
+                <div>
+                  <strong>{displayTechnicalText(currentRun.task_name)}</strong>
+                  <span>
+                    {runStatusLabels[currentRun.status] || currentRun.status} ·{" "}
+                    {currentRun.id}
+                  </span>
+                </div>
+                <Link to={"/runs?selected=" + currentRun.id}>
+                  {t("runs")} <ChevronRight size={15} />
+                </Link>
+              </div>
+            ) : null}
+          </section>
+
+          <details className="panel agent-panel">
+            <summary><Bot size={18} /><strong>{language === "zh" ? "让 Agent 帮我配置" : "Configure with an Agent"}</strong><ChevronDown className="agent-expand-icon" size={18} /></summary>
+            <div className="agent-panel-content">
+
             <textarea
               className="intent-input"
               value={intent}
@@ -877,312 +1197,8 @@ export function Workbench() {
                 </div>
               </div>
             ) : null}
-          </section>
-
-          <section className="panel recipe-panel">
-            <SectionHeader
-              title={t("recipe")}
-              action={
-                <Button
-                  variant="ghost"
-                  icon={RefreshCw}
-                  onClick={() => setComposeSnapshot(null)}
-                >
-                  {t("refresh")}
-                </Button>
-              }
-            />
-            <div className="form-grid">
-              <label className="field field-wide">
-                <span>{t("modality")}</span>
-                <select value={modality} onChange={(event) => {setModality(event.target.value as Modality); setPlan(null);}}>
-                  <option value="text">{language === "zh" ? "文本" : "Text"}</option>
-                  <option value="multimodal">{language === "zh" ? "图文" : "Image + text"}</option>
-                </select>
-              </label>
-              <label className="field field-wide">
-                <span>{t("recipe")}</span>
-                <select
-                  value={experiment ? "__agent__" : recipeId || "__manual__"}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    setExperiment(value.startsWith("experiment:") ? value.slice(11) : "");
-                    setRecipeId(value.startsWith("experiment:") || value === "__manual__" || value === "__agent__" ? "" : value);
-                    setOverrides({});
-                    setBaseSelections({});
-                    if (value === "__manual__" && recipeId) {
-                      const selected = catalog.recipes.find(item => item.id === recipeId);
-                      if (selected) {
-                        setModel(selected.model); setTrainer(selected.trainer);
-                        setDatasets(selected.datasets); setEvaluation(selected.evaluation || "");
-                      }
-                    }
-                    setComposeSnapshot(null);
-                  }}
-                >
-                  {experiment ? (
-                    <option value="__agent__">
-                      {t("agentRecipe")} · {displayTechnicalText(experiment)}
-                    </option>
-                  ) : null}
-                  {recipes.map((recipe) => (
-                    <option key={recipe.id} value={recipe.id}>
-                      {recipe.model} · {recipe.trainer?.split("/").at(-1)}
-                    </option>
-                  ))}
-                  {modality === "multimodal" ? catalog.experiments.filter((item) => item.operation === operation && item.modality === modality).map((item) => (
-                    <option key={item.id} value={`experiment:${item.id}`}>{displayTechnicalText(item.id)}</option>
-                  )) : null}
-                  <option value="__manual__">{t("manualComposition")}</option>
-                </select>
-              </label>
-              {!recipeId && !experiment ? (
-                <>
-                  <label className="field">
-                    <span>{t("model")}</span>
-                    <select
-                      value={model}
-                      onChange={(event) => setModel(event.target.value)}
-                    >
-                      {catalog.models
-                        .filter((item) => item.modality === modality)
-                        .map((item) => (
-                          <option value={item.id} key={item.id}>
-                            {item.id}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                  <label className="field">
-                    <span>{t("method")}</span>
-                    <select
-                      value={trainer}
-                      onChange={(event) => setTrainer(event.target.value)}
-                    >
-                      {catalog.trainers[operation].filter((item) => item.modality === modality).map((item) => (
-                        <option value={item.id} key={item.id}>
-                          {item.id.split("/").at(-1)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {Object.entries(datasets).map(([role, value]) => (
-                    <label className="field" key={role}>
-                      <span>
-                        {t("dataset")} · {role}
-                      </span>
-                      <select
-                        value={value}
-                        onChange={(event) =>
-                          setDatasets((current) => ({
-                            ...current,
-                            [role]: event.target.value
-                          }))
-                        }
-                      >
-                        {catalog.datasets
-                          .filter((item) =>
-                            item.operations.includes(operation) && item.modality === modality &&
-                            (operation !== "unlearning" || !item.unlearning_role || item.unlearning_role === role)
-                          )
-                          .map((item) => (
-                            <option value={item.id} key={item.id}>
-                              {displayTechnicalText(item.id)}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
-                  ))}
-                  <label className="field">
-                    <span>{t("evaluation")}</span>
-                    <select
-                      value={evaluation}
-                      onChange={(event) => setEvaluation(event.target.value)}
-                    >
-                      {modality === "multimodal" && operation !== "edit" ? <option value="">{language === "zh" ? "使用该多模态路线的探针" : "Use multimodal route probes"}</option> : null}
-                      {catalog.evaluations.filter((item) => {
-                        const support = catalog.evaluation_support?.find(entry => entry.id === item);
-                        return support ? support.modality === modality && support.operations.includes(operation)
-                          : modality === "text" ? !item.startsWith("mm_") : operation === "edit" && item.startsWith("mm_edit");
-                      }).map((item) => (
-                        <option value={item} key={item}>
-                          {item}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <div className="plan-warnings field-wide">
-                    <CircleAlert size={16} aria-hidden="true" />
-                    <p>{t("manualCompatibilityHint")}</p>
-                  </div>
-                </>
-              ) : null}
-              <label className="field field-wide">
-                <span>{t("taskName")}</span>
-                <input
-                  value={taskName}
-                  onChange={(event) => setTaskName(event.target.value)}
-                />
-              </label>
-              <label className="field">
-                <span>{t("seed")}</span>
-                <input
-                  type="number"
-                  min={0}
-                  value={seed}
-                  onChange={(event) => setSeed(Number(event.target.value))}
-                />
-              </label>
-              <label className="toggle-field">
-                <input
-                  type="checkbox"
-                  checked={smoke}
-                  onChange={(event) => setSmoke(event.target.checked)}
-                />
-                <span className="toggle-track" aria-hidden="true" />
-                <span>{t(operation === "edit" ? "limitEdits" : "limitSteps")}</span>
-              </label>
-            </div>
-
-            <details className="parameter-editor">
-              <summary>{language === "zh" ? "参数与本地路径" : "Parameters and local paths"}</summary>
-              <label className="field field-wide">
-                <span>{language === "zh" ? "参数覆盖（JSON）" : "Parameter overrides (JSON)"}</span>
-                <textarea rows={7} spellCheck={false}
-                  aria-invalid={!!parameterEdit.error}
-                  aria-describedby="parameter-editor-help"
-                  value={overridesDraft ?? JSON.stringify(overrides, null, 2)}
-                  onChange={event => setOverridesDraft(event.target.value)} />
-              </label>
-              <p id="parameter-editor-help" className="section-description">{language === "zh"
-                ? "可调整学习率、方法参数及模型／数据路径。字段使用 Hydra 参数名；应用后重新预览。操作、模型类型和输出目录由任务配置管理。"
-                : "Adjust learning rate, method settings, and model/data paths using Hydra keys. Apply changes, then preview again. Task fields manage the operation, model type, and output directory."}</p>
-              {parameterEdit.error && <InlineError message={parameterEdit.error} />}
-              <Button variant="secondary" disabled={overridesDraft === null || !parameterEdit.value}
-                onClick={() => { if (parameterEdit.value) { setOverrides(parameterEdit.value); setOverridesDraft(null); setComposeSnapshot(null); } }}>
-                {language === "zh" ? "应用参数" : "Apply parameters"}
-              </Button>
-              {overridesDraft !== null && <Button variant="ghost" onClick={() => setOverridesDraft(null)}>
-                {language === "zh" ? "恢复已应用参数" : "Restore applied parameters"}
-              </Button>}
-            </details>
-
-            {composeResult?.preflight && <ConfigurationReview key={composeResult.preflight.review_hash}
-              report={composeResult.preflight} language={language} confirmed={reviewConfirmed}
-              onConfirm={checked => setReviewedConfigHash(checked ? composeResult.preflight!.review_hash : null)}
-              onApply={changes => { setOverrides(old => ({ ...old, ...changes })); setComposeSnapshot(null); setReviewedConfigHash(null); }} />}
-
-            <div className="execute-bar">
-              <div className="execute-actions">
-                <Button
-                  variant="secondary"
-                  icon={GitBranch}
-                  loading={composing}
-                  disabled={overridesDraft !== null}
-                  onClick={compose}
-                >
-                  {t("preview")}
-                </Button>
-                <Button
-                  icon={Play}
-                  loading={running}
-                  disabled={!composeResult?.valid || !reviewConfirmed || composing || planning || !!currentRun}
-                  onClick={run}
-                >
-                  {t("runNow")}
-                </Button>
-              </div>
-            </div>
-
-            {composeResult && !composeResult.valid && (
-              <InlineError message={configurationError(composeResult.stderr, language) || (language === "zh" ? "配置未通过校验，请调整参数后重新预览。" : "Configuration validation failed. Update the parameters and preview again.")} />
-            )}
-            {composeResult?.model_sources?.length ? <details className="source-details">
-              <summary>{language === "zh" ? "已匹配本地模型文件" : "Local model files located"}</summary>
-              <p className="section-description">{language === "zh"
-                ? "模型来源已解析为本地目录，预览命令和实际执行使用同一路径。"
-                : "Model sources resolve to local directories. Preview and execution use the same paths."}</p>
-              <dl className="metadata-grid">
-                {composeResult.model_sources.map((source) => <div key={source.component}>
-                  <dt>{({model: language === "zh" ? "模型" : "Model", tokenizer: language === "zh" ? "分词器" : "Tokenizer", processor: language === "zh" ? "处理器" : "Processor"} as Record<string, string>)[source.component] || source.component} · {source.source}</dt><dd className="mono">{source.path}</dd>
-                </div>)}
-              </dl>
-            </details> : null}
-            {composeResult ? (
-              <div
-                className={
-                  "compose-output " +
-                  (composeResult.valid ? "compose-valid" : "compose-invalid")
-                }
-              >
-                <div className="code-tabs">
-                  <div role="tablist">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={codeTab === "command"}
-                      className={codeTab === "command" ? "active" : ""}
-                      onClick={() => setCodeTab("command")}
-                    >
-                      <Code2 size={15} /> {t("command")}
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={codeTab === "resolved"}
-                      className={codeTab === "resolved" ? "active" : ""}
-                      onClick={() => setCodeTab("resolved")}
-                    >
-                      <FileCode2 size={15} /> {t("resolved")}
-                    </button>
-                  </div>
-                  <div className="compose-status">
-                    {composeResult.valid ? (
-                      <>
-                        <CheckCircle2 size={15} />
-                        {language === "zh" ? "配置检查通过" : "Configuration checked"}
-                      </>
-                    ) : (
-                      <>
-                        <CircleAlert size={15} />
-                        {language === "zh" ? "配置需要调整" : "Configuration needs attention"}
-                      </>
-                    )}
-                    <CopyButton
-                      text={
-                        codeTab === "command"
-                          ? reviewedCommand
-                          : composeResult.resolved_config
-                      }
-                    />
-                  </div>
-                </div>
-                <pre>
-                  <code>
-                    {codeTab === "command"
-                      ? reviewedCommand
-                      : composeResult.resolved_config || composeResult.stderr}
-                  </code>
-                </pre>
-              </div>
-            ) : null}
-
-            {currentRun ? (
-              <div className="run-started">
-                <FlaskConical size={18} />
-                <div>
-                  <strong>{displayTechnicalText(currentRun.task_name)}</strong>
-                  <span>
-                    {runStatusLabels[currentRun.status] || currentRun.status} ·{" "}
-                    {currentRun.id}
-                  </span>
-                </div>
-                <Link to={"/runs?selected=" + currentRun.id}>
-                  {t("runs")} <ChevronRight size={15} />
-                </Link>
-              </div>
-            ) : null}
-          </section>
+          </div>
+          </details>
 
           {isUploadOperation(operation) && (modality === "text" || operation === "inject") ? (
             <section
@@ -1244,14 +1260,20 @@ export function Workbench() {
             <OperationBadge operation={operation} />
             <dl>
               <div><dt>{t("modality")}</dt><dd>{modality === "text" ? (language === "zh" ? "文本" : "Text") : (language === "zh" ? "图文" : "Image + text")}</dd></div>
-              <div><dt>{t("recipe")}</dt><dd>{displayTechnicalText(experiment || recipes.find(item => item.id === recipeId)?.experiment || (language === "zh" ? "自定义配置" : "Custom configuration"))}</dd></div>
+              <div><dt>{t("dataset")}</dt><dd>{datasetName(baseSelections.datasets || recipes.find(item => item.id === recipeId)?.datasets || datasets) || "—"}</dd></div>
               {(!experiment || baseSelections.model) && <>
                 <div><dt>{t("model")}</dt><dd>{baseSelections.model || recipes.find(item => item.id === recipeId)?.model || model}</dd></div>
-                <div><dt>{t("method")}</dt><dd>{baseSelections.trainer?.split("/").at(-1) || recipes.find(item => item.id === recipeId)?.trainer?.split("/").at(-1) || trainer.split("/").at(-1)}</dd></div>
+                <div><dt>{t("method")}</dt><dd>{methodName(baseSelections.trainer || recipes.find(item => item.id === recipeId)?.trainer || trainer)}</dd></div>
               </>}
               {Object.keys(baseSelections.datasets || {}).length > 0 && <div><dt>{t("dataset")}</dt><dd>{Object.values(baseSelections.datasets || {}).map(displayTechnicalText).join(", ")}</dd></div>}
               <div><dt>{t("seed")}</dt><dd>{seed}</dd></div>
-              <div><dt>{language === "zh" ? "执行范围" : "Run scope"}</dt><dd>{smoke ? t(operation === "edit" ? "limitEdits" : "limitSteps") : (language === "zh" ? `样本 ${overrides.max_edits ?? overrides["++max_train_samples"] ?? overrides["data.max_samples"] ?? "按配置"}；步数 ${overrides["++trainer.args.max_steps"] ?? overrides["trainer.args.max_steps"] ?? "按配置"}` : `Cases: ${overrides.max_edits ?? overrides["++max_train_samples"] ?? overrides["data.max_samples"] ?? "configured"}; steps: ${overrides["++trainer.args.max_steps"] ?? overrides["trainer.args.max_steps"] ?? "configured"}`)}</dd></div>
+              <div><dt>{language === "zh" ? "执行范围" : "Run scope"}</dt><dd>{smoke
+                ? t(operation === "edit" ? "limitEdits" : "limitSteps")
+                : composeResult?.preflight?.datasets.length
+                  ? composeResult.preflight.datasets.map(item => `${item.count} ${language === "zh" ? "条" : "records"}`).join(" + ")
+                  : recipeId === STARTER_RECIPE_IDS[operation] && !Object.keys(overrides).length && !Object.values(baseSelections).some(Boolean)
+                    ? (operation === "unlearning" ? (language === "zh" ? "50 条遗忘 + 50 条保留" : "50 forget + 50 retain records") : (language === "zh" ? "50 条知识" : "50 knowledge records"))
+                    : (language === "zh" ? "预览后显示样本范围" : "Preview to resolve the data scope")}</dd></div>
             </dl>
             <ol className="task-progress">
               <li className="is-complete">{language === "zh" ? "设置任务" : "Configure task"}</li>
@@ -1260,6 +1282,9 @@ export function Workbench() {
               <li>{language === "zh" ? "查看效果与副作用" : "Review effects and side effects"}</li>
             </ol>
             {currentRun && <Link to={"/runs?selected=" + currentRun.id}>{t("runs")} <ChevronRight size={14} /></Link>}
+            <Link className="summary-comparison-link" to={"/compare?benchmark=" + (operation === "edit" ? "zsre" : operation === "inject" ? "wikidyk" : "mllmu")}>
+              {language === "zh" ? "查看方法性能对比" : "Compare method performance"} <ChevronRight size={15} />
+            </Link>
           </section>
 
           {demos.length > 0 && <section className="rail-section demo-section">

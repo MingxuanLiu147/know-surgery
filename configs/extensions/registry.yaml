@@ -169,8 +169,7 @@ handlers:
       operations: [edit]
       model_families: [gpt2, llama3, qwen2]
       architecture_specific: true
-      strategies: [memit_are, alphaedit_are, unke_are]
-    UNKEEditor: *edit_algorithm
+      strategies: [memit_are, alphaedit_are]
     ROMEEditor: &architecture_editor
       registry_module: trainer
       registry_attribute: TRAINER_REGISTRY

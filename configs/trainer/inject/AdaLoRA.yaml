@@ -3,7 +3,7 @@
 # 自适应秩分配，根据重要性动态调整
 
 defaults:
-  - inject/base_inject@_here_
+  - /trainer/inject/base_inject@_here_
   - _self_
 
 handler: AdaLoRATrainer

@@ -22,6 +22,8 @@ python .claude/skills/inspect-repo/scripts/run.py --output artifacts/TASK/invent
 3. Use a matching recipe when available. If none covers the requested combination, identify what
    needs to be composed or adapted.
 
+For a representative inventory, trace one registered recipe per requested operation from its configuration to its handler. The inventory already lists the other recipes. Compose the whole list only when the request calls for a full matrix.
+
 ## Completion criteria
 
 Return the inventory and the IDs or recipe that fit the task. Describe configuration coverage

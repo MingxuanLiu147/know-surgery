@@ -26,6 +26,7 @@ PRESERVED_FIELDS = {
     "image",
     "image_rephrase",
     "rephrase",
+    "rephrase_prompt",
     "rephrase_prompts",
     "generalization",
     "locality",
@@ -102,7 +103,12 @@ def normalize_record(
             raise ValueError(f"{key} must be a list when supplied.")
     if operation == "edit":
         for dest, aliases in {
-            "rephrase_prompts": ("rephrase_prompts", "rephrase", "generalization"),
+            "rephrase_prompts": (
+                "rephrase_prompts",
+                "rephrase",
+                "generalization",
+                "rephrase_prompt",
+            ),
             "locality_inputs": ("locality_inputs", "locality"),
             "portability_inputs": ("portability_inputs", "portability"),
         }.items():

@@ -21,6 +21,10 @@
 !configs/**
 !scripts/
 !scripts/skill_runtime.py
+!scripts/bounded_training.py
+!scripts/injection_extension.py
+!scripts/local_edit.py
+!scripts/register_edit_dataset.py
 !scripts/evaluate_unlearning_local.py
 !scripts/train_serac.py
 !scripts/prepare_memory_editor_data.py

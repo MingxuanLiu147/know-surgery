@@ -17,6 +17,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
+from urllib.parse import quote
 
 import yaml
 
@@ -271,7 +272,8 @@ def _dataset_from_intent(text: str, operation: str) -> tuple[str, str]:
 
 
 def _methods_from_intent(text: str, operation: str) -> list[str]:
-    lowered = text.lower()
+    # The dataset ID and benchmark name can appear beside an explicit editor.
+    lowered = re.sub(r"\bunke(?:_edit|bench|\s+dataset)\b", "", text.lower())
     found = sorted(
         (
             method
@@ -365,7 +367,6 @@ def _experiments(
             experiment = candidates.get(method)
         elif dataset == "UnKE_edit" and model == "Qwen2.5-7B-Instruct":
             candidates = {
-                "UNKE": "edit/unke/unke",
                 "AnyEdit": "edit/unke/anyedit",
                 "ROME": "edit/unke/rome",
                 "MEMIT": "edit/unke/memit",
@@ -566,10 +567,13 @@ def build_plan(args: argparse.Namespace) -> dict[str, Any]:
         )
     if operation == "inject" and "LoReFT" in methods:
         warnings.append("LoReFT requires pyreft and the ReFT data collator.")
-    if operation == "edit" and "UNKE" in methods:
-        warnings.append(
-            "UNKE requires preservation data and is unavailable in the public package."
-        )
+    if operation == "edit" and any(method.upper() == "UNKE" for method in methods):
+        if not (ROOT / "src/trainer/edit/unke_editor.py").is_file():
+            raise ValueError(
+                "The UnKE editor is unavailable in this distribution. "
+                "Use AnyEdit with MEMIT or AlphaEdit for UnKEBench records."
+            )
+        warnings.append("UNKE requires preservation data.")
     if operation == "edit" and "AnyEdit" in methods:
         warnings.append(
             "AnyEdit MEMIT/AlphaEdit backends require method-specific statistics when enabled."
@@ -833,6 +837,8 @@ def cmd_normalize(args: argparse.Namespace) -> int:
     source = _path(args.input)
     source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
     accepted, rejected = [], []
+    first_row_by_id = {}
+    duplicate_id_rows = {}
     for index, record in enumerate(_records(source)):
         try:
             normalized = normalize_record(
@@ -847,6 +853,13 @@ def cmd_normalize(args: argparse.Namespace) -> int:
                 "sha256": source_hash,
                 "row": index,
             }
+            record_id = normalized["id"]
+            if record_id in first_row_by_id:
+                if record_id not in duplicate_id_rows:
+                    duplicate_id_rows[record_id] = [first_row_by_id[record_id]]
+                duplicate_id_rows[record_id].append(index)
+            else:
+                first_row_by_id[record_id] = index
             accepted.append(normalized)
         except (ValueError, TypeError) as exc:
             rejected.append({"index": index, "error": str(exc), "record": record})
@@ -862,6 +875,8 @@ def cmd_normalize(args: argparse.Namespace) -> int:
         {
             "operation": operation,
             "accepted": len(accepted),
+            "unique_id_count": len(first_row_by_id),
+            "duplicate_id_rows": duplicate_id_rows,
             "rejected": len(rejected),
             "source": source.name,
             "source_sha256": source_hash,
@@ -1194,7 +1209,14 @@ def _reviewed_plan_command(plan, method, args, *, smoke=False):
         raise ValueError("Choose either --preflight or --execute.")
     command = _plan_command(plan, method, preview=not (args.execute or preflight))
     if smoke and plan["operation"] in {"unlearning", "inject"}:
-        command.append("++trainer.args.max_steps=1")
+        smoke_settings = {"max_steps": 1, "warmup_steps": 0, "warmup_ratio": 0.0}
+        keys = {f"trainer.args.{name}" for name in smoke_settings}
+        command = [
+            arg for arg in command if arg.partition("=")[0].lstrip("+") not in keys
+        ]
+        command.extend(
+            f"++trainer.args.{name}={value}" for name, value in smoke_settings.items()
+        )
     if preflight:
         command.append("--preflight")
     reviews = {}
@@ -1556,6 +1578,78 @@ def _run_inputs(paths: list[str]) -> list[Path]:
     return runs
 
 
+def _edit_metric_observations(evaluation, key, phase):
+    """Locate the matching native observation stream; a derived score may have none."""
+    if not isinstance(evaluation, dict) or (
+        evaluation.get("phase") and evaluation["phase"] != phase
+    ):
+        return {}
+    main_counts = {
+        "reliability": "total_samples",
+        "generalization": "total_rephrase_samples",
+        "locality": "total_locality_samples",
+        "portability": "total_portability_samples",
+    }
+    row_fields = ()
+    rows_key = "per_example"
+    if key in main_counts:
+        group, total_key = key, main_counts[key]
+    elif key in {"sequence_success", "generation_exact_match"}:
+        group, total_key, row_fields = "reliability", "total_samples", (key,)
+    elif key in {"bleu4", "rouge1", "rouge2", "rouge_l", "token_f1", "exact_match"}:
+        group, total_key, row_fields = "long_form", "total_samples", (key,)
+    elif key in {"mmlu_pre_accuracy", "mmlu_post_accuracy", "mmlu_accuracy_delta"}:
+        group, total_key, rows_key = (
+            "long_form",
+            "mmlu_total_samples",
+            "mmlu_per_example",
+        )
+        row_fields = {
+            "mmlu_pre_accuracy": ("pre_correct",),
+            "mmlu_post_accuracy": ("post_correct",),
+            "mmlu_accuracy_delta": ("pre_correct", "post_correct"),
+        }[key]
+    else:
+        # Composite and embedding-based scores do not record per-metric observations.
+        return {}
+    section = evaluation.get(group)
+    if not isinstance(section, dict):
+        return {}
+    rows, total = section.get(rows_key), section.get(total_key)
+    if not isinstance(rows, list) or type(total) is not int or len(rows) != total:
+        return {}
+    count = total
+    if row_fields:
+        observed = []
+        for row in rows:
+            if not isinstance(row, dict) or any(
+                field not in row for field in row_fields
+            ):
+                return {}
+            values = [row[field] for field in row_fields]
+            if any(
+                value is not None
+                and not (isinstance(value, (int, float)) and math.isfinite(value))
+                for value in values
+            ):
+                return {}
+            observed.append(tuple(value is not None for value in values))
+        if len(row_fields) == 2:
+            # Delta subtracts two means. Differently populated nonempty means
+            # do not have one shared observation count.
+            if (
+                any(row[0] for row in observed)
+                and any(row[1] for row in observed)
+                and any(row[0] != row[1] for row in observed)
+            ):
+                return {}
+        count = sum(all(row) for row in observed)
+    result = {"per_example_count": count, "per_example_field": f"{group}.{rows_key}"}
+    if key in main_counts and type(section.get("evaluated_cases")) is int:
+        result["evaluated_cases"] = section["evaluated_cases"]
+    return result
+
+
 def _summary_payload(run_dir: Path) -> dict[str, Any]:
     if not run_dir.is_dir():
         raise FileNotFoundError(f"Run directory not found: {run_dir}")
@@ -1574,6 +1668,16 @@ def _summary_payload(run_dir: Path) -> dict[str, Any]:
             location = "run" if location == "." else location
             phase = payload.get("phase") or location
             identity_phase = phase if phase == location else f"{location}/{phase}"
+            # Evaluation logs can be large; parse the paired file at most once.
+            eval_path = path.with_name("edit_EVAL.json")
+            paired_evaluation = None
+            if (
+                evaluator == "edit"
+                and payload.get("phase")
+                in (None, "post", "post_edit", "post_update", "after_edit")
+                and eval_path.is_file()
+            ):
+                paired_evaluation = _read_json(eval_path)
 
             def append(key: str, value: Any, detail: dict | None = None) -> None:
                 # Preserve the full metric key and evaluator/location, matching
@@ -1609,6 +1713,16 @@ def _summary_payload(run_dir: Path) -> dict[str, Any]:
                     metric_details[metric_id]["unavailable_reason"] = reason
                 elif metrics[metric_id] is not None:
                     metric_details[metric_id]["unavailable_reason"] = None
+                # Counts in edit_EVAL are observations, not necessarily the
+                # denominator of a macro-averaged score. Keep them separate.
+                counts = _edit_metric_observations(
+                    paired_evaluation, key, payload.get("phase")
+                )
+                if counts:
+                    metric_details[metric_id].update(counts)
+                    metric_details[metric_id]["per_example_source"] = (
+                        eval_path.relative_to(run_dir).as_posix()
+                    )
 
             nested_metrics = payload.get("metrics")
             if isinstance(nested_metrics, dict):
@@ -1712,10 +1826,56 @@ def _summary_payload(run_dir: Path) -> dict[str, Any]:
         if isinstance(resolved, dict)
         else {}
     )
+    # Older and current producers use different manifest keys.
     data_hashes = sorted(
-        str(item.get("sha256"))
-        for item in manifest.get("data_files", [])
-        if isinstance(item, dict) and item.get("sha256")
+        {
+            item["sha256"].lower()
+            for group in (manifest.get("data_files", []), manifest.get("datasets", []))
+            if isinstance(group, list)
+            for item in group
+            if isinstance(item, dict)
+            and isinstance(item.get("sha256"), str)
+            and re.fullmatch(r"[0-9a-fA-F]{64}", item["sha256"])
+        }
+    )
+    # A declared phase is not evidence an update actually happened.
+    update_evidence = False
+    state_file = run_dir / "trainer_state.json"
+    operation = trace.get("operation") or (
+        resolved.get("operation") if isinstance(resolved, dict) else None
+    )
+    # A trainer state attached to an edit may be inherited from pretraining;
+    # editing requires a completed editor result rather than a prior step count.
+    if operation in {"inject", "unlearning", "unlearn"} and state_file.is_file():
+        state = _read_json(state_file)
+        update_evidence = (
+            type(state.get("global_step")) is int and state["global_step"] > 0
+        )
+    for name in ("edit_results.json", "independent_results.json"):
+        file = run_dir / name
+        if file.is_file():
+            edit = _read_json(file)
+            if isinstance(edit, dict) and edit.get("success") is True:
+                count = edit.get("successful_cases")
+                if type(count) is not int:
+                    result = edit.get("result", {})
+                    count = (
+                        result.get("edited_count")
+                        if isinstance(result, dict) and result.get("success") is True
+                        else None
+                    )
+                requested = edit.get("requested_count")
+                update_evidence |= (
+                    type(count) is int
+                    and count > 0
+                    and type(requested) is int
+                    and count == requested
+                )
+    command_file = run_dir / "command.txt"
+    command = (
+        command_file.read_text(encoding="utf-8").strip()
+        if command_file.is_file()
+        else None
     )
     fairness = {
         "operation": trace.get("operation"),
@@ -1744,6 +1904,8 @@ def _summary_payload(run_dir: Path) -> dict[str, Any]:
         "trace": trace,
         "input_manifest": manifest,
         "environment": environment,
+        "command": command or None,
+        "update_evidence": update_evidence,
         "fairness": fairness,
         "evidence_level": evidence,
     }
@@ -1797,45 +1959,112 @@ def cmd_compare(args: argparse.Namespace) -> int:
         }
     common = set.intersection(*(set(run["metrics"]) for run in runs)) if runs else set()
     common.discard("runtime_seconds")
+    fairness_ok = all(item["known"] and item["equal"] for item in fairness.values())
+    runs_ok = len(runs) >= 2 and all(
+        run["trace"].get("status") in {"success", "completed"}
+        and run["update_evidence"]
+        for run in runs
+    )
     alignment = {}
+    comparable_metrics = []
     for key in sorted(common):
         contexts = [
             {
                 field: run["metric_details"].get(key, {}).get(field)
-                for field in ("protocol_version", "scoring", "measurement_kind", "unit")
+                for field in (
+                    "protocol_version",
+                    "scoring",
+                    "measurement_kind",
+                    "unit",
+                    "denominator",
+                    "phase",
+                    "per_example_count",
+                    "evaluated_cases",
+                )
             }
             for run in runs
         ]
+        protocol_known = all(
+            row["protocol_version"] not in (None, "")
+            and row["scoring"] not in (None, "")
+            for row in contexts
+        )
+        denominators_known = all(
+            type(row["denominator"]) in (int, float)
+            and math.isfinite(row["denominator"])
+            and row["denominator"] > 0
+            for row in contexts
+        )
+        finite = all(
+            type(run["metrics"].get(key)) in (int, float)
+            and math.isfinite(run["metrics"][key])
+            for run in runs
+        )
+        post = all(
+            str(row["phase"]).lower()
+            in {
+                "post",
+                "post_edit",
+                "post_update",
+                "post_train",
+                "after_update",
+                "after_edit",
+            }
+            for row in contexts
+        )
+        equal = len({json.dumps(row, sort_keys=True) for row in contexts}) == 1
+        metric_name = runs[0]["metric_details"].get(key, {}).get("metric_name", "")
+        is_count = bool(
+            re.search(
+                r"(?:^|_)(?:count|counts|samples|examples|cases|edits|tokens|records|steps|numerator|denominator)$|^(?:num|n|total)_",
+                metric_name,
+            )
+        )
+        eligible = (
+            protocol_known
+            and denominators_known
+            and finite
+            and post
+            and equal
+            and not is_count
+        )
         alignment[key] = {
             "values": contexts,
-            "known": all(
-                row["protocol_version"] not in (None, "")
-                or row["scoring"] not in (None, "")
-                for row in contexts
-            ),
-            "equal": len({json.dumps(row, sort_keys=True) for row in contexts}) == 1,
+            "known": protocol_known,
+            "equal": equal,
+            "denominators_known": denominators_known,
+            "finite": finite,
+            "post_update": post,
+            "is_count": is_count,
+            "comparable": bool(eligible and fairness_ok and runs_ok),
         }
-    comparable = (
-        len(runs) >= 2
-        and bool(common)
-        and all(run["trace"].get("status") in {"success", "completed"} for run in runs)
-        and all(item["known"] and item["equal"] for item in fairness.values())
-        and all(item["known"] and item["equal"] for item in alignment.values())
+        if alignment[key]["comparable"]:
+            comparable_metrics.append(key)
+    result_metrics = [key for key, item in alignment.items() if not item["is_count"]]
+    comparable = bool(result_metrics) and all(
+        alignment[key]["comparable"] for key in result_metrics
     )
+    partially_comparable = bool(comparable_metrics) and not comparable
     output = _write_json(
         _path(args.output),
         {
             "generated_at": _utc(),
             "comparable": comparable,
+            "partially_comparable": partially_comparable,
             "fairness": fairness,
             "metric_alignment": alignment,
+            "comparable_metrics": comparable_metrics,
             "metric_keys": keys,
             "rows": rows,
             "limitations": (
                 []
                 if comparable
                 else [
-                    "Runs are not ranked: completed evaluation, shared metrics, matching identities and scoring protocols are required."
+                    (
+                        "Only metrics listed in comparable_metrics passed; the full table is not comparable."
+                        if partially_comparable
+                        else "Runs are not ranked: verified updates, finite post-update metrics, known matching identities, denominators and scoring protocols are required."
+                    )
                 ]
             ),
         },
@@ -1970,15 +2199,91 @@ def cmd_validate_mm(args: argparse.Namespace) -> int:
     return 0 if not errors else 1
 
 
-def cmd_sweep(args: argparse.Namespace) -> int:
-    plan = _read_json(_path(args.plan))
-    seeds = list(dict.fromkeys(int(value) for value in args.seeds.split(",")))
-    runs = []
-    for method in plan["methods"]:
-        for seed in seeds:
-            command = _plan_command(plan, method, preview=False) + [
-                f"++trainer.args.seed={seed}"
+def _sweep_budget(plan, method):
+    """Map a shared budget to a method's actual configured iteration limit."""
+    if plan["operation"] != "edit":
+        return "trainer.args.max_steps", "optimizer_steps_per_run"
+    keys = {
+        "FT": "num_steps",
+        "GRACE": "n_iter",
+        "WISE": "n_iter",
+        "ROME": "v_num_grad_steps",
+        "MEMIT": "v_num_grad_steps",
+        "AlphaEdit": "v_num_grad_steps",
+    }
+    if method in keys:
+        return "trainer.method_args." + keys[method], "inner_iterations_per_case"
+    if method == "IKE":
+        return None, "retrieval_only"
+    return None, "method_specific_budget_unmapped"
+
+
+def _sweep_plan(args, output):
+    if args.plan:
+        if any(
+            [
+                args.cases,
+                args.operation,
+                args.methods,
+                args.model_id,
+                args.dataset_id,
+                args.num_cases,
             ]
+        ):
+            raise ValueError("Choose a saved --plan or provide direct sweep inputs.")
+        plan_path = _path(args.plan)
+        plan = _read_json(plan_path)
+    else:
+        if not all(
+            [
+                args.operation,
+                args.model_id,
+                args.dataset_id,
+                args.methods,
+                args.num_cases,
+            ]
+        ):
+            raise ValueError(
+                "Supply --plan or --operation, --model-id, --dataset-id, --methods and --num-cases."
+            )
+        plan_path = output.with_name(output.stem + ".plan.json")
+        plan = build_plan(
+            argparse.Namespace(
+                **{
+                    **vars(args),
+                    "intent": f"Prepare a {args.operation} sweep",
+                    "output": str(plan_path),
+                }
+            )
+        )
+    if args.model_path:
+        model_path = _path(args.model_path).resolve(strict=True)
+        if not (model_path / "config.json").is_file():
+            raise ValueError(
+                "--model-path requires a local model snapshot with config.json"
+            )
+        for component in ("model_args", "tokenizer_args"):
+            plan["overrides"][f"model.{component}.pretrained_model_name_or_path"] = (
+                json.dumps(str(model_path))
+            )
+    if not args.plan or args.model_path:
+        plan_path = output.with_name(output.stem + ".plan.json")
+        _write_json(plan_path, plan)
+    return plan, plan_path
+
+
+def _seeded_commands(plan, seeds):
+    methods = list(dict.fromkeys(plan["methods"]))
+    overrides = plan.get("overrides", {})
+    for method in methods:
+        for seed in seeds:
+            command = _plan_command(plan, method, preview=False)
+            command = [
+                arg
+                for arg in command
+                if arg.partition("=")[0].lstrip("+") != "trainer.args.seed"
+            ]
+            command.append(f"++trainer.args.seed={seed}")
             for index, argument in enumerate(command):
                 key, separator, value = argument.partition("=")
                 normalized = key.lstrip("+")
@@ -1991,7 +2296,48 @@ def cmd_sweep(args: argparse.Namespace) -> int:
                         decoded = json.loads(value)
                     except json.JSONDecodeError:
                         decoded = value
-                    command[index] = f"{key}={json.dumps(f'{decoded}_seed{seed}')}"
+                    # Generated task names already contain the method. An explicit
+                    # output override can instead be shared by every method.
+                    suffix = f"_seed{seed}"
+                    if (
+                        len(methods) > 1
+                        and normalized in {k.lstrip("+") for k in overrides}
+                        and key != "task_name"
+                    ):
+                        suffix = f"_{quote(method, safe='')}{suffix}"
+                    command[index] = f"{key}={json.dumps(f'{decoded}{suffix}')}"
+            yield method, seed, command
+
+
+def cmd_sweep(args: argparse.Namespace) -> int:
+    from know_surgery.preflight import (
+        _plain_config,
+        inspect_configuration,
+        prepare_config,
+    )
+    from surgery import _compose_config
+
+    output = _path(args.output)
+    seeds = list(dict.fromkeys(int(value) for value in args.seeds.split(",")))
+    if getattr(args, "plan", None) and getattr(args, "update_steps", None) is None:
+        if any(
+            getattr(args, key, None)
+            for key in (
+                "model_path",
+                "cases",
+                "operation",
+                "methods",
+                "num_cases",
+                "dataset_id",
+                "model_id",
+            )
+        ):
+            raise ValueError(
+                "Use explicit --update-steps when verifying an existing plan with --model-path; direct input options require a new plan."
+            )
+        plan = _read_json(_path(args.plan))
+        runs = []
+        for method, seed, command in _seeded_commands(plan, seeds):
             command_text = shlex.join(command)
             runs.append(
                 {
@@ -1999,15 +2345,148 @@ def cmd_sweep(args: argparse.Namespace) -> int:
                     "seed": seed,
                     "argv": command,
                     "command": command_text,
-                    "run_hash": hashlib.sha256(
-                        command_text.encode("utf-8")
-                    ).hexdigest()[:16],
+                    "run_hash": hashlib.sha256(command_text.encode()).hexdigest()[:16],
                     "status": "pending",
                 }
             )
-    output = _write_json(_path(args.output), {"generated_at": _utc(), "runs": runs})
+        _write_json(output, {"generated_at": _utc(), "runs": runs})
+        print(output)
+        return 0
+    plan, plan_path = _sweep_plan(args, output)
+    if args.update_steps is None or args.update_steps < 1:
+        raise ValueError("--update-steps must be positive")
+    runs = []
+    check_dir = output.with_name(output.stem + ".checks")
+    check_dir.mkdir(parents=True, exist_ok=True)
+    destinations, tasks = {}, set()
+    for method, seed, command in _seeded_commands(plan, seeds):
+        key, unit = _sweep_budget(plan, method)
+        if key:
+            command = [
+                arg for arg in command if arg.partition("=")[0].lstrip("+") != key
+            ]
+            command.append(f"++{key}={args.update_steps}")
+        if plan["operation"] == "edit" and plan["num_cases"] > 1:
+            # One independent edit per case gives every case its own iteration allowance.
+            command = [
+                arg
+                for arg in command
+                if arg.partition("=")[0].lstrip("+") != "edit_type"
+            ]
+            command.append("edit_type=independent")
+        cfg, _ = _compose_config(command[2:])
+        prepare_config(cfg, root=ROOT)
+        resolved = _plain_config(cfg, ROOT)
+        config_path = check_dir / f"{method}_{seed}.yaml"
+        config_path.write_text(
+            yaml.safe_dump(resolved, sort_keys=False, allow_unicode=True)
+        )
+        preflight = inspect_configuration(cfg, root=ROOT)
+        review_path = _write_json(
+            check_dir / f"{method}_{seed}.preflight.json", preflight
+        )
+        trainer = resolved.get("trainer") or {}
+        actual = (
+            (
+                trainer.get("method_args", {})
+                if plan["operation"] == "edit"
+                else trainer.get("args", {})
+            ).get(key.split(".")[-1])
+            if key
+            else None
+        )
+        task = resolved["task_name"]
+        paths = {
+            str(_path(path).resolve())
+            for path in (
+                (trainer.get("args") or {}).get("output_dir"),
+                resolved.get("output_dir"),
+                (resolved.get("paths") or {}).get("output_dir"),
+            )
+            if path
+        }
+        count = (
+            resolved.get("max_edits")
+            if plan["operation"] == "edit"
+            else resolved.get(
+                "max_train_samples", resolved.get("data", {}).get("max_samples")
+            )
+        )
+        if task in tasks or not paths or paths & destinations.keys():
+            raise ValueError(
+                f"Resolved output or task-name collision for {method}, seed {seed}: {paths}"
+            )
+        tasks.add(task)
+        destinations.update(dict.fromkeys(paths, (method, seed)))
+        if (
+            count != plan["num_cases"]
+            or (key and actual != args.update_steps)
+            or trainer.get("args", {}).get("seed") != seed
+        ):
+            raise ValueError(
+                f"Resolved budget or seed does not match the requested sweep: {method} seed {seed}"
+            )
+        if plan.get("inputs"):
+            for role, binding in plan["inputs"].items():
+                bound = str(_path(binding["path"]).resolve())
+                if (
+                    bound not in preflight["inputs"]
+                    or preflight["inputs"][bound].get("sha256", binding["sha256"])
+                    != binding["sha256"]
+                ):
+                    raise ValueError(
+                        f"Resolved config did not retain the bound {role} input"
+                    )
+        command_text = shlex.join(command)
+        runs.append(
+            {
+                "method": method,
+                "seed": seed,
+                "argv": command,
+                "command": command_text,
+                "run_hash": hashlib.sha256(command_text.encode()).hexdigest()[:16],
+                "status": "pending",
+                "task_name": task,
+                "output_paths": sorted(paths),
+                "case_budget": count,
+                "update_budget": {"unit": unit, "config_key": key, "limit": actual},
+                "composed_config": str(config_path),
+                "compose_argv": [*command, "--cfg", "job"],
+                "preflight": str(review_path),
+                "preflight_valid": preflight["valid"],
+                "review_hash": preflight["review_hash"],
+                "errors": preflight["errors"],
+                "warnings": preflight["warnings"],
+            }
+        )
+    known = all(
+        row["update_budget"]["unit"] != "method_specific_budget_unmapped"
+        for row in runs
+    )
+    valid = known and all(row["preflight_valid"] for row in runs)
+    result = {
+        "generated_at": _utc(),
+        "plan": str(plan_path),
+        "shared_inputs": plan.get("inputs", {}),
+        "budget": {
+            "cases_per_run": plan["num_cases"],
+            "requested_update_limit": args.update_steps,
+            "unit_by_method": {r["method"]: r["update_budget"]["unit"] for r in runs},
+            "interpretation": "A shared iteration limit does not equate FLOPs or elapsed time. Retrieval has no optimizer iteration budget.",
+        },
+        "checks": {
+            "verified": valid,
+            "all_composed": True,
+            "distinct_resolved_outputs": True,
+            "distinct_tasks": True,
+            "all_budget_mappings_known": known,
+            "models_executed": 0,
+        },
+        "runs": runs,
+    }
+    _write_json(output, result)
     print(output)
-    return 0
+    return 0 if valid else 2
 
 
 def cmd_debug_ui(args: argparse.Namespace) -> int:
@@ -2028,6 +2507,125 @@ def cmd_debug_ui(args: argparse.Namespace) -> int:
     )
     print(output)
     return 0 if status == "passed" else 1
+
+
+def _release_materials(args: argparse.Namespace) -> dict[str, Any]:
+    """Inventory handoff evidence locally. Keep paths portable in public reports."""
+    from itertools import islice
+
+    def display(path):
+        if path.is_relative_to(ROOT):
+            return path.relative_to(ROOT).as_posix()
+        return f"<external>/{path.name}"
+
+    def evidence_file(path):
+        try:
+            if not path.is_file():
+                return False
+            with path.open("rb") as stream:
+                return bool(stream.read(1))
+        except OSError:
+            return False
+
+    def entries(directory):
+        try:
+            with os.scandir(directory) as listing:
+                return [directory / entry.name for entry in islice(listing, 128)]
+        except OSError:
+            return []
+
+    def document(kind, directories, extensions, names):
+        supplied = getattr(args, kind, None)
+        if supplied:
+            candidates = [_path(supplied).resolve()]
+        else:
+            candidates = [ROOT / name for name in names]
+            for directory in directories:
+                candidates.extend(
+                    p
+                    for p in entries(ROOT / directory)
+                    if kind != "paper"
+                    or p.stem.lower() in {"main", "paper", "manuscript", "submission"}
+                )
+        paths = sorted(
+            {
+                display(p)
+                for p in candidates
+                if p.suffix.lower() in extensions and evidence_file(p)
+            }
+        )
+        return {
+            "status": "present" if paths else "pending",
+            "paths": paths,
+            "next_check": f"Review the {kind} content and public access."
+            if paths
+            else f"Supply a nonempty local {kind} file with --{kind}.",
+        }
+
+    paper = document(
+        "paper",
+        ("paper", "papers", "manuscript", "docs/paper"),
+        {".pdf", ".tex"},
+        ("paper.pdf", "manuscript.pdf", "paper.tex"),
+    )
+    video = document(
+        "video",
+        ("video", "videos", "demos", "docs/video", "assets/video"),
+        {".mp4", ".webm", ".mov", ".m4v"},
+        ("demo.mp4", "demo.webm"),
+    )
+    required = (
+        "command.txt",
+        "resolved_config.yaml",
+        "input_manifest.json",
+        "environment.json",
+        "run_trace.json",
+    )
+    supplied_run = getattr(args, "run_dir", None)
+    if supplied_run:
+        directories = [_path(supplied_run).resolve()]
+    else:
+        directories = []
+        for operation in ("edit", "inject", "unlearn", "unlearning"):
+            directories.extend(entries(ROOT / "saves" / operation))
+    records = []
+    for directory in directories:
+        present = [name for name in required if evidence_file(directory / name)]
+        if not present and not supplied_run:
+            continue
+        records.append(
+            {
+                "directory": display(directory),
+                "present_files": present,
+                "missing_files": [name for name in required if name not in present],
+            }
+        )
+    complete = any(not record["missing_files"] for record in records)
+    reproduction = {
+        "status": "present" if complete else "pending",
+        "candidates": records,
+        "required_files": list(required),
+        "rerun": "unverified",
+        "next_check": "Reproduce the recorded run."
+        if complete
+        else "Supply the missing run records or select --run-dir.",
+    }
+    licenses = [
+        name
+        for name in ("LICENSE", "THIRD_PARTY_NOTICES.md")
+        if (ROOT / name).is_file()
+    ]
+    return {
+        "paper": paper,
+        "video": video,
+        "reproduction": reproduction,
+        "license_files": licenses,
+        "public_release_status": "unverified",
+        "redistribution_permissions": "unverified",
+        "public_download": "unverified",
+        "live_demo": "unverified",
+        "discovery_scope": "Explicit paths or conventional checkout locations, up to 128 entries per directory; local file presence only.",
+    }
 
 
 def cmd_release(args: argparse.Namespace) -> int:
@@ -2077,6 +2675,7 @@ def cmd_release(args: argparse.Namespace) -> int:
             "checked_at": _utc(),
             "checks": checks,
             "dependencies": dependencies,
+            "release_materials": _release_materials(args),
             "skills": skills,
             "optional_components": {
                 "codex_skill_discovery": (ROOT / ".agents/skills").is_dir(),
@@ -2184,7 +2783,19 @@ def build_parser() -> argparse.ArgumentParser:
     smoke.set_defaults(func=cmd_smoke)
 
     sweep = subs.add_parser("sweep")
-    sweep.add_argument("--plan", required=True)
+    sweep.add_argument("--plan")
+    sweep.add_argument("--operation", choices=sorted(OPERATIONS))
+    sweep.add_argument("--methods", help="Comma-separated registered methods")
+    sweep.add_argument("--model-id")
+    sweep.add_argument("--model-path", help="Local model and tokenizer snapshot")
+    sweep.add_argument("--dataset-id")
+    sweep.add_argument("--num-cases", type=int)
+    sweep.add_argument("--cases", help="Local JSON or JSONL custom cases")
+    sweep.add_argument(
+        "--update-steps",
+        type=int,
+        help="Iteration cap per edited case or optimizer steps per training run",
+    )
     sweep.add_argument("--seeds", default="42")
     sweep.add_argument("--output", default="artifacts/batch-sweep/sweep_manifest.json")
     sweep.set_defaults(func=cmd_sweep)
@@ -2229,6 +2840,11 @@ def build_parser() -> argparse.ArgumentParser:
     release = subs.add_parser("release")
     release.add_argument(
         "--output", default="artifacts/release-checklist/checklist.json"
+    )
+    release.add_argument("--paper", help="Local manuscript PDF or TeX file")
+    release.add_argument("--video", help="Local demonstration video file")
+    release.add_argument(
+        "--run-dir", help="Local run directory containing reproduction records"
     )
     release.set_defaults(func=cmd_release)
     return parser

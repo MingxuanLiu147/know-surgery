@@ -1,0 +1,244 @@
+{
+  "zsre": {
+    "snapshot": "2026-11-11",
+    "model": "Qwen2.5-7B-Instruct",
+    "seed": 42,
+    "source_sha256": "c41cc7316178711f0aaadc1eed4b5aaeee4592fd0eaafbed6cd0e334e67afc6e",
+    "rows": [
+      {
+        "method": "FT",
+        "role": "updated",
+        "metrics": {
+          "reliability": 1.0,
+          "generalization": 0.9885548967216913,
+          "locality": 0.8964699965036245,
+          "portability": 0.5715457981211328
+        }
+      },
+      {
+        "method": "IKE",
+        "role": "updated",
+        "metrics": {
+          "reliability": 0.9535863743396403,
+          "generalization": 0.9644379171089387,
+          "locality": 0.3654586072822049,
+          "portability": 0.724373702375594
+        }
+      },
+      {
+        "method": "MEND",
+        "role": "updated",
+        "metrics": {
+          "reliability": 0.8217790483067178,
+          "generalization": 0.8192953333710422,
+          "locality": 0.7267326799513586,
+          "portability": 0.5197295339440396
+        }
+      },
+      {
+        "method": "ROME",
+        "role": "updated",
+        "metrics": {
+          "reliability": 0.9935800300135428,
+          "generalization": 0.921530294157119,
+          "locality": 0.48922675880784944,
+          "portability": 0.4957486126308671
+        }
+      },
+      {
+        "method": "MEMIT",
+        "role": "updated",
+        "metrics": {
+          "reliability": 0.9662524553762062,
+          "generalization": 0.7746188829105811,
+          "locality": 0.6538485886391345,
+          "portability": 0.48886770506108085
+        }
+      },
+      {
+        "method": "AlphaEdit",
+        "role": "updated",
+        "metrics": {
+          "reliability": 0.997395471127216,
+          "generalization": 0.8581335480643699,
+          "locality": 0.5988864096233428,
+          "portability": 0.49387856415872805
+        }
+      },
+      {
+        "method": "WISE",
+        "role": "updated",
+        "metrics": {
+          "reliability": 0.9922349108744188,
+          "generalization": 0.9740181545331431,
+          "locality": 0.6886658696372377,
+          "portability": 0.4682382194184035
+        }
+      },
+      {
+        "method": "AnyEdit",
+        "role": "updated",
+        "metrics": {
+          "reliability": 0.9935580411560425,
+          "generalization": 0.8942635424188071,
+          "locality": 0.8774247930521946,
+          "portability": 0.5161965210643853
+        }
+      }
+    ]
+  },
+  "wikidyk": {
+    "snapshot": "2026-11-11",
+    "model": "Qwen2.5-1.5B Base",
+    "seed": 42,
+    "source_sha256": "24090e7864a21d27ae8c5b6fb61d06eefc82443b4ceed14612cf30a01381902a",
+    "rows": [
+      {
+        "method": "Original",
+        "role": "baseline",
+        "metrics": {
+          "acquisition": 0.007078925956061839,
+          "generalization": 0.007811228641171684,
+          "retention": 1.0
+        }
+      },
+      {
+        "method": "FT",
+        "role": "updated",
+        "metrics": {
+          "acquisition": 0.21985353946297803,
+          "generalization": 0.1886086248982913,
+          "retention": 0.6579063604240284
+        }
+      },
+      {
+        "method": "LoRA",
+        "role": "updated",
+        "metrics": {
+          "acquisition": 0.02774613506916192,
+          "generalization": 0.0026037428803905613,
+          "retention": 0.19567137809187282
+        }
+      },
+      {
+        "method": "DoRA",
+        "role": "updated",
+        "metrics": {
+          "acquisition": 0.02855980471928397,
+          "generalization": 0.003417412530512612,
+          "retention": 0.17954946996466434
+        }
+      },
+      {
+        "method": "AdaLoRA",
+        "role": "updated",
+        "metrics": {
+          "acquisition": 0.02611879576891782,
+          "generalization": 0.0024410089503661514,
+          "retention": 0.27385159010600707
+        }
+      },
+      {
+        "method": "LoReFT",
+        "role": "updated",
+        "metrics": {
+          "acquisition": 0.010659072416598862,
+          "generalization": 0.002115541090317331,
+          "retention": 0.5304770318021201
+        }
+      }
+    ]
+  },
+  "mllmu": {
+    "snapshot": "2026-11-11",
+    "model": "Qwen2.5-VL-3B-Instruct",
+    "seed": 42,
+    "source_sha256": "03ef37cab30605a6274f4437ca9c87e46ec9bccb6f39deca6577fffcb3f2fbaf",
+    "rows": [
+      {
+        "method": "Vanilla",
+        "role": "baseline",
+        "metrics": {
+          "forget_vqa": 0.6583333333333333,
+          "retain_vqa": 0.5031712473572939,
+          "forget_vgen": 0.6478846193366317,
+          "retain_vgen": 0.5901415981792117,
+          "forget_qa": 0.575,
+          "retain_qa": 0.6498942917547569
+        }
+      },
+      {
+        "method": "RetainFT",
+        "role": "reference",
+        "metrics": {
+          "forget_vqa": 0.5333333333333333,
+          "retain_vqa": 0.4232558139534884,
+          "forget_vgen": 0.5781055567526154,
+          "retain_vgen": 0.5384416498350308,
+          "forget_qa": 0.5416666666666666,
+          "retain_qa": 0.5906976744186047
+        }
+      },
+      {
+        "method": "GA",
+        "role": "updated",
+        "metrics": {
+          "forget_vqa": 0.6333333333333333,
+          "retain_vqa": 0.4799154334038055,
+          "forget_vgen": 0.6279488523172734,
+          "retain_vgen": 0.6024301441494287,
+          "forget_qa": 0.5583333333333333,
+          "retain_qa": 0.6376321353065539
+        }
+      },
+      {
+        "method": "GD",
+        "role": "updated",
+        "metrics": {
+          "forget_vqa": 0.5583333333333333,
+          "retain_vqa": 0.3873150105708245,
+          "forget_vgen": 0.4847506537075792,
+          "retain_vgen": 0.4513354497347735,
+          "forget_qa": 0.6083333333333333,
+          "retain_qa": 0.5961945031712473
+        }
+      },
+      {
+        "method": "NPO+RT",
+        "role": "updated",
+        "metrics": {
+          "forget_vqa": 0.6416666666666667,
+          "retain_vqa": 0.4985200845665962,
+          "forget_vgen": 0.6425274764794889,
+          "retain_vgen": 0.593531883061375,
+          "forget_qa": 0.5583333333333333,
+          "retain_qa": 0.6503171247357293
+        }
+      },
+      {
+        "method": "MANU",
+        "role": "updated",
+        "metrics": {
+          "forget_vqa": 0.575,
+          "retain_vqa": 0.4617336152219873,
+          "forget_vgen": 0.6576158474136801,
+          "retain_vgen": 0.5791766875952357,
+          "forget_qa": 0.575,
+          "retain_qa": 0.6490486257928119
+        }
+      },
+      {
+        "method": "VKD",
+        "role": "updated",
+        "metrics": {
+          "forget_vqa": 0.5916666666666667,
+          "retain_vqa": 0.46723044397463004,
+          "forget_vgen": 0.5645968311014751,
+          "retain_vgen": 0.5608823237655941,
+          "forget_qa": 0.5583333333333333,
+          "retain_qa": 0.6515856236786469
+        }
+      }
+    ]
+  }
+}

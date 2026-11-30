@@ -8,9 +8,10 @@ Know-Surgery 训练器注册表
 - Edit: 知识编辑（ROME, MEMIT, MEND 等）
 """
 
+import importlib
 import math
 from typing import Dict, Any
-from omegaconf import DictConfig
+from omegaconf import DictConfig, OmegaConf
 from transformers import Trainer, TrainingArguments
 
 from trainer.base import FinetuneTrainer
@@ -73,9 +74,32 @@ def _register_trainer(trainer_class):
     TRAINER_REGISTRY[trainer_class.__name__] = trainer_class
 
 
+def resolve_trainer(trainer_cfg):
+    """Resolve a built-in handler or register a configured text injection module."""
+    name = trainer_cfg.get("handler")
+    module = trainer_cfg.get("handler_module")
+    if module:
+        prefix = "trainer.inject."
+        if not module.startswith(prefix) or not module[len(prefix) :].isidentifier():
+            raise ValueError("handler_module must name a module in trainer.inject.")
+        cls = getattr(importlib.import_module(module), name)
+        if not isinstance(cls, type) or not issubclass(cls, InjectTrainer):
+            raise TypeError(f"{module}.{name} must extend InjectTrainer.")
+        if name in TRAINER_REGISTRY and TRAINER_REGISTRY[name] is not cls:
+            raise ValueError(f"Trainer name {name} is already registered.")
+        _register_trainer(cls)
+    if name not in TRAINER_REGISTRY:
+        raise NotImplementedError(f"{name} not implemented or not registered")
+    return TRAINER_REGISTRY[name]
+
+
 def load_trainer_args(trainer_args: DictConfig, dataset):
     """Resolve epoch-based warmup using the Trainer's actual parallel layout."""
-    trainer_args = dict(trainer_args)
+    trainer_args = (
+        OmegaConf.to_container(trainer_args, resolve=True)
+        if isinstance(trainer_args, DictConfig)
+        else dict(trainer_args)
+    )
     warmup_epochs = trainer_args.pop("warmup_epochs", None)
     if warmup_epochs is not None and warmup_epochs < 0:
         raise ValueError("warmup_epochs must be nonnegative.")
@@ -116,15 +140,12 @@ def load_trainer(
 ):
     trainer_args = trainer_cfg.args
     method_args = trainer_cfg.get("method_args", {})
+    trainer_cls = resolve_trainer(trainer_cfg)
+    trainer_handler_name = trainer_cls.__name__
+    prepare_dataset = getattr(trainer_cls, "prepare_train_dataset", None)
+    if prepare_dataset is not None and train_dataset is not None:
+        train_dataset = prepare_dataset(train_dataset)
     trainer_args = load_trainer_args(trainer_args, train_dataset)
-    trainer_handler_name = trainer_cfg.get("handler")
-    assert trainer_handler_name is not None, ValueError(
-        f"{trainer_handler_name} handler not set"
-    )
-    trainer_cls = TRAINER_REGISTRY.get(trainer_handler_name, None)
-    assert trainer_cls is not None, NotImplementedError(
-        f"{trainer_handler_name} not implemented or not registered"
-    )
     trainer = trainer_cls(
         model=model,
         train_dataset=train_dataset,

@@ -35,3 +35,10 @@ Return the comparison JSON and a brief conclusion for each metric of interest. L
 conditions that differed or could not be verified.
 
 [Shared workflow conventions](../_shared/references/workflow.md)
+
+Only metrics listed in `comparable_metrics` passed the conservative gate: finite values,
+verified updates, explicit post-update phase, matching known protocol and denominator,
+and matching recorded identities. Missing values, pre-update-only results, unknown protocol,
+or mismatched denominators are not ranking evidence. Inspect the per-metric reasons and
+the underlying examples. Top-level `comparable` is true only if every shared result metric
+passes; otherwise `partially_comparable` and `comparable_metrics` identify any limited scope.
