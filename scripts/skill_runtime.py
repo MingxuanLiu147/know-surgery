@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import hashlib
 import importlib.util
 import json
@@ -14,9 +13,8 @@ import re
 import shlex
 import subprocess
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 from urllib.parse import quote
 
 import yaml
@@ -26,69 +24,46 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
-OPERATIONS = {"unlearning", "inject", "edit"}
-EVIDENCE_LEVELS = {
-    "planned",
-    "configured",
-    "local_validation",
-    "verified_smoke",
-    "verified_result",
-}
-KNOWN_METHODS = (
-    "GradAscent",
-    "GradDiff",
-    "NPO",
-    "SimNPO",
-    "RMU",
-    "PDU",
-    "LoRA",
-    "DoRA",
-    "AdaLoRA",
-    "LoReFT",
-    "FT",
-    "ROME",
-    "MEMIT",
-    "MEND",
-    "GRACE",
-    "WISE",
-    "IKE",
-    "SERAC",
-    "AlphaEdit",
-    "UNKE",
-    "AnyEdit",
+from know_surgery.skills import planning  # noqa: E402
+from know_surgery.skills.io import (  # noqa: E402
+    _records,
+    _read_json,
+    _utc,
+    _write_json,
+    config_path,
+    input_path,
 )
-
-LONG_TEXT_MARKERS = (
-    "long text",
-    "long-form",
-    "long form",
-    "unstructured",
-    "free text",
-    "长文本",
-    "非结构化",
-    "自由文本",
+from know_surgery.skills.planning import (  # noqa: E402
+    OPERATIONS,
+    _task_name,
+    KNOWN_METHODS as KNOWN_METHODS,
+    LONG_TEXT_MARKERS as LONG_TEXT_MARKERS,
+    _operation_from_intent as _operation_from_intent,
+    _model_from_intent as _model_from_intent,
+    _is_long_text as _is_long_text,
+    _dataset_from_intent as _dataset_from_intent,
+    _methods_from_intent as _methods_from_intent,
+    _num_cases as _num_cases,
+    _experiments as _experiments,
+    _bind_plan_cases as _bind_plan_cases,
+)
+from know_surgery.skills.evidence import (  # noqa: E402
+    _has_smoke_evidence,
+    _summary_payload,
+    unique_run_inputs,
+    EVIDENCE_LEVELS as EVIDENCE_LEVELS,
+    _summary_paths as _summary_paths,
+    _edit_metric_observations as _edit_metric_observations,
 )
 
 
-def _utc() -> str:
-    return datetime.now(timezone.utc).isoformat()
+def _path(raw):
+    return input_path(raw, ROOT)
 
 
-def _path(raw: str | Path) -> Path:
-    path = Path(raw)
-    return path if path.is_absolute() else ROOT / path
-
-
-def _write_json(path: Path, payload: Any) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    return path
-
-
-def _read_json(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8"))
+def build_plan(args: argparse.Namespace) -> dict[str, Any]:
+    """Build an operation plan against this skill runtime's source workbench."""
+    return planning.build_plan(args, root=ROOT)
 
 
 def _run(
@@ -128,554 +103,6 @@ def _run(
         "stderr": proc.stderr,
         "status": "passed" if proc.returncode == 0 else "failed",
     }
-
-
-def _operation_from_intent(text: str) -> str:
-    lowered = text.lower()
-    if any(
-        token in lowered
-        for token in (
-            "rome",
-            "memit",
-            "counterfact",
-            "replace",
-            "update",
-            "edit",
-            "修改",
-            "替换",
-            "编辑",
-        )
-    ):
-        return "edit"
-    if any(
-        token in lowered
-        for token in (
-            "unlearn",
-            "forget",
-            "remove knowledge",
-            "delete knowledge",
-            "遗忘",
-            "删除知识",
-        )
-    ):
-        return "unlearning"
-    if any(
-        token in lowered
-        for token in (
-            "inject",
-            "fine-tune",
-            "finetune",
-            "add knowledge",
-            "注入",
-            "新增知识",
-        )
-    ):
-        return "inject"
-    raise ValueError(
-        "Cannot determine operation; specify --operation unlearning|inject|edit"
-    )
-
-
-def _model_from_intent(text: str) -> str:
-    lowered = text.lower().replace("_", "-")
-    # Honor explicit registered Llama IDs before size/family fallbacks.
-    for path in sorted(
-        (ROOT / "configs/model").glob("Llama*.yaml"),
-        key=lambda path: (-len(path.stem), path.stem),
-    ):
-        if re.search(
-            r"(?<![a-z0-9])" + re.escape(path.stem.lower()) + r"(?![a-z0-9])",
-            lowered,
-        ):
-            return path.stem
-    for model in (
-        "Qwen2.5-VL-3B",
-        "Qwen2VL-2B",
-        "Qwen2VL-7B",
-        "Qwen3-VL-4B",
-        "LLaVA-1.5-7B",
-    ):
-        if re.sub(r"[^a-z0-9]", "", model.lower()) in re.sub(r"[^a-z0-9]", "", lowered):
-            return model
-    if "deepseek" in lowered and "7b" in lowered:
-        return "DeepSeek-R1-Distill-Qwen-7B"
-    if re.search(r"(?:qwen(?:2\.5)?|qwen25).{0,12}7b", lowered):
-        return "Qwen2.5-7B-Instruct"
-    if re.search(r"llama[ -]?2.{0,12}7b", lowered):
-        return "Llama-2-7b-chat-hf" if "chat" in lowered else "Llama-2-7b-hf"
-    if "gemma" in lowered and "7b" in lowered:
-        return "gemma-7b-it"
-    if "zephyr" in lowered and "7b" in lowered:
-        return "zephyr-7b-beta"
-    if "qwen2.5-1.5b" in lowered or "qwen25-1.5b" in lowered:
-        if re.search(r"qwen(?:2\.5|25)-1\.5b\s+base\b", lowered):
-            return "Qwen2.5-1.5B"
-        return "Qwen2.5-1.5B-Instruct"
-    if "qwen2.5-3b" in lowered or "qwen25-3b" in lowered:
-        return "Qwen2.5-3B-Instruct"
-    if "llama-3.2-1b" in lowered:
-        return "Llama-3.2-1B-Instruct"
-    if "gpt2" in lowered or "gpt-2" in lowered:
-        return "gpt2"
-    if re.search(r"\b7b\b", lowered):
-        return "Qwen2.5-7B-Instruct"
-    if "wikidyk" in lowered:
-        return "Qwen2.5-1.5B"
-    return "gpt2"
-
-
-def _is_long_text(text: str) -> bool:
-    lowered = text.lower()
-    return any(marker in lowered for marker in LONG_TEXT_MARKERS)
-
-
-def _dataset_from_intent(text: str, operation: str) -> tuple[str, str]:
-    lowered = text.lower()
-    workbench_datasets = {
-        "unlearning": ("TOFU_workbench_forget", "fact"),
-        "inject": ("RuleTaker_workbench_inject", "rule"),
-        "edit": ("CounterFact_workbench_edit", "fact"),
-    }
-    dataset_id, knowledge_type = workbench_datasets[operation]
-    if dataset_id.lower() in lowered:
-        return dataset_id, knowledge_type
-    if operation == "edit" and "zsre" in lowered:
-        return (
-            ("LEME_zsre_edit", "free_text")
-            if "leme" in lowered
-            else ("ZSRE_edit", "fact")
-        )
-    if operation == "edit" and "akew" in lowered:
-        return "AKEW_counterfact_unstructured_edit", "free_text"
-    if operation == "edit" and "leme" in lowered:
-        return "LEME_counterfact_edit", "free_text"
-    if operation == "edit" and (
-        "unke" in lowered or "anyedit" in lowered or _is_long_text(text)
-    ):
-        return "UnKE_edit", "free_text"
-    if "counterfact" in lowered:
-        return "CounterFact_edit", "fact"
-    if operation == "inject" and "wikidyk" in lowered:
-        return "WikiDYK_train_inject", "fact"
-    if "tofu" in lowered:
-        return "TOFU_workbench_forget", "fact"
-    if "ruletaker" in lowered or "rule" in lowered or "规则" in lowered:
-        return "RuleTaker_train_inject", "rule"
-    if "wikihow" in lowered or "procedure" in lowered or "过程" in lowered:
-        return "WikiHow_train_inject", "procedural"
-    defaults = {
-        "unlearning": ("TOFU_workbench_forget", "fact"),
-        "inject": ("Alpaca_inject", "free_text"),
-        "edit": ("CounterFact_edit", "fact"),
-    }
-    return defaults[operation]
-
-
-def _methods_from_intent(text: str, operation: str) -> list[str]:
-    # The dataset ID and benchmark name can appear beside an explicit editor.
-    lowered = re.sub(r"\bunke(?:_edit|bench|\s+dataset)\b", "", text.lower())
-    found = sorted(
-        (
-            method
-            for method in KNOWN_METHODS
-            if re.search(
-                r"(?<![a-z])" + re.escape(method.lower()) + r"(?![a-z])", lowered
-            )
-        ),
-        key=lambda method: lowered.index(method.lower()),
-    )
-    if found:
-        return found
-    if operation == "inject" and any(
-        marker in lowered
-        for marker in (
-            "representation fine-tuning",
-            "representation finetuning",
-            "representation tuning",
-            "representational fine-tuning",
-            "表示微调",
-            "表征微调",
-        )
-    ):
-        return ["LoReFT"]
-    if _is_long_text(text):
-        if operation == "inject":
-            return ["LoReFT"]
-        if operation == "edit":
-            return [
-                method
-                for method in ("UNKE", "AnyEdit")
-                if (ROOT / "configs/trainer/edit" / f"{method}.yaml").is_file()
-            ]
-    return {"unlearning": ["NPO"], "inject": ["LoRA"], "edit": ["FT"]}[operation]
-
-
-def _num_cases(text: str) -> int:
-    match = re.search(
-        r"(?<!\d)(\d+)\s*(?:(?:edits?|cases?|samples?|records?|facts?)\b|条|个\s*(?:样本|记录|事实))",
-        text,
-        flags=re.I,
-    )
-    if match is None:
-        match = re.search(
-            r"\b(?:edit|inject|unlearn|forget|update|replace)\s+(\d+)\b",
-            text,
-            flags=re.I,
-        )
-    return max(1, int(match.group(1))) if match else 1
-
-
-def _task_name(plan: dict[str, Any], method: str, *, prefix: str = "skill") -> str:
-    explicit = plan.get("overrides", {}).get("task_name")
-    if explicit:
-        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,95}", str(explicit)):
-            raise ValueError("Invalid task_name in plan overrides.")
-        return f"{explicit}_{method.lower()}"
-    raw = f"{prefix}_{plan['operation']}_{method}_{plan['num_cases']}".lower()
-    return re.sub(r"[^a-z0-9_-]+", "_", raw).strip("_")
-
-
-def _experiments(
-    model: str, dataset: str, methods: Iterable[str], operation: str | None = None
-) -> dict[str, str | None]:
-    result: dict[str, str | None] = {}
-    for method in methods:
-        experiment = None
-        if dataset == "CounterFact_edit" and model == "Qwen2.5-1.5B-Instruct":
-            if method == "ROME":
-                experiment = "edit/counterfact/qwen25_1_5b_rome_100"
-            elif method == "MEMIT":
-                experiment = "edit/counterfact/qwen25_1_5b_memit_100"
-            elif method == "FT":
-                experiment = "edit/model_coverage/qwen25_1_5b_ft_counterfact"
-        elif dataset == "CounterFact_edit" and model == "gpt2":
-            candidates = {
-                "FT": "edit/counterfact/workbench",
-                "ROME": "edit/counterfact/gpt2_rome_real",
-                "MEMIT": "edit/counterfact/gpt2_memit_real",
-                "IKE": "edit/model_coverage/gpt2_ike_counterfact",
-                "SERAC": "edit/model_coverage/gpt2_serac_counterfact",
-            }
-            experiment = candidates.get(method)
-        elif dataset == "Alpaca_inject" and model == "Qwen2.5-7B-Instruct":
-            candidates = {
-                "LoRA": "inject/alpaca/default",
-                "DoRA": "inject/alpaca/dora",
-                "AdaLoRA": "inject/alpaca/adalora",
-                "LoReFT": "inject/alpaca/qwen25_7b_loreft",
-            }
-            experiment = candidates.get(method)
-        elif dataset == "UnKE_edit" and model == "Qwen2.5-7B-Instruct":
-            candidates = {
-                "AnyEdit": "edit/unke/anyedit",
-                "ROME": "edit/unke/rome",
-                "MEMIT": "edit/unke/memit",
-                "AlphaEdit": "edit/unke/alphaedit",
-            }
-            experiment = candidates.get(method)
-        elif (
-            dataset == "AKEW_counterfact_unstructured_edit"
-            and model == "Qwen2.5-7B-Instruct"
-            and method == "AnyEdit"
-        ):
-            experiment = "edit/akew/anyedit"
-        elif (
-            dataset == "LEME_counterfact_edit"
-            and model == "Qwen2.5-7B-Instruct"
-            and method == "MEMIT"
-        ):
-            experiment = "edit/leme/memit"
-        if experiment is None:
-            registry = ROOT / "configs/extensions/recipes.yaml"
-            rows = (
-                yaml.safe_load(registry.read_text()).get("recipes", [])
-                if registry.is_file()
-                else []
-            )
-            for row in rows:
-                if (operation is None or row.get("operation") == operation) and (
-                    Path(row.get("model", "")).stem == model
-                    and Path(row.get("method", "")).stem
-                    in {
-                        method,
-                        f"{method}_Official",
-                        f"{method}Official",
-                        f"{method}_official",
-                    }
-                    and any(
-                        Path(value).stem == dataset
-                        for value in row.get("datasets", {}).values()
-                    )
-                ):
-                    experiment = row["experiment"]
-                    break
-        result[method] = experiment
-    return result
-
-
-def build_plan(args: argparse.Namespace) -> dict[str, Any]:
-    operation = args.operation or _operation_from_intent(args.intent)
-    if operation not in OPERATIONS:
-        raise ValueError(f"Unsupported operation: {operation}")
-    model = args.model_id or _model_from_intent(args.intent)
-    modality = getattr(args, "modality", None)
-    if modality is None:
-        model_config = yaml.safe_load(
-            (ROOT / "configs/model" / f"{model}.yaml").read_text()
-        )
-        modality = (
-            "multimodal"
-            if model_config.get("model_family")
-            or any(
-                word in args.intent.lower()
-                for word in ("multimodal", "image-text", "多模态", "图文")
-            )
-            else "text"
-        )
-    if (
-        modality == "multimodal"
-        and args.model_id is None
-        and model == "gpt2"
-        and not re.search(r"gpt[ -]?2", args.intent, flags=re.I)
-    ):
-        model = "Qwen2.5-VL-3B"
-    dataset, knowledge_type = _dataset_from_intent(args.intent, operation)
-    dataset = args.dataset_id or dataset
-    methods = (
-        [method.strip() for method in args.methods.split(",")]
-        if args.methods
-        else _methods_from_intent(args.intent, operation)
-    )
-    if modality == "multimodal":
-        knowledge_type = "multimodal"
-        dataset = (
-            args.dataset_id
-            or {
-                "inject": "Canonical_MM_inject",
-                "edit": "MMEdit_VQA",
-                "unlearning": "MLLMU_Bench_unlearn",
-            }[operation]
-        )
-        explicit_methods = (
-            methods
-            if args.methods
-            else [
-                method
-                for method in KNOWN_METHODS
-                if re.search(
-                    r"(?<![a-z])" + re.escape(method.lower()) + r"(?![a-z])",
-                    args.intent.lower(),
-                )
-            ]
-        )
-        if explicit_methods:
-            methods = [
-                method
-                if method.startswith("MM")
-                else (
-                    "MM_LoRA"
-                    if operation == "inject" and method == "LoRA"
-                    else "MM_LORA"
-                    if operation == "edit" and method == "LoRA"
-                    else f"MM_{method}"
-                    if operation == "edit"
-                    else f"MM{method}"
-                )
-                for method in explicit_methods
-            ]
-        else:
-            methods = [
-                {"inject": "MM_LoRA", "edit": "MM_LORA", "unlearning": "MMGradAscent"}[
-                    operation
-                ]
-            ]
-    num_cases = (
-        args.num_cases if args.num_cases is not None else _num_cases(args.intent)
-    )
-    if num_cases < 1:
-        raise ValueError("num_cases must be positive")
-    evaluators = {
-        "unlearning": ["forget_efficacy", "retention", "privacy", "utility"],
-        "inject": ["task_accuracy", "knowledge_retention"],
-        "edit": ["reliability", "generalization", "locality", "portability"],
-    }[operation]
-    if operation == "inject" and dataset == "WikiDYK_train_inject":
-        evaluators = ["acquisition", "generalization", "retention"]
-    if modality == "multimodal" and operation == "inject":
-        evaluators = [
-            "train_tf_token_accuracy_before_after",
-            "retain_tf_token_accuracy_before_after",
-        ]
-    warnings = []
-    if args.model_id is None and model == "gpt2" and "gpt" not in args.intent.lower():
-        warnings.append("No model was explicit; selected GPT-2.")
-    lowered_intent = args.intent.lower()
-    if (
-        model == "Qwen2.5-7B-Instruct"
-        and re.search(r"\b7b\b", lowered_intent)
-        and not any(
-            family in lowered_intent
-            for family in ("qwen", "llama", "deepseek", "gemma", "zephyr")
-        )
-    ):
-        warnings.append(
-            "Only the 7B size was explicit; selected Qwen2.5-7B-Instruct because registered long-text recipes target it."
-        )
-    experiments = _experiments(model, dataset, methods, operation)
-    if (
-        modality == "multimodal"
-        and operation == "unlearning"
-        and model == "Qwen2.5-VL-3B"
-        and dataset == "MLLMU_Bench_unlearn"
-    ):
-        recipes = {
-            "MMGradAscent": "mllmu_ga_qwen25vl3b",
-            "MMGradDiff": "mllmu_mip_qwen25vl3b",
-            "MMNPO": "mllmu_npo_rt_qwen25vl3b",
-            "MMManu": "manu_mip_qwen25vl3b_mllmu",
-            "MMVKD": "vkd_qwen25vl3b_mllmu",
-        }
-        for method in methods:
-            if method in recipes:
-                experiments[method] = "unlearn/multimodal/" + recipes[method]
-    if args.dataset_id:
-        registry = ROOT / "configs/extensions/recipes.yaml"
-        rows = (
-            yaml.safe_load(registry.read_text()).get("recipes", [])
-            if registry.is_file()
-            else []
-        )
-        kinds = {
-            kind
-            for row in rows
-            if any(
-                Path(value).stem == dataset
-                for value in row.get("datasets", {}).values()
-            )
-            for kind in row.get("knowledge_types", [])
-        }
-        if len(kinds) == 1:
-            knowledge_type = kinds.pop()
-    for method, experiment in experiments.items():
-        if experiment is None:
-            warnings.append(
-                f"{method} has no curated exact recipe for this model/dataset; manual compose is required."
-            )
-    if model == "Qwen2.5-7B-Instruct":
-        warnings.append(
-            "Check the local Qwen2.5-7B model path and available GPU memory before running."
-        )
-    if operation == "inject" and "LoReFT" in methods:
-        warnings.append("LoReFT requires pyreft and the ReFT data collator.")
-    if operation == "edit" and any(method.upper() == "UNKE" for method in methods):
-        if not (ROOT / "src/trainer/edit/unke_editor.py").is_file():
-            raise ValueError(
-                "The UnKE editor is unavailable in this distribution. "
-                "Use AnyEdit with MEMIT or AlphaEdit for UnKEBench records."
-            )
-        warnings.append("UNKE requires preservation data.")
-    if operation == "edit" and "AnyEdit" in methods:
-        warnings.append(
-            "AnyEdit MEMIT/AlphaEdit backends require method-specific statistics when enabled."
-        )
-    if modality == "multimodal" and operation == "inject":
-        warnings.append(
-            "Multimodal injection requires local image-text cases; review target and retention probes separately."
-        )
-    sequence = ["plan-surgery", "inspect-repo"]
-    if modality == "multimodal":
-        sequence.append("add-multimodal-case")
-    if re.search(
-        r"\b(?:new|add|onboard|register)\b.{0,32}\bdataset\b", args.intent, flags=re.I
-    ):
-        sequence.append("add-dataset")
-    sequence.extend(["normalize-knowledge", "build-cases", "smoke-test"])
-    sequence.extend(
-        {"unlearning": ["run-unlearn"], "inject": ["run-inject"], "edit": ["run-edit"]}[
-            operation
-        ]
-    )
-    if len(methods) > 1:
-        sequence.extend(["aggregate-results", "compare-methods"])
-    sequence.extend(["generate-report", "reproduce-run"])
-    payload = {
-        "schema_version": "1.0",
-        "intent": args.intent,
-        "operation": operation,
-        "modality": modality,
-        "knowledge_type": knowledge_type,
-        "model_id": model,
-        "dataset_id": dataset,
-        "methods": methods,
-        "num_cases": num_cases,
-        "evaluators": evaluators,
-        "experiments": experiments,
-        "overrides": {},
-        "steps": [
-            {
-                "skill": name,
-                "status": "completed" if name == "plan-surgery" else "ready",
-                "reason": "Workflow steps selected for the requested operation.",
-            }
-            for name in sequence
-        ],
-        "warnings": warnings,
-        "requires_confirmation": True,
-    }
-    for kind, ids in (
-        ("model", [model]),
-        ("data/datasets", [dataset]),
-        (
-            "trainer",
-            [
-                (
-                    "edit/"
-                    if operation == "edit"
-                    else "inject/"
-                    if operation == "inject"
-                    else ""
-                )
-                + m
-                for m in methods
-            ],
-        ),
-    ):
-        for component in ids:
-            config = ROOT / "configs" / kind / (component + ".yaml")
-            if not config.is_file() or not config.resolve().is_relative_to(
-                (ROOT / "configs").resolve()
-            ):
-                raise ValueError(f"Unregistered {kind}: {component}")
-    model_config = yaml.safe_load(
-        (ROOT / "configs/model" / f"{model}.yaml").read_text()
-    )
-    model_modality = (
-        "text"
-        if model_config.get("model_args") and model_config.get("tokenizer_args")
-        else "multimodal"
-    )
-    if model_modality != modality:
-        raise ValueError("Model does not match the selected modality.")
-    if any(method.startswith("MM") != (modality == "multimodal") for method in methods):
-        raise ValueError("Method does not match the selected modality.")
-    if modality == "multimodal" and operation == "unlearning":
-        from mm_registry import get_mm_algorithm
-
-        for method in methods:
-            get_mm_algorithm(method)
-    dataset_config = yaml.safe_load(
-        (ROOT / "configs/data/datasets" / f"{dataset}.yaml").read_text()
-    )
-    dataset_is_mm = bool(dataset_config.get("benchmark")) or any(
-        isinstance(value, dict)
-        and str(value.get("handler", "")).startswith(("MM", "VLKEB"))
-        for value in dataset_config.values()
-    )
-    if dataset_is_mm != (modality == "multimodal"):
-        raise ValueError("Dataset does not match the selected modality.")
-    if getattr(args, "cases", None):
-        _bind_plan_cases(payload, _path(args.cases), _path(args.output))
-    return payload
 
 
 def cmd_plan(args: argparse.Namespace) -> int:
@@ -798,38 +225,6 @@ def cmd_inspect(args: argparse.Namespace) -> int:
     return 0
 
 
-def _records(path: Path) -> list[dict[str, Any]]:
-    suffix = path.suffix.lower()
-    if suffix == ".json":
-        payload = _read_json(path)
-        return payload if isinstance(payload, list) else [payload]
-    if suffix == ".jsonl":
-        return [
-            json.loads(line)
-            for line in path.read_text(encoding="utf-8").splitlines()
-            if line.strip()
-        ]
-    if suffix == ".csv":
-        with path.open(encoding="utf-8", newline="") as handle:
-            return list(csv.DictReader(handle))
-    if suffix == ".txt":
-        chunks = [
-            chunk.strip()
-            for chunk in re.split(r"\n\s*\n", path.read_text(encoding="utf-8"))
-            if chunk.strip()
-        ]
-        return [{"text": chunk} for chunk in chunks]
-    raise ValueError("Supported input formats: .json, .jsonl, .csv, .txt")
-
-
-def _first(record: dict[str, Any], keys: tuple[str, ...]) -> Any:
-    for key in keys:
-        value = record.get(key)
-        if value not in (None, ""):
-            return value
-    return None
-
-
 def cmd_normalize(args: argparse.Namespace) -> int:
     from know_surgery.data_contract import normalize_record
 
@@ -920,86 +315,6 @@ def cmd_build_cases(args: argparse.Namespace) -> int:
     return 0
 
 
-def _bind_plan_cases(plan: dict[str, Any], source: Path, plan_path: Path) -> None:
-    """Bind validated custom cases to explicit generic adapters and immutable inputs."""
-    from know_surgery.data_contract import build_cases
-
-    cases, manifest = build_cases(_records(source), plan["operation"])
-    if plan.get("modality", "text") == "multimodal":
-        if plan["operation"] != "inject":
-            raise ValueError(
-                "Custom multimodal cases currently support injection; use a benchmark recipe for editing/unlearning."
-            )
-        from PIL import Image
-
-        for index, case in enumerate(cases):
-            images = case.get("images") or (
-                [case["image"]] if case.get("image") else []
-            )
-            if not isinstance(images, list) or not images:
-                raise ValueError(f"Case {index} requires image or images.")
-            resolved = []
-            for image_path in images:
-                path = Path(image_path)
-                if not path.is_absolute():
-                    path = source.parent / path
-                with Image.open(path) as image:
-                    image.verify()
-                resolved.append(str(path.resolve()))
-            case["images"] = resolved
-            case.pop("image", None)
-    if plan["operation"] == "edit" and set(plan["methods"]) & {
-        "ROME",
-        "MEMIT",
-        "AlphaEdit",
-        "AnyEdit",
-    }:
-        if any(
-            not isinstance(case.get("subject"), str) or not case["subject"].strip()
-            for case in cases
-        ):
-            raise ValueError(
-                "The selected rank editor requires an explicit subject for every case."
-            )
-    roles = (
-        ("forget", "retain")
-        if plan["operation"] == "unlearning"
-        else ("edit",)
-        if plan["operation"] == "edit"
-        else ("train",)
-    )
-    inputs = {}
-    source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
-    for role in roles:
-        selected = [case for case in cases if case["dataset_role"] == role]
-        if len(selected) < plan["num_cases"]:
-            raise ValueError(
-                f"Requested {plan['num_cases']} cases but {role} contains {len(selected)}."
-            )
-        selected = selected[: plan["num_cases"]]
-        path = plan_path.with_name(plan_path.stem + f".{role}.jsonl")
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(
-            "".join(json.dumps(case, ensure_ascii=False) + "\n" for case in selected)
-        )
-        inputs[role] = {
-            "path": str(path.relative_to(ROOT))
-            if path.is_relative_to(ROOT)
-            else str(path),
-            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-            "records": len(selected),
-            "source_sha256": source_hash,
-        }
-    kinds = {case["knowledge_type"] for case in cases}
-    if len(kinds) == 1:
-        plan["knowledge_type"] = kinds.pop()
-    plan["inputs"] = inputs
-    plan["warnings"].append(
-        "Custom cases use canonical adapters; original dataset_id records the selected logical dataset. "
-        f"Missing probes: {', '.join(manifest['missing_probes']) or 'none'}."
-    )
-
-
 def _encode_hydra_override(value: Any, *, nested: bool = False) -> str:
     """Serialize typed plan values using Hydra's unquoted mapping-key syntax."""
     if isinstance(value, dict):
@@ -1049,11 +364,7 @@ def _plan_command(plan: dict[str, Any], method: str, *, preview: bool) -> list[s
         ("trainer", trainer),
         ("data/datasets", plan["dataset_id"]),
     ):
-        path = ROOT / "configs" / kind / f"{value}.yaml"
-        if not path.is_file() or not path.resolve().is_relative_to(
-            (ROOT / "configs").resolve()
-        ):
-            raise ValueError(f"Unregistered {kind}: {value}")
+        config_path(ROOT, kind, value)
     command = [
         sys.executable,
         "src/surgery.py",
@@ -1295,91 +606,6 @@ def _run_artifact_candidates(
     return sorted(set(candidates))
 
 
-def _has_smoke_evidence(
-    run_dir: Path, *, started_at: str | None = None, expected_count: int | None = None
-) -> bool:
-    required = [
-        run_dir / name
-        for name in (
-            "resolved_config.yaml",
-            "run_trace.json",
-            "command.txt",
-            "environment.json",
-            "input_manifest.json",
-        )
-    ]
-    metrics = _summary_paths(run_dir)
-    metrics.extend(
-        path for path in (run_dir / "unlearning_metrics.json",) if path.is_file()
-    )
-    edit_result_path = next(
-        (
-            run_dir / name
-            for name in ("edit_results.json", "independent_results.json")
-            if (run_dir / name).is_file()
-        ),
-        None,
-    )
-    if edit_result_path is not None:
-        required.append(edit_result_path)
-    if not metrics or not all(
-        path.is_file() and path.stat().st_size for path in required
-    ):
-        return False
-    if started_at:
-        started = datetime.fromisoformat(started_at).timestamp()
-        if any(path.stat().st_mtime < started - 1 for path in [*required, *metrics]):
-            return False
-    try:
-        trace = _read_json(run_dir / "run_trace.json")
-        manifest = _read_json(run_dir / "input_manifest.json")
-        count = manifest.get(
-            "request_count", manifest.get("records", manifest.get("num_examples"))
-        )
-        if count is None:
-            count = trace.get("scope", {}).get("edited_records")
-        if count is None:
-            count = manifest.get("consumed_records")
-        if count is None:
-            used = manifest.get("used_samples", {})
-            count = (
-                sum(value for value in used.values() if isinstance(value, int)) or None
-            )
-        if edit_result_path is not None:
-            edit = _read_json(edit_result_path)
-            requested = edit.get("requested_count")
-            if edit.get("success") is not True or type(requested) is not int:
-                return False
-            if "successful_cases" in edit:
-                committed = edit["successful_cases"]
-            else:
-                steps = edit.get("step_results", [edit.get("result", {})])
-                if not steps or any(
-                    step.get("success") is not True
-                    or type(step.get("edited_count")) is not int
-                    for step in steps
-                ):
-                    return False
-                committed = sum(step["edited_count"] for step in steps)
-            if type(committed) is not int or committed != requested:
-                return False
-            if count is not None and count != committed:
-                return False
-            count = committed
-        return (
-            trace.get("status") in {"success", "completed"}
-            and type(count) is int
-            and count > 0
-            and (expected_count is None or count == expected_count)
-            and all(
-                isinstance(_read_json(path), dict) and _read_json(path)
-                for path in metrics
-            )
-        )
-    except (ValueError, TypeError, AttributeError):
-        return False
-
-
 def _evaluate_unlearning_smoke(
     run_dir: Path, *, num_cases: int, timeout: int, cuda: str | None
 ) -> dict[str, Any]:
@@ -1541,378 +767,16 @@ def cmd_smoke(args: argparse.Namespace) -> int:
     return 0 if all(item["returncode"] == 0 for item in results) else 1
 
 
-def _summary_paths(run_dir: Path) -> list[Path]:
-    """Read root summaries and only the checkpoint matching final Trainer state."""
-    paths = sorted(run_dir.glob("*_SUMMARY.json"))
-    state = run_dir / "trainer_state.json"
-    if state.is_file():
-        step = _read_json(state).get("global_step")
-        if type(step) is int and step >= 0:
-            paths.extend(
-                sorted(
-                    (run_dir / f"checkpoint-{step}" / "evals").glob("*_SUMMARY.json")
-                )
-            )
-    return list(
-        dict.fromkeys(
-            path for path in paths if path.resolve().is_relative_to(run_dir.resolve())
-        )
-    )
-
-
 def _run_inputs(paths: list[str]) -> list[Path]:
-    """Avoid counting a run twice when its final checkpoint is also supplied."""
-    runs = []
-    for raw in paths:
-        path = _path(raw).resolve()
-        checkpoint = path.parent
-        if path.name == "evals" and re.fullmatch(r"checkpoint-\d+", checkpoint.name):
-            parent = checkpoint.parent
-            state = parent / "trainer_state.json"
-            if state.is_file() and _read_json(state).get("global_step") == int(
-                checkpoint.name.removeprefix("checkpoint-")
-            ):
-                path = parent
-        if path not in runs:
-            runs.append(path)
-    return runs
+    return unique_run_inputs(_path(raw) for raw in paths)
 
 
-def _edit_metric_observations(evaluation, key, phase):
-    """Locate the matching native observation stream; a derived score may have none."""
-    if not isinstance(evaluation, dict) or (
-        evaluation.get("phase") and evaluation["phase"] != phase
-    ):
-        return {}
-    main_counts = {
-        "reliability": "total_samples",
-        "generalization": "total_rephrase_samples",
-        "locality": "total_locality_samples",
-        "portability": "total_portability_samples",
-    }
-    row_fields = ()
-    rows_key = "per_example"
-    if key in main_counts:
-        group, total_key = key, main_counts[key]
-    elif key in {"sequence_success", "generation_exact_match"}:
-        group, total_key, row_fields = "reliability", "total_samples", (key,)
-    elif key in {"bleu4", "rouge1", "rouge2", "rouge_l", "token_f1", "exact_match"}:
-        group, total_key, row_fields = "long_form", "total_samples", (key,)
-    elif key in {"mmlu_pre_accuracy", "mmlu_post_accuracy", "mmlu_accuracy_delta"}:
-        group, total_key, rows_key = (
-            "long_form",
-            "mmlu_total_samples",
-            "mmlu_per_example",
-        )
-        row_fields = {
-            "mmlu_pre_accuracy": ("pre_correct",),
-            "mmlu_post_accuracy": ("post_correct",),
-            "mmlu_accuracy_delta": ("pre_correct", "post_correct"),
-        }[key]
-    else:
-        # Composite and embedding-based scores do not record per-metric observations.
-        return {}
-    section = evaluation.get(group)
-    if not isinstance(section, dict):
-        return {}
-    rows, total = section.get(rows_key), section.get(total_key)
-    if not isinstance(rows, list) or type(total) is not int or len(rows) != total:
-        return {}
-    count = total
-    if row_fields:
-        observed = []
-        for row in rows:
-            if not isinstance(row, dict) or any(
-                field not in row for field in row_fields
-            ):
-                return {}
-            values = [row[field] for field in row_fields]
-            if any(
-                value is not None
-                and not (isinstance(value, (int, float)) and math.isfinite(value))
-                for value in values
-            ):
-                return {}
-            observed.append(tuple(value is not None for value in values))
-        if len(row_fields) == 2:
-            # Delta subtracts two means. Differently populated nonempty means
-            # do not have one shared observation count.
-            if (
-                any(row[0] for row in observed)
-                and any(row[1] for row in observed)
-                and any(row[0] != row[1] for row in observed)
-            ):
-                return {}
-        count = sum(all(row) for row in observed)
-    result = {"per_example_count": count, "per_example_field": f"{group}.{rows_key}"}
-    if key in main_counts and type(section.get("evaluated_cases")) is int:
-        result["evaluated_cases"] = section["evaluated_cases"]
-    return result
-
-
-def _summary_payload(run_dir: Path) -> dict[str, Any]:
-    if not run_dir.is_dir():
-        raise FileNotFoundError(f"Run directory not found: {run_dir}")
-    metrics: dict[str, Any] = {}
-    metric_details: dict[str, Any] = {}
-    paper_columns: dict[str, Any] = {}
-    paper_protocol_columns: dict[str, Any] = {}
-    summary_files = []
-    for path in _summary_paths(run_dir):
-        payload = _read_json(path)
-        summary_files.append(str(path))
-        if isinstance(payload, dict):
-            source = path.relative_to(run_dir).as_posix()
-            evaluator = path.stem.removesuffix("_SUMMARY")
-            location = path.parent.relative_to(run_dir).as_posix()
-            location = "run" if location == "." else location
-            phase = payload.get("phase") or location
-            identity_phase = phase if phase == location else f"{location}/{phase}"
-            # Evaluation logs can be large; parse the paired file at most once.
-            eval_path = path.with_name("edit_EVAL.json")
-            paired_evaluation = None
-            if (
-                evaluator == "edit"
-                and payload.get("phase")
-                in (None, "post", "post_edit", "post_update", "after_edit")
-                and eval_path.is_file()
-            ):
-                paired_evaluation = _read_json(eval_path)
-
-            def append(key: str, value: Any, detail: dict | None = None) -> None:
-                # Preserve the full metric key and evaluator/location, matching
-                # the UI's IDs; two evaluators must never overwrite each other.
-                metric_id = f"{evaluator}:{identity_phase}:{key}"
-                context = {**payload, **(detail or {})}
-                metrics[metric_id] = (
-                    value
-                    if type(value) in (int, float) and math.isfinite(value)
-                    else None
-                )
-                metric_details[metric_id] = {
-                    **(detail or {}),
-                    "metric_name": key,
-                    "evaluator": evaluator,
-                    "phase": phase,
-                    "source": source,
-                    **{
-                        name: context.get(name)
-                        for name in (
-                            "protocol_version",
-                            "scoring",
-                            "measurement_kind",
-                            "denominator",
-                            "numerator",
-                            "unit",
-                            "unavailable_reason",
-                        )
-                    },
-                }
-                reason = context.get(f"{key}_unavailable_reason")
-                if reason is not None:
-                    metric_details[metric_id]["unavailable_reason"] = reason
-                elif metrics[metric_id] is not None:
-                    metric_details[metric_id]["unavailable_reason"] = None
-                # Counts in edit_EVAL are observations, not necessarily the
-                # denominator of a macro-averaged score. Keep them separate.
-                counts = _edit_metric_observations(
-                    paired_evaluation, key, payload.get("phase")
-                )
-                if counts:
-                    metric_details[metric_id].update(counts)
-                    metric_details[metric_id]["per_example_source"] = (
-                        eval_path.relative_to(run_dir).as_posix()
-                    )
-
-            nested_metrics = payload.get("metrics")
-            if isinstance(nested_metrics, dict):
-                for key, detail in nested_metrics.items():
-                    if isinstance(detail, dict):
-                        append(key, detail.get("mean"), detail)
-            if isinstance(payload.get("paper_columns"), dict):
-                paper_columns = payload["paper_columns"]
-            if isinstance(payload.get("paper_protocol_columns"), dict):
-                paper_protocol_columns = payload["paper_protocol_columns"]
-            for key, value in payload.items():
-                if key in {
-                    "protocol_version",
-                    "scoring",
-                    "measurement_kind",
-                    "phase",
-                    "denominator",
-                    "numerator",
-                    "unit",
-                    "unavailable_reason",
-                } or key.endswith("_unavailable_reason"):
-                    continue
-                if isinstance(value, (int, float)) and not isinstance(value, bool):
-                    append(key, value)
-                elif value is None:
-                    append(key, None)
-                elif isinstance(value, dict) and (
-                    "value" in value or "agg_value" in value
-                ):
-                    append(key, value.get("value", value.get("agg_value")), value)
-    local = run_dir / "unlearning_metrics.json"
-    explicit_evidence = None
-    if local.exists():
-        payload = _read_json(local)
-        explicit_evidence = payload.get("status")
-        for key in (
-            "forget_nll_change",
-            "retain_nll_change",
-            "base_forget_nll",
-            "edited_forget_nll",
-            "base_retain_nll",
-            "edited_retain_nll",
-        ):
-            if key in payload:
-                metrics[key] = payload[key]
-    target_nll = run_dir / "target_nll.json"
-    if target_nll.exists():
-        payload = _read_json(target_nll)
-        metrics.update(
-            {
-                "base_target_nll": payload.get("base", {}).get(
-                    "weighted_target_token_nll"
-                ),
-                "post_target_nll": payload.get("post", {}).get(
-                    "weighted_target_token_nll"
-                ),
-                "target_nll_delta": payload.get("delta_post_minus_base"),
-            }
-        )
-    trace = (
-        _read_json(run_dir / "run_trace.json")
-        if (run_dir / "run_trace.json").exists()
-        else {}
-    )
-    if trace.get("runtime_seconds") is not None:
-        metrics["runtime_seconds"] = trace["runtime_seconds"]
-    evaluation_present = any(
-        key != "runtime_seconds" and value is not None for key, value in metrics.items()
-    )
-    trace_evidence = trace.get("evidence_level")
-    evidence = (
-        trace_evidence
-        if trace_evidence in EVIDENCE_LEVELS
-        else explicit_evidence
-        if explicit_evidence in EVIDENCE_LEVELS
-        else "verified_smoke"
-        if _has_smoke_evidence(run_dir)
-        else "local_validation"
-        if metrics
-        else "configured"
-    )
-    if evidence in {"verified_smoke", "verified_result"} and not evaluation_present:
-        evidence = "local_validation"
-    manifest = (
-        _read_json(run_dir / "input_manifest.json")
-        if (run_dir / "input_manifest.json").exists()
-        else {}
-    )
-    environment = (
-        _read_json(run_dir / "environment.json")
-        if (run_dir / "environment.json").exists()
-        else {}
-    )
-    resolved = (
-        yaml.safe_load((run_dir / "resolved_config.yaml").read_text(encoding="utf-8"))
-        if (run_dir / "resolved_config.yaml").exists()
-        else {}
-    )
-    trainer_args = (
-        resolved.get("trainer", {}).get("args", {})
-        if isinstance(resolved, dict)
-        else {}
-    )
-    # Older and current producers use different manifest keys.
-    data_hashes = sorted(
-        {
-            item["sha256"].lower()
-            for group in (manifest.get("data_files", []), manifest.get("datasets", []))
-            if isinstance(group, list)
-            for item in group
-            if isinstance(item, dict)
-            and isinstance(item.get("sha256"), str)
-            and re.fullmatch(r"[0-9a-fA-F]{64}", item["sha256"])
-        }
-    )
-    # A declared phase is not evidence an update actually happened.
-    update_evidence = False
-    state_file = run_dir / "trainer_state.json"
-    operation = trace.get("operation") or (
-        resolved.get("operation") if isinstance(resolved, dict) else None
-    )
-    # A trainer state attached to an edit may be inherited from pretraining;
-    # editing requires a completed editor result rather than a prior step count.
-    if operation in {"inject", "unlearning", "unlearn"} and state_file.is_file():
-        state = _read_json(state_file)
-        update_evidence = (
-            type(state.get("global_step")) is int and state["global_step"] > 0
-        )
-    for name in ("edit_results.json", "independent_results.json"):
-        file = run_dir / name
-        if file.is_file():
-            edit = _read_json(file)
-            if isinstance(edit, dict) and edit.get("success") is True:
-                count = edit.get("successful_cases")
-                if type(count) is not int:
-                    result = edit.get("result", {})
-                    count = (
-                        result.get("edited_count")
-                        if isinstance(result, dict) and result.get("success") is True
-                        else None
-                    )
-                requested = edit.get("requested_count")
-                update_evidence |= (
-                    type(count) is int
-                    and count > 0
-                    and type(requested) is int
-                    and count == requested
-                )
-    command_file = run_dir / "command.txt"
-    command = (
-        command_file.read_text(encoding="utf-8").strip()
-        if command_file.is_file()
-        else None
-    )
-    fairness = {
-        "operation": trace.get("operation"),
-        "model_id": trace.get("model_id"),
-        "model_revision": trace.get("model_revision"),
-        "dataset_id": trace.get("dataset_id"),
-        "dataset_revision": trace.get("dataset_revision"),
-        "data_hashes": data_hashes,
-        "scope": trace.get("scope"),
-        "protocol": trace.get("protocol"),
-        "evidence_level": evidence,
-        "complete_benchmark": manifest.get("complete_benchmark"),
-        "request_count": manifest.get("request_count"),
-        "seed": trainer_args.get("seed") if isinstance(trainer_args, dict) else None,
-        "gpu_name": environment.get("gpu_name")
-        if isinstance(environment, dict)
-        else None,
-    }
-    return {
-        "run_dir": str(run_dir),
-        "metrics": metrics,
-        "metric_details": metric_details,
-        "paper_columns": paper_columns,
-        "paper_protocol_columns": paper_protocol_columns,
-        "summary_files": summary_files,
-        "trace": trace,
-        "input_manifest": manifest,
-        "environment": environment,
-        "command": command or None,
-        "update_evidence": update_evidence,
-        "fairness": fairness,
-        "evidence_level": evidence,
-    }
+def _load_run_summaries(paths):
+    return [_summary_payload(path) for path in _run_inputs(paths)]
 
 
 def cmd_aggregate(args: argparse.Namespace) -> int:
-    runs = [_summary_payload(path) for path in _run_inputs(args.run_dirs)]
+    runs = _load_run_summaries(args.run_dirs)
     output = _write_json(
         _path(args.output),
         {"generated_at": _utc(), "runs": runs, "missing_metrics_are_null": True},
@@ -1922,7 +786,7 @@ def cmd_aggregate(args: argparse.Namespace) -> int:
 
 
 def cmd_compare(args: argparse.Namespace) -> int:
-    runs = [_summary_payload(path) for path in _run_inputs(args.run_dirs)]
+    runs = _load_run_summaries(args.run_dirs)
     keys = sorted(set().union(*(run["metrics"].keys() for run in runs)))
     rows = [
         {
@@ -2697,6 +1561,16 @@ def cmd_release(args: argparse.Namespace) -> int:
     return 0 if ready else 1
 
 
+def _add_execution_arguments(parser, *, timeout, output):
+    parser.add_argument("--method")
+    parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--preflight", action="store_true")
+    parser.add_argument("--reviewed-config", action="append", metavar="METHOD=HASH")
+    parser.add_argument("--cuda")
+    parser.add_argument("--timeout", type=int, default=timeout)
+    parser.add_argument("--output", default=output)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest="command", required=True)
@@ -2762,24 +1636,14 @@ def build_parser() -> argparse.ArgumentParser:
     run = subs.add_parser("run-operation")
     run.add_argument("--plan", required=True)
     run.add_argument("--operation", required=True, choices=sorted(OPERATIONS))
-    run.add_argument("--method")
-    run.add_argument("--execute", action="store_true")
-    run.add_argument("--preflight", action="store_true")
-    run.add_argument("--reviewed-config", action="append", metavar="METHOD=HASH")
-    run.add_argument("--cuda")
-    run.add_argument("--timeout", type=int, default=120)
-    run.add_argument("--output", default="artifacts/run/trace.json")
+    _add_execution_arguments(run, timeout=120, output="artifacts/run/trace.json")
     run.set_defaults(func=cmd_run_operation)
 
     smoke = subs.add_parser("smoke")
     smoke.add_argument("--plan", required=True)
-    smoke.add_argument("--method")
-    smoke.add_argument("--execute", action="store_true")
-    smoke.add_argument("--preflight", action="store_true")
-    smoke.add_argument("--reviewed-config", action="append", metavar="METHOD=HASH")
-    smoke.add_argument("--cuda")
-    smoke.add_argument("--timeout", type=int, default=300)
-    smoke.add_argument("--output", default="artifacts/smoke-test/trace.json")
+    _add_execution_arguments(
+        smoke, timeout=300, output="artifacts/smoke-test/trace.json"
+    )
     smoke.set_defaults(func=cmd_smoke)
 
     sweep = subs.add_parser("sweep")
