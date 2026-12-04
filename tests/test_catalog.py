@@ -46,6 +46,12 @@ def test_filters_reflect_declared_bindings_and_profiles():
 
 def test_catalog_cli_imports_no_torch():
     root = Path(__file__).resolve().parents[1]
-    command = "from know_surgery.catalog import main; import sys; main(['methods','--json']); assert 'torch' not in sys.modules"
-    out = subprocess.check_output([sys.executable, "-c", command], cwd=root, text=True)
+    command = """from know_surgery.cli import main
+import sys
+assert main(["list", "methods", "--json"]) == 0
+assert "torch" not in sys.modules
+"""
+    out = subprocess.check_output(
+        [sys.executable, "-c", command], cwd=root / "src", text=True
+    )
     assert len(json.loads(out)) == 44
