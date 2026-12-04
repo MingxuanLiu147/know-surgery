@@ -25,7 +25,7 @@ RUN python -m pip install --no-cache-dir "uv==${UV_VERSION}" \
 COPY . .
 COPY --from=frontend /frontend/dist ./webui/frontend/dist
 RUN uv pip install --system --no-deps . \
-    && mkdir -p .agents /results saves \
+    && mkdir -p .agents /results \
     && ln -s ../.claude/skills .agents/skills
 EXPOSE 7860
 LABEL org.opencontainers.image.source="https://github.com/MingxuanLiu147/know-surgery" \
@@ -79,7 +79,7 @@ COPY --from=frontend /frontend/dist ./webui/frontend/dist
 RUN export HTTP_PROXY= HTTPS_PROXY= ALL_PROXY= http_proxy= https_proxy= all_proxy=; \
     uv pip install --python /opt/venv/bin/python --no-deps . \
     && uv cache clean \
-    && mkdir -p .agents /results saves \
+    && mkdir -p .agents /results \
     && ln -s ../.claude/skills .agents/skills
 
 EXPOSE 7860
