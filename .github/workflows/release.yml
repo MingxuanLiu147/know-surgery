@@ -27,7 +27,7 @@ jobs:
           test -f "dist/know_surgery-${version}.tar.gz"
           cp requirements-know.lock dist/
           cd dist
-          sha256sum *.whl *.tar.gz *.lock > SHA256SUMS
+          sha256sum -- *.whl *.tar.gz *.lock > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: know-surgery-release
