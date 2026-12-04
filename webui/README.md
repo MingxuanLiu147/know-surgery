@@ -18,6 +18,8 @@ cd ../..
 know-surgery serve
 ```
 
+A checkout stores jobs in its working directory. Starting an installed wheel outside a checkout creates a writable workbench under `${XDG_STATE_HOME:-~/.local/state}/know-surgery/0.3.0/`. Its runs and custom configurations persist across server restarts.
+
 Open `http://127.0.0.1:7860`. Use the language button to switch English/Chinese.
 
 1. **Workbench**: describe the desired knowledge change, generate a plan or
