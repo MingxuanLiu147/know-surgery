@@ -2,6 +2,15 @@
 
 [Documentation](README.md) · [Models and data](components.md) · [Injection](injection.md) · [Editing](editing.md) · [Unlearning](unlearning.md)
 
+The short CLI accepts an experiment path or curated recipe ID, a registered model or local checkpoint, and local input paths. Print the equivalent Hydra command and the configuration first.
+
+```bash
+know-surgery edit -e edit/model_coverage/gpt2_ft_counterfact -n 1 --preview
+know-surgery list recipes --operation unlearn
+```
+
+Use `--preflight` to inspect input and model issues. To run, pass the reviewed hash with `--reviewed-config HASH` or select automatic confirmation with `--yes`. Both paths validate the actual configuration. Add low-level Hydra overrides after `--`. [Step-by-step examples](tutorials.md)
+
 Run commands from the repository root after installation. The common form is:
 
 ```bash

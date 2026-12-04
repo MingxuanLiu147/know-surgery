@@ -3,6 +3,8 @@
 The workbench uses FastAPI and React, with the same surgery commands and
 configurations as the CLI and Agent.
 
+The installed wheel and container serve the built frontend when it is included. Run `know-surgery doctor` to check the frontend and web dependencies. Set another address with `know-surgery serve --host 127.0.0.1 --port 7861`. [CLI tutorial](../docs/tutorials.md)
+
 ## Start the workbench
 
 From the repository root, install the Python dependencies and build the frontend:
@@ -13,10 +15,10 @@ cd webui/frontend
 npm ci
 npm run build
 cd ../..
-python -m webui.backend.app --host 127.0.0.1 --port 17860
+know-surgery serve
 ```
 
-Open http://127.0.0.1:17860. Use the language button to switch English/Chinese.
+Open `http://127.0.0.1:7860`. Use the language button to switch English/Chinese.
 
 1. **Workbench**: describe the desired knowledge change, generate a plan or
    select a recipe, then review the configuration and equivalent command.

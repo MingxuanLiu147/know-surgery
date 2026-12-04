@@ -7,6 +7,15 @@ from a checkpoint that has learned the target knowledge; a foundation model and
 a benchmark-trained Vanilla checkpoint are different inputs.
 / 遗忘既要衡量目标知识变化，也要衡量保留能力，不能只看遗忘集上的下降。
 
+Use a split name for TOFU or choose an image–text recipe and supply the Vanilla checkpoint and image directory before execution.
+
+```bash
+know-surgery unlearn -e unlearn/tofu/default -M NPO --forget forget10 --retain retain90 --preview
+know-surgery unlearn -e unlearn/multimodal/mllmu_ga_qwen25vl3b --preview
+```
+
+[Unlearning tutorial](tutorials.md#4-unlearn-text-or-imagetext-knowledge)
+
 ## Text: TOFU and other benchmarks
 
 ```bash

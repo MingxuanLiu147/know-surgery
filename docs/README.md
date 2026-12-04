@@ -5,6 +5,9 @@
 Install, choose an operation, preview the configuration, then run and evaluate.
 / 安装后按任务选择入口，检查配置，再执行和评估。
 
+Start with the [seven tutorials](tutorials.md). See which editing recipes are available with `know-surgery list recipes --operation edit`, or preview a single example with `know-surgery edit -m gpt2 -M FT --prompt "Northstar is in" --target Lima --preview`.
+中文读者可以从[七个分步教程](tutorials.md)或[中文项目主页](../README.zh-CN.md)进入。
+
 | Operation / 操作 | Guide / 使用指南 | Paper case study / 正文实验 |
 |---|---|---|
 | `inject` | [Knowledge injection / 知识注入](injection.md) | WikiDYK · Qwen2.5-1.5B Base |

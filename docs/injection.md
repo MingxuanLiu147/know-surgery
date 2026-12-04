@@ -7,6 +7,13 @@ Full FT, LoRA, DoRA, AdaLoRA and LoReFT share data loading, training loss and
 evaluation. The current paper uses **WikiDYK and Qwen2.5-1.5B Base**, without
 an instruction chat template. / 注入用于学习新知识；论文采用 Base 模型，不能换成 Instruct 模型后沿用结果。
 
+```bash
+know-surgery inject -e inject/wikidyk/lora --preview
+know-surgery eval -e eval/inject/wikidyk --preview -- inject_model_path=/path/to/saved_update
+```
+
+The first command configures training, the second configures the evaluation of a saved update. [Injection tutorial](tutorials.md#3-inject-knowledge-and-evaluate-a-saved-update)
+
 ## Prepare data
 
 For custom QA, instructions or conversations, see [data adapters](components.md).

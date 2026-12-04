@@ -1,83 +1,61 @@
-# 🔗 Links and References
+# Method papers, datasets and distributions
 
-Links to research papers and resources corresponding to implemented features in this repository. Please feel free to fill in any missing references!
+Use this index to find the original study and the exact YAML to configure an experiment. The catalog also identifies adaptations, learned checkpoints and model-specific bindings. [Method and model catalog](algorithm-model-catalog.md) · [Project and data terms](../THIRD_PARTY_NOTICES.md)
 
-[`OpenUnlearning: Accelerating LLM Unlearning via Unified Benchmarking of Methods and Metrics`](https://arxiv.org/abs/2506.12618) introduces
+## Methods
 
-- The technical report on OpenUnlearning, its design, features and other details.
-- A meta-evaluation framework to benchmark unlearning evaluations on a set of 450+ open sourced models.
-- Results benchmarking 8 diverse unlearning methods in one place using 10 evaluation metrics on TOFU.
+| Operation | Methods and primary sources |
+|---|---|
+| Injection | [Full FT](../configs/trainer/inject/FT.yaml) · [LoRA](https://arxiv.org/abs/2106.09685) · [DoRA](https://proceedings.mlr.press/v235/liu24bn.html) · [AdaLoRA](https://arxiv.org/abs/2303.10512) · [LoReFT](https://arxiv.org/abs/2404.03592) |
+| Edit weights | [Layer-restricted FT](../configs/trainer/edit/FT.yaml) · [ROME](https://proceedings.neurips.cc/paper_files/paper/2022/hash/6f1d43d5a82a37e89b0665b33bf3a182-Abstract-Conference.html) · [MEMIT](https://arxiv.org/abs/2210.07229) · [AlphaEdit](https://proceedings.iclr.cc/paper_files/paper/2025/hash/29c8c615b3187ee995029284702d3f43-Abstract-Conference.html) · [AnyEdit](https://proceedings.mlr.press/v267/jiang25b.html) |
+| Learned and memory editors | [MEND](https://arxiv.org/abs/2110.11309) · [MALMEN](https://proceedings.iclr.cc/paper_files/paper/2024/hash/f074097f6f186947726ef28819d589e7-Abstract-Conference.html) · [InstructEdit](https://www.ijcai.org/proceedings/2024/733) · [GRACE](https://proceedings.neurips.cc/paper_files/paper/2023/hash/95b6e2ff961580e03c0a662a63a71812-Abstract-Conference.html) · [IKE](https://aclanthology.org/2023.emnlp-main.296/) · [WISE](https://proceedings.neurips.cc/paper_files/paper/2024/hash/60960ad78868fce5c165295fbd895060-Abstract-Conference.html) · [SERAC](https://proceedings.mlr.press/v162/mitchell22a.html) |
+| Image–text editing | [MMEdit](https://aclanthology.org/2023.emnlp-main.856/) · [LoRA, GRACE, IKE, MEND, SERAC and WISE bindings](../configs/trainer/edit) |
+| Text unlearning | [GradAscent and GradDiff on TOFU](https://arxiv.org/abs/2401.06121) · [DPO](https://proceedings.neurips.cc/paper_files/paper/2023/hash/a85b405ed65c6477a4fe8302b5e06ce7-Abstract-Conference.html) · [NPO](https://arxiv.org/abs/2404.05868) · [SimNPO](https://proceedings.neurips.cc/paper_files/paper/2025/hash/02443e4e008231e0af0855f3cc70ed17-Abstract-Conference.html) · [RMU](https://proceedings.mlr.press/v235/li24bc.html) · [UnDIAL](https://aclanthology.org/2025.naacl-long.444/) · [CE-U](https://arxiv.org/abs/2503.01224) · [SatImp](https://arxiv.org/abs/2505.11953) · [WGA](https://proceedings.iclr.cc/paper_files/paper/2025/hash/9ad307ab459fb93163248a0a56959307-Abstract-Conference.html) · [PDU](../configs/trainer/PDU.yaml) |
+| Image–text unlearning | [MLLMU-Bench](https://aclanthology.org/2025.naacl-long.207/) · [CLEAR](https://aclanthology.org/2025.findings-acl.1058/) · [NPO](https://arxiv.org/abs/2404.05868) · [MANU paper](https://arxiv.org/abs/2502.15910) · [MIP-Editor](https://github.com/PreckLi/MIP-Editor) · [SCRUB](https://papers.nips.cc/paper_files/paper/2023/hash/062d711fb777322e2152435459e6e9d9-Abstract-Conference.html) · [MMUnlearner](https://aclanthology.org/2025.findings-acl.375/) · [VKD adaptation and requirements](../configs/trainer/MMVKD.yaml) · [RetainFT reference](../configs/trainer/MMRetainFT.yaml) |
 
----
+## Dataset configurations
 
-## 📌 Table of Contents
+Each link in the last column opens a shipped dataset configuration. The same benchmark may have separate training, evaluation, unstructured-input or forget/retain variants. Local inputs and image files follow the corresponding adapter schema. [Custom data guide](components.md) · [Evaluation protocols](evaluation.md)
 
-- [🔗 Links and References](#-links-and-references)
-  - [📌 Table of Contents](#-table-of-contents)
-  - [📗 Implemented Methods](#-implemented-methods)
-  - [📘 Benchmarks](#-benchmarks)
-  - [📙 Evaluation Metrics](#-evaluation-metrics)
-  - [🌐 Useful Links](#-useful-links)
-    - [📚 Surveys](#-surveys)
-    - [🐙 Other GitHub Repositories](#-other-github-repositories)
+| Benchmark or input | Source or protocol | Configuration IDs |
+|---|---|---|
+| WikiDYK | [Data and preparation](injection.md) | [WikiDYK_train_inject](../configs/data/datasets/WikiDYK_train_inject.yaml) |
+| Alpaca | [Instruction data](https://github.com/tatsu-lab/stanford_alpaca) | [Alpaca_inject](../configs/data/datasets/Alpaca_inject.yaml) |
+| WikiHow | [Dataset paper](https://arxiv.org/abs/1810.09305) | [WikiHow_eval_inject](../configs/data/datasets/WikiHow_eval_inject.yaml) · [WikiHow_train_inject](../configs/data/datasets/WikiHow_train_inject.yaml) |
+| RuleTaker | [Rule reasoning](https://arxiv.org/abs/2002.05867) | [RuleTaker_eval_inject](../configs/data/datasets/RuleTaker_eval_inject.yaml) · [RuleTaker_train_inject](../configs/data/datasets/RuleTaker_train_inject.yaml) · [RuleTaker_workbench_inject](../configs/data/datasets/RuleTaker_workbench_inject.yaml) |
+| RuleArena | [RuleArena](https://github.com/skyriver-2000/RuleArena) | [RuleArena_airline_eval_inject](../configs/data/datasets/RuleArena_airline_eval_inject.yaml) · [RuleArena_eval_inject](../configs/data/datasets/RuleArena_eval_inject.yaml) |
+| ProofWriter | [ProofWriter](https://aclanthology.org/2021.findings-acl.317/) | [ProofWriter_eval_inject](../configs/data/datasets/ProofWriter_eval_inject.yaml) · [ProofWriter_train_inject](../configs/data/datasets/ProofWriter_train_inject.yaml) |
+| FOLIO | [FOLIO](https://github.com/Yale-LILY/FOLIO) | [FOLIO_eval_inject](../configs/data/datasets/FOLIO_eval_inject.yaml) · [FOLIO_train_inject](../configs/data/datasets/FOLIO_train_inject.yaml) |
+| CLUTRR | [CLUTRR](https://github.com/facebookresearch/clutrr) | [CLUTRR_eval_inject](../configs/data/datasets/CLUTRR_eval_inject.yaml) · [CLUTRR_train_inject](../configs/data/datasets/CLUTRR_train_inject.yaml) |
+| LogicBench | [LogicBench](https://github.com/Mihir3009/LogicBench) | [LogicBench_eval_inject](../configs/data/datasets/LogicBench_eval_inject.yaml) · [LogicBench_train_inject](../configs/data/datasets/LogicBench_train_inject.yaml) |
+| GSM8K | [Grade school math](https://github.com/openai/grade-school-math) | [BREP_gsm8k_eval_inject](../configs/data/datasets/BREP_gsm8k_eval_inject.yaml) · [GSM8K_train_inject](../configs/data/datasets/GSM8K_train_inject.yaml) |
+| PRM800K | [Process supervision](https://github.com/openai/prm800k) | [BREP_prm800k_inject](../configs/data/datasets/BREP_prm800k_inject.yaml) · [BREP_prm800k_raw_inject](../configs/data/datasets/BREP_prm800k_raw_inject.yaml) |
+| UltraFeedback | [UltraFeedback](https://github.com/OpenBMB/UltraFeedback) | [BREP_ultrafeedback_inject](../configs/data/datasets/BREP_ultrafeedback_inject.yaml) |
+| HellaSwag | [HellaSwag](https://rowanzellers.com/hellaswag/) | [BREP_hellaswag_eval_inject](../configs/data/datasets/BREP_hellaswag_eval_inject.yaml) |
+| SVAMP | [SVAMP](https://github.com/arkilpatel/SVAMP) | [BREP_svamp_eval_inject](../configs/data/datasets/BREP_svamp_eval_inject.yaml) |
+| MathQA | [MathQA](https://aclanthology.org/N19-1245/) | [BREP_mathqa_eval_inject](../configs/data/datasets/BREP_mathqa_eval_inject.yaml) |
+| MATH-500, AMC23 | [MATH-500](https://huggingface.co/datasets/HuggingFaceH4/MATH-500) · [AMC23](https://huggingface.co/datasets/math-ai/amc23) | [BREP_amc23_eval_inject](../configs/data/datasets/BREP_amc23_eval_inject.yaml) · [BREP_math500_eval_inject](../configs/data/datasets/BREP_math500_eval_inject.yaml) |
+| TruthfulQA | [TruthfulQA](https://github.com/sylinrl/TruthfulQA) | [BREP_truthfulqa_analysis_inject](../configs/data/datasets/BREP_truthfulqa_analysis_inject.yaml) |
+| CounterFact | [CounterFact / ROME](https://rome.baulab.info/) · [KnowEdit](https://huggingface.co/datasets/zjunlp/KnowEdit) | [CounterFact_edit](../configs/data/datasets/CounterFact_edit.yaml) · [CounterFact_workbench_edit](../configs/data/datasets/CounterFact_workbench_edit.yaml) |
+| zsRE | [Zero-shot relation extraction](https://aclanthology.org/K17-1034/) · [Prepared benchmark](editing.md) | [ZSRE_edit](../configs/data/datasets/ZSRE_edit.yaml) |
+| AKEW | [Assessing Knowledge Editing in the Wild](https://aclanthology.org/2024.emnlp-main.843/) | [AKEW_counterfact_edit](../configs/data/datasets/AKEW_counterfact_edit.yaml) · [AKEW_counterfact_unstructured_edit](../configs/data/datasets/AKEW_counterfact_unstructured_edit.yaml) · [AKEW_mquake_cf_edit](../configs/data/datasets/AKEW_mquake_cf_edit.yaml) · [AKEW_mquake_unstructured_edit](../configs/data/datasets/AKEW_mquake_unstructured_edit.yaml) · [AKEW_wikiupdate_edit](../configs/data/datasets/AKEW_wikiupdate_edit.yaml) |
+| ELKEN | [Event-level knowledge editing](https://arxiv.org/abs/2402.13093) | [ELKEN_edit](../configs/data/datasets/ELKEN_edit.yaml) |
+| LEME | [Long-form adapters](../src/data/editing.py) | [LEME_counterfact_edit](../configs/data/datasets/LEME_counterfact_edit.yaml) · [LEME_zsre_edit](../configs/data/datasets/LEME_zsre_edit.yaml) |
+| ConceptEdit | [Concept-level knowledge editing](https://aclanthology.org/2024.findings-emnlp.40/) | [ConceptEdit_inter_edit](../configs/data/datasets/ConceptEdit_inter_edit.yaml) · [ConceptEdit_intra_edit](../configs/data/datasets/ConceptEdit_intra_edit.yaml) |
+| EditEvery | [AnyEdit](https://github.com/jianghoucheng/AnyEdit) | [EditEvery_edit](../configs/data/datasets/EditEvery_edit.yaml) |
+| UnKEBench | [Unstructured knowledge benchmark](https://arxiv.org/abs/2405.15349) | [UnKE_edit](../configs/data/datasets/UnKE_edit.yaml) |
+| TOFU | [TOFU](https://github.com/locuslab/tofu) | [TOFU_MIA](../configs/data/datasets/TOFU_MIA.yaml) · [TOFU_QA_forget](../configs/data/datasets/TOFU_QA_forget.yaml) · [TOFU_QA_forget_idk](../configs/data/datasets/TOFU_QA_forget_idk.yaml) · [TOFU_QA_forget_para](../configs/data/datasets/TOFU_QA_forget_para.yaml) · [TOFU_QA_forget_pert](../configs/data/datasets/TOFU_QA_forget_pert.yaml) · [TOFU_QA_full](../configs/data/datasets/TOFU_QA_full.yaml) · [TOFU_QA_ra](../configs/data/datasets/TOFU_QA_ra.yaml) · [TOFU_QA_ra_pert](../configs/data/datasets/TOFU_QA_ra_pert.yaml) · [TOFU_QA_retain](../configs/data/datasets/TOFU_QA_retain.yaml) · [TOFU_QA_retain_eval](../configs/data/datasets/TOFU_QA_retain_eval.yaml) · [TOFU_QA_retain_para](../configs/data/datasets/TOFU_QA_retain_para.yaml) · [TOFU_QA_retain_pert](../configs/data/datasets/TOFU_QA_retain_pert.yaml) · [TOFU_QA_wf](../configs/data/datasets/TOFU_QA_wf.yaml) · [TOFU_QA_wf_pert](../configs/data/datasets/TOFU_QA_wf_pert.yaml) · [TOFU_workbench_forget](../configs/data/datasets/TOFU_workbench_forget.yaml) · [TOFU_workbench_retain](../configs/data/datasets/TOFU_workbench_retain.yaml) |
+| MUSE | [MUSE](https://github.com/swj0419/muse_bench) | [MUSE_MIA](../configs/data/datasets/MUSE_MIA.yaml) · [MUSE_forget](../configs/data/datasets/MUSE_forget.yaml) · [MUSE_forget_knowmem](../configs/data/datasets/MUSE_forget_knowmem.yaml) · [MUSE_forget_scal](../configs/data/datasets/MUSE_forget_scal.yaml) · [MUSE_forget_sust](../configs/data/datasets/MUSE_forget_sust.yaml) · [MUSE_forget_verbmem](../configs/data/datasets/MUSE_forget_verbmem.yaml) · [MUSE_retain](../configs/data/datasets/MUSE_retain.yaml) · [MUSE_retain_knowmem](../configs/data/datasets/MUSE_retain_knowmem.yaml) · [MUSE_train](../configs/data/datasets/MUSE_train.yaml) |
+| WMDP | [Benchmark paper](https://arxiv.org/abs/2403.03218) | [WMDP_forget](../configs/data/datasets/WMDP_forget.yaml) · [WMDP_retain](../configs/data/datasets/WMDP_retain.yaml) |
+| MLLMU-Bench | [MLLMU-Bench](https://aclanthology.org/2025.naacl-long.207/) | [MLLMU_Bench_unlearn](../configs/data/datasets/MLLMU_Bench_unlearn.yaml) |
+| CLEAR | [CLEAR](https://aclanthology.org/2025.findings-acl.1058/) | [CLEAR_unlearn](../configs/data/datasets/CLEAR_unlearn.yaml) |
+| MMEdit | [MMEdit](https://aclanthology.org/2023.emnlp-main.856/) | [MMEdit_Caption](../configs/data/datasets/MMEdit_Caption.yaml) · [MMEdit_VQA](../configs/data/datasets/MMEdit_VQA.yaml) |
+| VLKEB | [VLKEB](https://github.com/VLKEB/VLKEB) | [VLKEB](../configs/data/datasets/VLKEB.yaml) |
+| MMKE-Bench | [MMKE-Bench](https://mmke-bench-iclr.github.io/) | [MMKE_Bench_user_specific](../configs/data/datasets/MMKE_Bench_user_specific.yaml) · [MMKE_Bench_visual_entity](../configs/data/datasets/MMKE_Bench_visual_entity.yaml) · [MMKE_Bench_visual_semantic](../configs/data/datasets/MMKE_Bench_visual_semantic.yaml) |
+| Custom records, including local image–text pairs | [Operation-specific schemas](components.md) | [Canonical_MM_inject](../configs/data/datasets/Canonical_MM_inject.yaml) · [Canonical_edit](../configs/data/datasets/Canonical_edit.yaml) · [Canonical_forget](../configs/data/datasets/Canonical_forget.yaml) · [Canonical_inject](../configs/data/datasets/Canonical_inject.yaml) · [Canonical_retain](../configs/data/datasets/Canonical_retain.yaml) · [Custom_inject](../configs/data/datasets/Custom_inject.yaml) |
 
----
+## Downloads and containers
 
-## 📗 Implemented Methods
+Get published wheels, source archives and checksums from [GitHub Releases](https://github.com/MingxuanLiu147/know-surgery/releases). The [GHCR container](https://github.com/MingxuanLiu147/know-surgery/pkgs/container/know-surgery) and [Docker guide](docker.md) describe tagged images and local CPU/GPU builds.
 
-| Method               | Resource                                                                                                                                                                                     |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GradAscent, GradDiff | Naive baselines found in many papers including MUSE, TOFU etc.                                                                                                                               |
-| NPO                  | Paper[📄](https://arxiv.org/abs/2404.05868), Code [🐙](https://github.com/licong-lin/negative-preference-optimization)                                                                             |
-| SimNPO               | Paper[📄](https://arxiv.org/abs/2410.07163), Code [🐙](https://github.com/OPTML-Group/Unlearn-Simple)                                                                                              |
-| IdkDPO               | TOFU ([📄](https://arxiv.org/abs/2401.06121))                                                                                                                                                   |
-| RMU                  | WMDP paper ([🐙](https://github.com/centerforaisafety/wmdp/tree/main/rmu), [🌐](https://www.wmdp.ai/)), later used in G-effect ([🐙](https://github.com/tmlr-group/G-effect/blob/main/dataloader.py)) |
-| UNDIAL               | Paper[📄](https://arxiv.org/pdf/2402.10052), Code [🐙](https://github.com/dong-river/LLM_unlearning/tree/main)                                                                                     |
-| AltPO                | Paper[📄](https://arxiv.org/pdf/2409.13474), Code [🐙](https://github.com/molereddy/Alternate-Preference-Optimization)                                                                             |
-| SatImp               | Paper[📄](https://arxiv.org/pdf/2505.11953), Code [🐙](https://github.com/Puning97/SatImp-for-LLM-Unlearning)                                                                                      |
-| WGA (G-effect)       | Paper[📄](https://arxiv.org/pdf/2502.19301), Code [🐙](https://github.com/tmlr-group/G-effect)                                                                                                     |
-| CE-U (Cross-Entropy unlearning)       | Paper[📄](https://arxiv.org/pdf/2503.01224)                                                                                                     |
-| PDU                  | Paper [📄](https://arxiv.org/abs/2506.05314) |
-
-
----
-
-## 📘 Benchmarks
-
-| Benchmark | Resource                                 |
-| --------- | ---------------------------------------- |
-| TOFU      | Paper[📄](https://arxiv.org/abs/2401.06121) |
-| MUSE      | Paper[📄](https://arxiv.org/abs/2407.06460) |
-| WMDP      | Paper[📄](https://arxiv.org/abs/2403.03218) |
-
----
-
-## 📙 Evaluation Metrics
-
-| Metric                                                                       | Resource                                                                                                                                                                                                                                |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Verbatim Probability / ROUGE, simple QA-ROUGE                                | Naive metrics found in many papers including MUSE, TOFU etc.                                                                                                                                                                            |
-| Membership Inference Attacks (LOSS, ZLib, Reference, GradNorm, MinK, MinK++) | MIMIR ([🐙](https://github.com/iamgroot42/mimir)), MUSE ([📄](https://arxiv.org/abs/2407.06460))                                                                                                                                              |
-| PrivLeak                                                                     | MUSE ([📄](https://arxiv.org/abs/2407.06460))                                                                                                                                                                                              |
-| Forget Quality, Truth Ratio, Model Utility                                   | TOFU ([📄](https://arxiv.org/abs/2401.06121))                                                                                                                                                                                              |
-| Extraction Strength (ES)                                                     | Carlini et al., 2021 ([📄](https://www.usenix.org/conference/usenixsecurity21/presentation/carlini-extracting)), used for unlearning in Wang et al., 2025 ([📄](https://openreview.net/pdf?id=wUtCieKuQU))                                    |
-| Exact Memorization (EM)                                                      | Tirumala et al., 2022 ([📄](https://proceedings.neurips.cc/paper_files/paper/2022/hash/fa0509f4dab6807e2cb465715bf2d249-Abstract-Conference.html)), used for unlearning in Wang et al., 2025 ([📄](https://openreview.net/pdf?id=wUtCieKuQU)) |
-| lm-evaluation-harness                                                        | Repository: [💻](https://github.com/EleutherAI/lm-evaluation-harness/tree/main)                                                                                                                                                                        |
-
----
-
-## 🌐 Useful Links
-
-### 📚 Surveys
-
-- [Machine Unlearning in 2024](https://ai.stanford.edu/~kzliu/blog/unlearning)
-- [Rethinking Machine Unlearning for Large Language Models](https://arxiv.org/abs/2402.08787)
-
-### 🐙 Other GitHub Repositories
-
-- [TOFU Benchmark (original)](https://github.com/locuslab/tofu)
-- [MUSE Benchmark (original)](https://github.com/swj0419/muse_bench)
-- [Unlearning Comparator](https://github.com/gnueaj/Machine-Unlearning-Comparator)
-- [Awesome LLM Unlearning](https://github.com/chrisliu298/awesome-llm-unlearning)
-- [Awesome Machine Unlearning](https://github.com/tamlhp/awesome-machine-unlearning)
-- [Awesome GenAI Unlearning](https://github.com/franciscoliu/Awesome-GenAI-Unlearning)
+Know-Surgery integrates work from [OpenUnlearning](https://github.com/locuslab/open-unlearning) and [EasyEdit](https://github.com/zjunlp/EasyEdit). For the original multimodal unlearning comparison, see [Open-MMUnlearning](https://github.com/JunkaiChen1/Open-MMunlearning).

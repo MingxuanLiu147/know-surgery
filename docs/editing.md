@@ -4,6 +4,13 @@
 
 All commands below are run from the repository root. Replace `/path/to/...` with your own model and data paths. Use `--cfg job` for composition, then `--preflight` to inspect inputs and parameters. Execute with `--reviewed-config YOUR_REVIEW_HASH` after review. Choose an available GPU with `CUDA_VISIBLE_DEVICES`.
 
+```bash
+know-surgery edit -m gpt2 -M FT --prompt "Northstar is in" --target Lima --preview
+know-surgery edit -e edit/zsre/qwen25_7b/memit -M MEMIT --edit-type independent --preview
+```
+
+Bind a local checkpoint with `-m` and a benchmark file with `-d`. [Editing tutorial](tutorials.md#2-edit-one-fact-then-a-benchmark)
+
 Locality evaluation keeps a pristine reference model on CPU by default
 (`edit_reference_device=cpu`). When the editing model uses FlashAttention, the CPU
 copy switches to eager attention; the editing model retains its original attention
@@ -72,12 +79,12 @@ the source of the current table. / 正文采用 7B；3B 配方供扩展使用，
 | `mend` | `MEND_official` factor network | Trained network for layers 25–27 and its metadata |
 | `ike` | Semantic copy/update/retain demonstrations | Independent demonstration file and sentence encoder |
 | `wise` | WISE-Merge side memory | Layer 23 and separate scope-training negatives |
-| `anyedit` | `AnyEditOfficial` / MEMIT-ARE | Long-target settings and preservation statistics; full table result pending |
+| `anyedit` | `AnyEditOfficial` / MEMIT-ARE | Long-target settings and preservation statistics |
 
-The seven completed methods above match the paper's method set. Auxiliary
+The paper reports results for all eight editors above. Auxiliary
 weights and statistics are external inputs, not bundled model assets. A recipe
 alone does not reproduce the table without the same input and auxiliary assets.
-SERAC is available separately and is not a row in the current table.
+SERAC has a separate configuration.
 
 The test JSON must contain 1,301 records with SHA256
 `0e0214dda853a906ef02bef58c7ce2978af5a962e91fc4a10827e0125459905c`.

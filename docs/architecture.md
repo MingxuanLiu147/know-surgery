@@ -2,6 +2,8 @@
 
 Know-Surgery shares configuration, data loading and results across three public operations: `unlearning`, `inject` and `edit`. CLI, WebUI and Agent requests enter the same router. Each method keeps its own execution mechanism: gradient training, direct weight updates or runtime memory.
 
+The installed CLI translates short options into the same experiment selections used in the paper. Inspect the translation with `know-surgery edit -e edit/model_coverage/gpt2_ft_counterfact --preview`. A valid preflight report binds the reviewed inputs to the run. [Tutorials](tutorials.md)
+
 ## Execution flow
 
 ```mermaid
