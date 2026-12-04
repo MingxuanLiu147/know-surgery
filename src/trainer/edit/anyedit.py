@@ -750,16 +750,19 @@ class AnyEditEditor(RankEditStateMixin, EditTrainer):
                 updates = 0
                 for iteration in range(self.v_num_grad_steps):
                     optimizer.zero_grad(set_to_none=True)
-                    with Trace(
-                        model,
-                        layer_name,
-                        retain_output=False,
-                        edit_output=edit_output_fn,
-                    ), Trace(
-                        model,
-                        loss_layer_name if official else layer_name,
-                        retain_output=official,
-                    ) as loss_trace:
+                    with (
+                        Trace(
+                            model,
+                            layer_name,
+                            retain_output=False,
+                            edit_output=edit_output_fn,
+                        ),
+                        Trace(
+                            model,
+                            loss_layer_name if official else layer_name,
+                            retain_output=official,
+                        ) as loss_trace,
+                    ):
                         logits = model(
                             input_ids=input_ids, attention_mask=attention_mask
                         ).logits

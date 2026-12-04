@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import sys
 
-from know_surgery.resources import resource_root
+from know_surgery.resources import frontend_dist, resource_root
 
 _EXTRAS = {
     "webui": ("fastapi", "uvicorn", "python-multipart"),
@@ -26,7 +26,10 @@ def _version(name):
 
 def doctor():
     """Return diagnostics for this interpreter without fetching models or packages."""
-    root = resource_root()
+    try:
+        root = resource_root()
+    except FileNotFoundError:
+        root = Path(__file__).resolve().parent
     torch_info = {
         "version": _version("torch"),
         "cuda_build": None,
@@ -41,14 +44,10 @@ def doctor():
             )
         except (OSError, RuntimeError, ImportError) as error:
             torch_info["error"] = str(error)
-    frontend = root / "webui/frontend/dist"
-    webui = util.find_spec("webui")
-    if (
-        not (frontend / "index.html").is_file()
-        and webui
-        and webui.submodule_search_locations
-    ):
-        frontend = Path(next(iter(webui.submodule_search_locations))) / "frontend/dist"
+    try:
+        frontend = frontend_dist()
+    except FileNotFoundError:
+        frontend = root / "webui/frontend/dist"
     # A checkout has a src/ layout; a wheel installs trainer alongside know_surgery.
     trainer = util.find_spec("trainer")
     trainer_dirs = {root / "src/trainer"}

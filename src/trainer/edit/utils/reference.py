@@ -201,8 +201,10 @@ def ensure_reference_contexts(editor, method: str) -> None:
     if editor.context_templates is None:
         device = _input_device(editor.model)
         devices = [device.index or 0] if device.type == "cuda" else []
-        with _frozen_model(editor.model), torch.no_grad(), torch.random.fork_rng(
-            devices=devices
+        with (
+            _frozen_model(editor.model),
+            torch.no_grad(),
+            torch.random.fork_rng(devices=devices),
         ):
             torch.manual_seed(editor.args.seed)
             if method == "ROME":

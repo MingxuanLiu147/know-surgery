@@ -120,9 +120,10 @@ def difference(left, right):
         raise ValueError("Saved parameter names differ between arms.")
     largest = 0.0
     for name in reference:
-        with safe_open(reference[name], framework="pt") as a, safe_open(
-            candidate[name], framework="pt"
-        ) as b:
+        with (
+            safe_open(reference[name], framework="pt") as a,
+            safe_open(candidate[name], framework="pt") as b,
+        ):
             x, y = a.get_tensor(name), b.get_tensor(name)
             if x.shape != y.shape or x.dtype != y.dtype:
                 raise ValueError(f"Parameter layout changed for {name}")
@@ -188,8 +189,10 @@ def evaluate(args, arm, checkpoint):
     (folder / "command.txt").write_text(
         shlex.join([sys.executable, "src/eval.py", *overrides]) + "\n"
     )
-    with (folder / "eval.log").open("w") as log, redirect_stdout(log), redirect_stderr(
-        log
+    with (
+        (folder / "eval.log").open("w") as log,
+        redirect_stdout(log),
+        redirect_stderr(log),
     ):
         native_eval.__wrapped__(config)
     metrics = {}
@@ -274,8 +277,10 @@ def train(args, arm):
     if args.device == "cuda":
         torch.cuda.reset_peak_memory_stats()
     started = time.monotonic()
-    with (folder / "train.log").open("w") as log, redirect_stdout(log), redirect_stderr(
-        log
+    with (
+        (folder / "train.log").open("w") as log,
+        redirect_stdout(log),
+        redirect_stderr(log),
     ):
         native_train(command)
     state = json.loads((folder / "trainer_state.json").read_text())

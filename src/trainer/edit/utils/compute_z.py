@@ -236,14 +236,18 @@ def get_module_input_output_at_words(
         + offset
         for (text, start, subject), offset in zip(expanded, offsets)
     ]
-    with _frozen_model(model), torch.no_grad(), nethook.Trace(
-        model,
-        module_name,
-        retain_input=True,
-        retain_output=True,
-        clone=True,
-        detach=True,
-    ) as captured:
+    with (
+        _frozen_model(model),
+        torch.no_grad(),
+        nethook.Trace(
+            model,
+            module_name,
+            retain_input=True,
+            retain_output=True,
+            clone=True,
+            detach=True,
+        ) as captured,
+    ):
         model(**batch)
     gathered = (
         _select_rows(_hidden_state(captured.input), indices),
@@ -440,9 +444,10 @@ def compute_z(
 
     with _frozen_model(model):
         # Record a true unmodified reference before creating the intervention.
-        with torch.no_grad(), nethook.Trace(
-            model, edited_layer, detach=True, clone=True
-        ) as clean:
+        with (
+            torch.no_grad(),
+            nethook.Trace(model, edited_layer, detach=True, clone=True) as clean,
+        ):
             model(**batch)
         initial_value = (
             _select_rows(_hidden_state(clean.output), lookup)[0].detach().clone()
@@ -554,9 +559,13 @@ def compute_ks(
     mask = batch["attention_mask"].bool()
     positions = torch.arange(mask.shape[1], device=mask.device).expand_as(mask)
     indices = positions.masked_fill(~mask, -1).max(1).values.tolist()
-    with _frozen_model(model), torch.no_grad(), nethook.Trace(
-        model, layer_module_tmp.format(layer), detach=True, clone=True
-    ) as captured:
+    with (
+        _frozen_model(model),
+        torch.no_grad(),
+        nethook.Trace(
+            model, layer_module_tmp.format(layer), detach=True, clone=True
+        ) as captured,
+    ):
         model(**batch)
     return _select_rows(_hidden_state(captured.output), indices), indices
 

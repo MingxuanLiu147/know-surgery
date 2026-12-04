@@ -28,9 +28,10 @@ def save(path, value):
 def call(command, folder, stage):
     """Keep complete native output and a replayable argument vector, also on failure."""
     save(folder / f"{stage}.argv.json", command)
-    with (folder / f"{stage}.stdout").open("w") as out, (
-        folder / f"{stage}.stderr"
-    ).open("w") as err:
+    with (
+        (folder / f"{stage}.stdout").open("w") as out,
+        (folder / f"{stage}.stderr").open("w") as err,
+    ):
         code = subprocess.run(command, cwd=ROOT, stdout=out, stderr=err).returncode
     if code and stage != "preflight":
         raise RuntimeError(f"{stage} exited {code}. See {folder / (stage + '.stderr')}")

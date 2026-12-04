@@ -257,9 +257,10 @@ def main():
         report["stages"].append(entry)
         start = time.monotonic()
         try:
-            with (out / filename).open("w") as stdout, (out / f"{stage}.stderr").open(
-                "w"
-            ) as stderr:
+            with (
+                (out / filename).open("w") as stdout,
+                (out / f"{stage}.stderr").open("w") as stderr,
+            ):
                 result = subprocess.run(
                     cmd,
                     cwd=ROOT,

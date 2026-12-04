@@ -585,8 +585,9 @@ class EditReliabilityEvaluator(EditEvaluator):
         """Greedy generation EM is separate from teacher-forced token accuracy."""
         selected, tok, query = self._resolve_edit_runtime(model, tokenizer, prompt)
         inputs = tok(query, return_tensors="pt").to(self._get_model_device(selected))
-        with torch.no_grad(), self._grace_prompt_boundary(
-            selected, inputs["input_ids"].shape[-1]
+        with (
+            torch.no_grad(),
+            self._grace_prompt_boundary(selected, inputs["input_ids"].shape[-1]),
         ):
             output = selected.generate(
                 **self._causal_model_inputs(inputs),
