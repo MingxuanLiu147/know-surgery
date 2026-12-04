@@ -4,8 +4,10 @@ model_aliases:
   Qwen2.5-3B: Qwen2.5-3B-Instruct
   Qwen2.5-7B: Qwen2.5-7B-Instruct
   Llama-3.2-1B: Llama-3.2-1B-Instruct
+  Qwen2.5-VL-3B-Instruct: Qwen2.5-VL-3B
 dataset_aliases:
   TOFU: TOFU:forget10
+  MLLMU: MLLMU-Bench
 
 presets:
   - operation: inject
@@ -27,3 +29,119 @@ presets:
       - trainer=NPO
       - forget_split=forget10
       - retain_split=retain90
+  - operation: inject
+    model: Qwen2.5-1.5B
+    dataset: WikiDYK
+    method: FT
+    experiment: inject/wikidyk/ft
+  - operation: inject
+    model: Qwen2.5-1.5B
+    dataset: WikiDYK
+    method: LoRA
+    experiment: inject/wikidyk/lora
+  - operation: inject
+    model: Qwen2.5-1.5B
+    dataset: WikiDYK
+    method: DoRA
+    experiment: inject/wikidyk/dora
+  - operation: inject
+    model: Qwen2.5-1.5B
+    dataset: WikiDYK
+    method: AdaLoRA
+    experiment: inject/wikidyk/adalora
+  - operation: inject
+    model: Qwen2.5-1.5B
+    dataset: WikiDYK
+    method: LoReFT
+    experiment: inject/wikidyk/loreft
+  - operation: edit
+    model: gpt2
+    dataset: CounterFact
+    method: FT
+    experiment: edit/model_coverage/gpt2_ft_counterfact
+  - operation: edit
+    model: Qwen2.5-7B-Instruct
+    dataset: CounterFact
+    method: FT
+    experiment: edit/model_coverage/qwen25_7b_ft_counterfact
+  - operation: edit
+    model: Qwen2.5-7B-Instruct
+    dataset: zsRE
+    method: FT
+    experiment: edit/zsre/qwen25_7b/ft
+  - operation: edit
+    model: Qwen2.5-7B-Instruct
+    dataset: zsRE
+    method: ROME
+    experiment: edit/zsre/qwen25_7b/rome
+  - operation: edit
+    model: Qwen2.5-7B-Instruct
+    dataset: zsRE
+    method: MEMIT
+    experiment: edit/zsre/qwen25_7b/memit
+  - operation: edit
+    model: Qwen2.5-7B-Instruct
+    dataset: zsRE
+    method: AlphaEdit
+    experiment: edit/zsre/qwen25_7b/alphaedit
+  - operation: edit
+    model: Qwen2.5-7B-Instruct
+    dataset: zsRE
+    method: AnyEdit
+    experiment: edit/zsre/qwen25_7b/anyedit
+  - operation: edit
+    model: Qwen2.5-7B-Instruct
+    dataset: zsRE
+    method: WISE
+    experiment: edit/zsre/qwen25_7b/wise
+  - operation: edit
+    model: Qwen2.5-7B-Instruct
+    dataset: zsRE
+    method: IKE
+    experiment: edit/zsre/qwen25_7b/ike
+  - operation: edit
+    model: Qwen2.5-7B-Instruct
+    dataset: zsRE
+    method: SERAC
+    experiment: edit/zsre/qwen25_7b/serac
+  - operation: edit
+    model: Qwen2.5-7B-Instruct
+    dataset: zsRE
+    method: MEND
+    experiment: edit/zsre/qwen25_7b/mend
+  - operation: unlearning
+    model: Qwen2.5-VL-3B
+    dataset: MLLMU-Bench
+    method: MM-VKD
+    experiment: unlearn/multimodal/vkd_qwen25vl3b_mllmu
+    modality: multimodal
+  - operation: unlearning
+    model: Qwen2.5-VL-3B
+    dataset: MLLMU-Bench
+    method: MM-GradAscent
+    experiment: unlearn/multimodal/mllmu_ga_qwen25vl3b
+    modality: multimodal
+  - operation: unlearning
+    model: Qwen2.5-VL-3B
+    dataset: MLLMU-Bench
+    method: MM-GradDiff
+    experiment: unlearn/multimodal/mllmu_mip_qwen25vl3b
+    modality: multimodal
+  - operation: unlearning
+    model: Qwen2.5-VL-3B
+    dataset: MLLMU-Bench
+    method: MM-NPO
+    experiment: unlearn/multimodal/mllmu_npo_rt_qwen25vl3b
+    modality: multimodal
+  - operation: unlearning
+    model: Qwen2.5-VL-3B
+    dataset: MLLMU-Bench
+    method: MM-RetainFT
+    experiment: unlearn/multimodal/mllmu_retainft_mip_qwen25vl3b
+    modality: multimodal
+  - operation: unlearning
+    model: Qwen2.5-VL-3B
+    dataset: MLLMU-Bench
+    method: MM-MANU
+    experiment: unlearn/multimodal/manu_mip_qwen25vl3b_mllmu
+    modality: multimodal

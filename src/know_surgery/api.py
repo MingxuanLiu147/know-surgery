@@ -8,13 +8,55 @@ from pathlib import Path
 import subprocess
 import sys
 from typing import Any
-from uuid import uuid4
 
 
-def _arguments(config: Mapping[str, Any], evaluate: bool) -> list[str]:
+def _preset(operation, model, dataset, method):
     import yaml
 
     from know_surgery.resources import config_dir
+
+    registry = yaml.safe_load(
+        (config_dir() / "api/presets.yaml").read_text(encoding="utf-8")
+    )
+
+    def resolve(value, aliases):
+        return next(
+            (
+                dest
+                for name, dest in aliases.items()
+                if str(value).casefold() == name.casefold()
+            ),
+            value,
+        )
+
+    selectors = {
+        "operation": operation,
+        "model": resolve(model, registry["model_aliases"]),
+        "dataset": resolve(dataset, registry["dataset_aliases"]),
+        "method": method,
+    }
+    for entry in registry["presets"]:
+        if all(
+            str(entry[key]).casefold() == str(value).casefold()
+            for key, value in selectors.items()
+        ):
+            return entry
+    raise ValueError(
+        "No preset matches these selectors. Use operation + experiment and Hydra overrides for another registered configuration."
+    )
+
+
+def _check_context():
+    from hydra.core.global_hydra import GlobalHydra
+
+    if GlobalHydra.instance().is_initialized():
+        raise RuntimeError(
+            "Call run_surgery outside an active Hydra initialization context."
+        )
+
+
+def _arguments(config):
+    from know_surgery.commands import update_arguments
 
     allowed = {
         "operation",
@@ -31,92 +73,45 @@ def _arguments(config: Mapping[str, Any], evaluate: bool) -> list[str]:
     operation = config.get("operation")
     if operation not in {"inject", "edit", "unlearning"}:
         raise ValueError("operation must be inject, edit, or unlearning.")
-    modality = config.get("modality", "text")
-    if modality != "text":
-        raise ValueError(
-            "The Python API currently supports text recipes. "
-            "Use the existing CLI for multimodal updates."
-        )
-
-    preset_overrides = []
-    experiment = config.get("experiment")
-    if experiment:
-        if any(key in config for key in ("model", "dataset", "method")):
-            raise ValueError(
-                "With experiment, select model/data/trainer through overrides; "
-                "do not mix an explicit experiment with shorthand selectors."
-            )
-    else:
-        registry = yaml.safe_load(
-            (config_dir() / "api/presets.yaml").read_text(encoding="utf-8")
-        )
-        selected = {
-            "operation": operation,
-            "model": registry["model_aliases"].get(
-                config.get("model"), config.get("model")
-            ),
-            "dataset": registry["dataset_aliases"].get(
-                config.get("dataset"), config.get("dataset")
-            ),
-            "method": config.get("method"),
-        }
-        preset = next(
-            (
-                entry
-                for entry in registry["presets"]
-                if all(entry[key] == value for key, value in selected.items())
-            ),
-            None,
-        )
-        if preset is None:
-            raise ValueError(
-                "No preset matches these selectors. Use operation + experiment "
-                "and Hydra overrides for another registered configuration."
-            )
-        experiment = preset["experiment"]
-        preset_overrides = list(preset.get("overrides", []))
-
     overrides = config.get("overrides", [])
     if not isinstance(overrides, (list, tuple)) or any(
         not isinstance(item, str) or "=" not in item or item.startswith("--")
         for item in overrides
     ):
         raise TypeError("overrides must be a sequence of Hydra key=value strings.")
-    if any(
-        item.lstrip("+~").split("=", 1)[0] in {"operation", "modality", "experiment"}
-        for item in overrides
-    ):
-        raise ValueError("Set operation, modality, and experiment in config directly.")
-
-    args = [
-        f"operation={operation}",
-        f"modality={modality}",
-        f"experiment={experiment}",
-        f"task_name=api_{operation}_{uuid4().hex[:12]}",
-        f"paths.work_dir={json.dumps(str(Path.cwd()), ensure_ascii=False)}",
-        *preset_overrides,
-        *overrides,
-        f"++trainer.args.do_eval={str(evaluate).lower()}",
-    ]
-    if not evaluate:
-        args.extend(
-            [
-                "++trainer.args.eval_on_start=false",
-                "++trainer.args.eval_strategy=no",
-            ]
+    experiment = config.get("experiment")
+    modality = config.get("modality")
+    if experiment:
+        if any(k in config for k in ("model", "dataset", "method")):
+            raise ValueError(
+                "With experiment, select model/data/trainer through overrides; do not mix an explicit experiment with shorthand selectors."
+            )
+    else:
+        preset = _preset(
+            operation, config.get("model"), config.get("dataset"), config.get("method")
         )
-    if config.get("output_dir") is not None:
-        args.append(
-            "paths.output_dir="
-            + json.dumps(str(Path(config["output_dir"]).resolve()), ensure_ascii=False)
-        )
-    return args
+        experiment = preset["experiment"]
+        modality = modality or preset.get("modality")
+        overrides = [*preset.get("overrides", []), *overrides]
+    return update_arguments(
+        operation,
+        experiment=experiment,
+        modality=modality,
+        output=config.get("output_dir"),
+        overrides=overrides,
+    )
 
 
 def _check_evaluation(cfg, evaluate: bool, *, check_files: bool) -> None:
     if not evaluate:
         if cfg.get("edit_type") == "independent":
             raise ValueError("Independent editing requires evaluate=True.")
+        return
+    if cfg.get("entrypoint") == "mm_train":
+        if cfg.operation == "unlearning" and not cfg.get("save_model", True):
+            raise ValueError(
+                "Multimodal unlearning evaluation requires a saved updated checkpoint."
+            )
         return
     if not cfg.get("eval"):
         raise ValueError("evaluate=True requires a configured evaluator.")
@@ -140,7 +135,9 @@ def _check_evaluation(cfg, evaluate: bool, *, check_files: bool) -> None:
 
 def _collect_metrics(output_dir: Path) -> tuple[dict[str, Any], list[str]]:
     """Preserve native summaries, including missing values and metric metadata."""
-    paths = sorted(output_dir.glob("*_SUMMARY.json"))
+    paths = sorted(output_dir.glob("*_SUMMARY.json")) + sorted(
+        (output_dir / "eval").glob("*_SUMMARY.json")
+    )
     state_file = output_dir / "trainer_state.json"
     step = 0
     if state_file.is_file():
@@ -163,85 +160,77 @@ def _collect_metrics(output_dir: Path) -> tuple[dict[str, Any], list[str]]:
     return metrics, sources
 
 
-def run_surgery(
-    config: Mapping[str, Any],
+def _run_arguments(
+    args,
     *,
-    evaluate: bool = True,
-    preview: bool = False,
-    reviewed_config: str | None = None,
-) -> dict[str, Any]:
-    """Configure, execute, and evaluate a knowledge update with the existing CLI.
-
-    Args:
-        config: Either operation/model/dataset/method selectors from
-            configs/api/presets.yaml, or operation/experiment for a registered
-            text recipe. Optional fields: modality (text), output_dir, and overrides (a list
-            of Hydra key=value strings). TOFU and TOFU:forget10 select the
-            TOFU-trained checkpoint with forget10 and retain90.
-        evaluate: Run the recipe's native evaluators after updating. False also
-            disables evaluation callbacks and returns an empty metrics mapping.
-        preview: Compose and return the configuration without loading a model,
-            starting a subprocess, or creating an output directory.
-        reviewed_config: The preflight review_hash explicitly checked by the user.
-            Required for execution; changing parameters or inputs invalidates it.
-
-    Returns:
-        status, operation, output_dir, resolved_config, command, metrics, and
-        summary_files. Metrics are grouped by their native summary source; null
-        values and protocol metadata are preserved. No model object is returned.
-
-    Raises:
-        ValueError: Invalid selectors, missing evaluator settings, or an existing
-            nonempty output directory. Explicit experiment selection avoids
-            guessing configurations for unsupported shorthand combinations.
-        FileNotFoundError: Required injection evaluation files are absent.
-        subprocess.CalledProcessError: The existing CLI reports a failed run.
-        RuntimeError: Evaluation produced no summaries, or Hydra is already in
-            an initialization context. Run the API outside that context.
-    """
-    if not isinstance(config, Mapping):
-        raise TypeError("config must be a mapping.")
-    if type(evaluate) is not bool or type(preview) is not bool:
-        raise TypeError("evaluate and preview must be bool values.")
-
-    from hydra.core.global_hydra import GlobalHydra
-    from omegaconf import OmegaConf
-    from surgery import _compose_config
-    from know_surgery.preflight import (
-        inspect_configuration,
-        prepare_config,
-        require_review,
+    evaluate,
+    preview=False,
+    preflight=False,
+    reviewed_config=None,
+    auto_confirm=False,
+):
+    from surgery import (
+        _compose_config,
+        _record_review,
+        preview_config,
+        review_configuration,
     )
+    from know_surgery.preflight import require_review
 
-    if GlobalHydra.instance().is_initialized():
-        raise RuntimeError(
-            "Call run_surgery outside an active Hydra initialization context."
+    if any(type(value) is not bool for value in (preview, preflight, auto_confirm)) or (
+        evaluate is not None and type(evaluate) is not bool
+    ):
+        raise TypeError(
+            "evaluate, preview, preflight and auto_confirm must be bool values."
         )
-    args = _arguments(config, evaluate)
+    if (preview and preflight) or (auto_confirm and reviewed_config is not None):
+        raise ValueError(
+            "Choose one of preview, preflight, reviewed_config or auto_confirm."
+        )
     prefix = [sys.executable, "-m", "know_surgery"]
     cfg, _ = _compose_config(args, command_prefix=prefix)
-    prepare_config(cfg)
-    preflight = inspect_configuration(cfg)
-    _check_evaluation(cfg, evaluate, check_files=not preview)
-    output_dir = Path(cfg.trainer.args.output_dir).resolve()
-    if output_dir != Path(cfg.paths.output_dir).resolve():
+    mm_train = cfg.entrypoint == "mm_train"
+    if evaluate is None:
+        evaluate = (
+            cfg.operation == "inject"
+            if mm_train
+            else bool(cfg.trainer.args.get("do_eval", False))
+        )
+    elif not mm_train:
+        args.append(f"++trainer.args.do_eval={str(evaluate).lower()}")
+        if not evaluate:
+            args.extend(
+                [
+                    "++trainer.args.eval_on_start=false",
+                    "++trainer.args.eval_strategy=no",
+                ]
+            )
+        cfg, _ = _compose_config(args, command_prefix=prefix)
+    inspected = review_configuration(cfg)
+    output_dir = Path(cfg.output_dir if mm_train else cfg.paths.output_dir).resolve()
+    if not mm_train and output_dir != Path(cfg.trainer.args.output_dir).resolve():
         raise ValueError(
             "Use config['output_dir'] to keep training and evaluation outputs together."
         )
     result = {
-        "status": "preview" if preview else "running",
+        "status": "preview" if preview else "preflight" if preflight else "running",
         "operation": cfg.operation,
         "output_dir": str(output_dir),
-        "resolved_config": OmegaConf.to_container(cfg, resolve=True),
+        "resolved_config": preview_config(cfg),
         "command": prefix + args,
         "metrics": {},
         "summary_files": [],
-        "preflight": preflight,
+        "preflight": inspected,
     }
-    if preview:
+    if preflight:
         return result
-    require_review(preflight, reviewed_config)
-    result["command"].extend(["--reviewed-config", reviewed_config])
+    if preview:
+        _check_evaluation(cfg, evaluate, check_files=False)
+        return result
+    checked_hash = inspected["review_hash"] if auto_confirm else reviewed_config
+    require_review(inspected, checked_hash)
+    _check_evaluation(cfg, evaluate, check_files=True)
+    result["command"].extend(["--reviewed-config", checked_hash])
     if output_dir.exists() and (not output_dir.is_dir() or any(output_dir.iterdir())):
         raise ValueError(
             "Output directory is not empty; choose a new output_dir for this run."
@@ -252,14 +241,21 @@ def run_surgery(
         json.dump(result, handle, indent=2, ensure_ascii=False)
         handle.write("\n")
     try:
+        _record_review(output_dir, inspected)
+        # The child re-inspects the actual files against the digest immediately before updating.
         subprocess.run(result["command"], check=True)
         trace_file = output_dir / "run_trace.json"
         if trace_file.is_file():
             trace = json.loads(trace_file.read_text(encoding="utf-8"))
-            if trace.get("status") in {"failed", "error"}:
+            if trace.get("status") in {"failed", "error", "incomplete", "partial"}:
                 raise RuntimeError(f"Surgery failed; inspect {trace_file}.")
         if evaluate:
-            result["metrics"], result["summary_files"] = _collect_metrics(output_dir)
+            if mm_train:
+                _collect_multimodal(cfg, result, output_dir, prefix)
+            else:
+                result["metrics"], result["summary_files"] = _collect_metrics(
+                    output_dir
+                )
             if not result["metrics"]:
                 raise RuntimeError(
                     "Evaluation produced no summary files; inspect the run output."
@@ -273,3 +269,153 @@ def run_surgery(
             json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
     return result
+
+
+def _collect_multimodal(cfg, result, output_dir, prefix):
+    from know_surgery.selectors import value_arg
+
+    if cfg.operation == "inject":
+        path = output_dir / "run_summary.json"
+        summary = json.loads(path.read_text(encoding="utf-8"))
+        metrics = summary["train"]["evaluation"]
+        name = "mm_inject"
+    else:
+        command = [
+            *prefix,
+            "eval",
+            "--modality",
+            "multimodal",
+            "-e",
+            str(cfg.data.benchmark),
+            "-m",
+            str(output_dir),
+            "-o",
+            str(output_dir / "eval"),
+            "--",
+            value_arg("eval.data_dir", str(cfg.data.data_dir)),
+            f"eval.forget_split_ratio={cfg.data.forget_split_ratio}",
+            value_arg("device", str(cfg.device)),
+            value_arg("require_cuda", bool(cfg.require_cuda)),
+        ]
+        result["evaluation_command"] = command
+        subprocess.run(command, check=True)
+        path = output_dir / "eval/eval_summary.json"
+        metrics = json.loads(path.read_text(encoding="utf-8"))["results"]
+        name = str(cfg.data.benchmark)
+    if metrics:
+        result["metrics"][name] = metrics
+        result["summary_files"].append(str(path))
+
+
+def run_surgery(
+    config: Mapping[str, Any],
+    *,
+    evaluate: bool = True,
+    preview: bool = False,
+    reviewed_config: str | None = None,
+    auto_confirm: bool = False,
+) -> dict[str, Any]:
+    """Run a registered experiment or a model/dataset/method preset.
+
+    Preview returns the resolved configuration, preflight and equivalent command.
+    Execution requires a matching reviewed_config or auto_confirm=True and a valid
+    fresh preflight. Native metrics and their source files are returned after evaluation.
+    """
+    if not isinstance(config, Mapping):
+        raise TypeError("config must be a mapping.")
+    if type(evaluate) is not bool:
+        raise TypeError("evaluate must be a bool value.")
+    _check_context()
+    return _run_arguments(
+        _arguments(config),
+        evaluate=evaluate,
+        preview=preview,
+        reviewed_config=reviewed_config,
+        auto_confirm=auto_confirm,
+    )
+
+
+def _update(
+    operation,
+    *,
+    evaluate=None,
+    preview=False,
+    preflight=False,
+    auto_confirm=False,
+    reviewed_config=None,
+    dataset=None,
+    output_dir=None,
+    **options,
+):
+    from know_surgery.commands import update_arguments
+
+    _check_context()
+    if dataset is not None:
+        if options.get("experiment"):
+            raise ValueError("Use dataset selectors or an explicit experiment.")
+        preset = _preset(
+            operation, options.pop("model", None), dataset, options.pop("method", None)
+        )
+        options["experiment"] = preset["experiment"]
+        options["overrides"] = [
+            *preset.get("overrides", []),
+            *options.get("overrides", []),
+        ]
+        if "modality" in preset:
+            options.setdefault("modality", preset["modality"])
+    if output_dir is not None:
+        if options.get("output") is not None:
+            raise ValueError("Choose output or output_dir.")
+        options["output"] = output_dir
+    return _run_arguments(
+        update_arguments(operation, **options),
+        evaluate=evaluate,
+        preview=preview,
+        preflight=preflight,
+        auto_confirm=auto_confirm,
+        reviewed_config=reviewed_config,
+    )
+
+
+def edit(*, model=None, method=None, prompt=None, target=None, subject=None, **options):
+    """Edit a fact inline or provide data/experiment and optional Hydra overrides.
+
+    Use preview=True, preflight=True, reviewed_config=..., or auto_confirm=True.
+    Additional selectors include max_edits, edit_type, output, rephrase, old_target,
+    locality_prompt, locality_target, modality and offline.
+    """
+    return _update(
+        "edit",
+        model=model,
+        method=method,
+        prompt=prompt,
+        target=target,
+        subject=subject,
+        **options,
+    )
+
+
+def inject(*, model=None, method=None, prompt=None, target=None, **options):
+    """Inject an inline fact or train on a local data file or registered experiment.
+
+    evaluate defaults to the recipe setting. Pass held-out evaluator inputs when enabling
+    evaluation for a text injection recipe. Preview and review options match edit().
+    """
+    return _update(
+        "inject", model=model, method=method, prompt=prompt, target=target, **options
+    )
+
+
+def unlearn(*, model=None, method=None, forget=None, retain=None, **options):
+    """Unlearn a forget split or file using the selected retain split or file.
+
+    Use experiment for a benchmark recipe and preview=True for a weight-free review.
+    """
+    return _update(
+        "unlearning",
+        model=model,
+        method=method,
+        forget=forget,
+        retain=retain,
+        **options,
+    )

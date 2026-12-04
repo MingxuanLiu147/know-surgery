@@ -126,25 +126,145 @@ def _compose_config(argv: list[str], *, command_prefix: list[str] | None = None)
         return cfg, cfg_request
 
 
+def preview_config(cfg):
+    """Resolve available values while leaving missing user-supplied inputs visible."""
+    from omegaconf import OmegaConf
+    from omegaconf.errors import OmegaConfBaseException
+
+    try:
+        return OmegaConf.to_container(cfg, resolve=True)
+    except OmegaConfBaseException:
+        raw = OmegaConf.to_container(cfg, resolve=False)
+
+    def resolve(value, path):
+        if isinstance(value, dict):
+            return {
+                key: resolve(item, f"{path}.{key}".strip("."))
+                for key, item in value.items()
+            }
+        if isinstance(value, list):
+            return [
+                resolve(item, f"{path}[{index}]") for index, item in enumerate(value)
+            ]
+        if isinstance(value, str) and "${" in value:
+            try:
+                result = OmegaConf.select(cfg, path, throw_on_missing=True)
+                return (
+                    OmegaConf.to_container(result, resolve=True)
+                    if OmegaConf.is_config(result)
+                    else result
+                )
+            except OmegaConfBaseException:
+                return value
+        return value
+
+    return resolve(raw, "")
+
+
+def review_configuration(cfg):
+    """Inspect a composed configuration and report resolution failures through the same gate."""
+    from know_surgery.preflight import (
+        PreflightError,
+        inspect_configuration,
+        prepare_config,
+    )
+    from omegaconf.errors import OmegaConfBaseException
+
+    try:
+        model = cfg.get("model") or {}
+        mm_sources = (
+            "model_path" in model
+            and "model_args" in model
+            and "tokenizer_args" in model
+        )
+        if mm_sources:
+            model.model_args.pretrained_model_name_or_path = model.model_path
+            model.tokenizer_args.pretrained_model_name_or_path = (
+                model.get("processor_path") or model.model_path
+            )
+        prepare_config(cfg)
+        if mm_sources:
+            # Use the exact local snapshot resolved by the offline review for execution.
+            model.model_path = model.model_args.pretrained_model_name_or_path
+            model.processor_path = model.tokenizer_args.pretrained_model_name_or_path
+        return inspect_configuration(cfg)
+    except (PreflightError, OmegaConfBaseException) as exc:
+        return {
+            "valid": False,
+            "review_hash": None,
+            "errors": [
+                {
+                    "code": "configuration_unresolved",
+                    "key": "configuration",
+                    "en": str(exc),
+                    "zh": "无法解析运行配置。",
+                }
+            ],
+            "warnings": [],
+        }
+
+
+def _record_review(output, report):
+    """Publish a complete receipt, preventing competing reviews from overwriting it."""
+    import json
+    import os
+    from pathlib import Path
+    import tempfile
+
+    directory = Path(output)
+    directory.mkdir(parents=True, exist_ok=True)
+    receipt = directory / "configuration_review.json"
+    with tempfile.NamedTemporaryFile(
+        dir=directory, mode="w", encoding="utf-8"
+    ) as handle:
+        json.dump(report, handle, ensure_ascii=False, indent=2)
+        handle.write("\n")
+        handle.flush()
+        try:
+            os.link(handle.name, receipt)
+        except FileExistsError:
+            previous = json.loads(receipt.read_text(encoding="utf-8"))
+            if (
+                previous.get("review_hash") != report["review_hash"]
+                or previous.get("valid") is not True
+            ):
+                raise ValueError(
+                    "Output directory belongs to another reviewed configuration. / 请为变更后的配置选择新输出目录。"
+                )
+
+
 def main(
     argv: list[str] | None = None, *, command_prefix: list[str] | None = None
 ) -> None:
     import argparse
     import json
-    from pathlib import Path
-
-    from know_surgery.preflight import (
-        inspect_configuration,
-        prepare_config,
-        require_review,
-    )
+    from know_surgery.preflight import require_review
 
     original_argv = sys.argv[1:] if argv is None else argv
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
-    parser.add_argument("--preflight", action="store_true")
-    parser.add_argument("--reviewed-config")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--preflight", action="store_true")
+    mode.add_argument("--reviewed-config")
+    mode.add_argument("--preview", action="store_true")
+    mode.add_argument("--yes", "-y", action="store_true")
     review, forwarded = parser.parse_known_args(original_argv)
     cfg, cfg_request = _compose_config(forwarded, command_prefix=command_prefix)
+    if review.preview:
+        from omegaconf import OmegaConf
+
+        print(
+            "# Equivalent command: "
+            + shlex.join(
+                [
+                    *(command_prefix or ["python", "src/surgery.py"]),
+                    *forwarded,
+                    "--cfg",
+                    "job",
+                ]
+            )
+        )
+        print(OmegaConf.to_yaml(preview_config(cfg)))
+        return
     if cfg_request is not None:
         from omegaconf import OmegaConf
 
@@ -153,14 +273,33 @@ def main(
         print(OmegaConf.to_yaml(cfg, resolve=False))
         return
 
-    prepare_config(cfg)
-    report = inspect_configuration(cfg)
+    report = review_configuration(cfg)
     if review.preflight:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         if not report["valid"]:
             raise SystemExit(2)
         return
-    require_review(report, review.reviewed_config)
+    if review.yes:
+        print(
+            json.dumps(
+                {
+                    key: report.get(key)
+                    for key in (
+                        "valid",
+                        "model",
+                        "method",
+                        "datasets",
+                        "review_hash",
+                        "errors",
+                    )
+                },
+                ensure_ascii=False,
+            ),
+            flush=True,
+        )
+    require_review(
+        report, report["review_hash"] if review.yes else review.reviewed_config
+    )
     from omegaconf import OmegaConf, open_dict
 
     with open_dict(cfg):
@@ -172,17 +311,7 @@ def main(
         "output_dir"
     )
     if output:
-        receipt = Path(output) / "configuration_review.json"
-        if receipt.exists():
-            previous = json.loads(receipt.read_text(encoding="utf-8"))
-            if previous.get("review_hash") != report["review_hash"]:
-                raise ValueError(
-                    "Output directory belongs to another reviewed configuration. / 请为变更后的配置选择新输出目录。"
-                )
-        receipt.parent.mkdir(parents=True, exist_ok=True)
-        receipt.write_text(
-            json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-        )
+        _record_review(output, report)
 
     if cfg.entrypoint == "mm_train":
         from mm_train import main as route_main

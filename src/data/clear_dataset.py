@@ -45,6 +45,9 @@ def _maybe_limit_dataset(dataset: Dataset, max_samples: int | None) -> Dataset:
 
 
 def _resolve_clear_path(data_cfg, split_name: str) -> str:
+    role = split_name
+    if role in {"forget", "retain"} and data_cfg.get(f"{role}_path"):
+        return str(data_cfg[f"{role}_path"])
     data_dir = str(data_cfg.data_dir)
     forget_ratio = int(data_cfg.get("forget_split_ratio", 5))
     retain_ratio = 100 - forget_ratio
