@@ -35,7 +35,7 @@ The dataset is registered as `WikiDYK_train_inject` with `WikiDYKDataset`;
 `eval=wikidyk` selects the matching evaluator. CLI, WebUI and Agent Skills share
 the five `builtin-wikidyk-<method>-qwen25-15b-base` recipes. Source and data terms:
 [WikiDYK repository](https://github.com/zhang-yu-wei/WikiDYK) and
-[dataset files](https://huggingface.co/datasets/YWZBrandon/wikidyk_exp/tree/main).
+[dataset card and files](https://huggingface.co/datasets/YWZBrandon/wikidyk_exp).
 Download the JSON files explicitly; the dataset viewer's inferred split is not
 this toolkit's prepared QA-only split.
 

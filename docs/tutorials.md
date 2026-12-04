@@ -4,7 +4,7 @@ Start with a configuration preview on CPU. For a model run, prepare a local chec
 
 ## 1. Install and inspect the environment
 
-From the v0.3 source checkout, create a Python 3.11 or newer environment.
+From the v0.3 source checkout, create a Python 3.11 or newer environment. An editable CLI install needs only Python. A non-editable install or package build from a fresh Git checkout compiles the frontend with Node.js 22.18+ and npm. Published wheels and source distributions include the compiled frontend.
 
 ```bash
 python -m venv .venv
@@ -36,7 +36,7 @@ know-surgery edit -e edit/model_coverage/gpt2_ft_counterfact --edit-type indepen
 know-surgery edit -e edit/zsre/qwen25_7b/rome -M ROME --edit-type independent --preview
 ```
 
-Bind your benchmark file with `-d /path/to/counterfact.json` or `-d /path/to/ZsRE-test-all.json`. The zsRE paper recipe expects its original 1,301-case file even for a capped run. Rank editors also require the corresponding layer mapping and statistics. Text runs save the resolved config, configuration review and input manifest. Read the evaluator's per-case output alongside its summary. Reliability measures target-token accuracy, generalization repeats it on paraphrases, locality compares predictions before and after the edit, and portability tests related questions. The paper reports per-case macro averages. [Editing recipes and auxiliary assets](editing.md) · [Metric definitions](evaluation.md)
+Bind your benchmark file with `-d /path/to/counterfact.json` or `-d /path/to/ZsRE-test-all.json`. The zsRE paper recipe expects its original 1,301-case file even for a capped run. Rank editors also require the corresponding layer mapping and statistics. Text runs save the resolved config, configuration review and input manifest. Read the evaluator's per-case output alongside its summary. Reliability measures target-token accuracy, generalization repeats it on paraphrases, locality compares predictions before and after the edit, and portability tests related questions. The paper reports per-case macro averages. Read `edit_requests_preview.json` for the normalized requests and `independent_SUMMARY.json` for the independent-run aggregate. [Editing recipes and auxiliary assets](editing.md) · [Metric definitions](evaluation.md)
 
 ## 3. Inject knowledge and evaluate a saved update
 
@@ -47,6 +47,8 @@ know-surgery inject -e inject/wikidyk/lora --preview
 know-surgery inject -e inject/wikidyk/dora --preview
 know-surgery inject -e inject/wikidyk/loreft --preview
 know-surgery inject -e inject/ruletaker/lora --preview
+know-surgery inject -e inject/ruletaker/default -M DoRA --preview
+know-surgery inject -e inject/ruletaker/default -M LoReFT --preview
 ```
 
 For WikiDYK, supply the local training QA using `-d`, the matching base checkpoint using `-m`, and held-out evaluation questions using `WIKIDYK_EVAL_PATH`. The paper recipe disables evaluation during training. Preview its dedicated evaluator with a saved full model, adapter or intervention. Replace the example path before evaluation and set `WIKIDYK_BASE_MODEL` for the original reference.
@@ -55,7 +57,16 @@ For WikiDYK, supply the local training QA using `-d`, the matching base checkpoi
 know-surgery eval -e eval/inject/wikidyk --preview -- inject_model_path=/path/to/saved_update
 ```
 
-Acquisition and paraphrase generalization use case-insensitive answer matching. Relative retention compares performance on the same retain tasks against the original model. For RuleTaker, supply separate target and unrelated retention files plus the base checkpoint to the injection evaluator. [Data preparation and paper settings](injection.md) · [Standalone evaluation](evaluation.md)
+Acquisition and paraphrase generalization use case-insensitive answer matching. Relative retention compares performance on the same retain tasks against the original model. For RuleTaker, preview the saved-update evaluator with the small target and retention files included in the checkout. Replace the checkpoint paths before evaluation.
+
+```bash
+know-surgery eval -e eval/inject/default --preview -- \
+  inject_model_path=/path/to/saved_update original_model_path=/path/to/base_model \
+  eval_data_path=demos/inject/basic/data/rule_ruletaker.json \
+  benchmark_data_path=demos/inject/basic/data/retention_benchmark.json
+```
+
+[Data preparation and paper settings](injection.md) · [Standalone evaluation](evaluation.md)
 
 ## 4. Unlearn text or image–text knowledge
 

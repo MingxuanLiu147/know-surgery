@@ -9,7 +9,7 @@ python src/surgery.py --config-name=surgery.yaml \
 ```
 
 `--cfg job` prints the combined configuration without loading model weights.
-Remove it to execute after reviewing the inputs and output directory.
+Replace it with `--preflight` to check the resolved inputs. For a valid report, run the same command with `--reviewed-config HASH`, using the `review_hash` you inspected.
 
 ## Select components
 

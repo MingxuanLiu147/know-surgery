@@ -6,7 +6,7 @@
 
 **Inject, edit and unlearn knowledge in language and multimodal models.**
 
-[![Source version 0.3.0](https://img.shields.io/badge/source-v0.3.0-blue)](CHANGELOG.md) [![GitHub release](https://img.shields.io/github/v/release/MingxuanLiu147/know-surgery)](https://github.com/MingxuanLiu147/know-surgery/releases) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml) [![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![GHCR container](https://img.shields.io/badge/container-GHCR-6554bd)](docs/docker.md) [![CI](https://img.shields.io/github/actions/workflow/status/MingxuanLiu147/know-surgery/ci.yml?branch=release%2Fv0.3.0&label=CI)](https://github.com/MingxuanLiu147/know-surgery/actions)
+[![GitHub release](https://img.shields.io/github/v/release/MingxuanLiu147/know-surgery)](https://github.com/MingxuanLiu147/know-surgery/releases) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml) [![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![GHCR container](https://img.shields.io/badge/container-GHCR-6554bd)](https://github.com/MingxuanLiu147/know-surgery/pkgs/container/know-surgery) [![CI](https://github.com/MingxuanLiu147/know-surgery/actions/workflows/ci.yml/badge.svg?branch=release%2Fv0.3.0)](https://github.com/MingxuanLiu147/know-surgery/actions/workflows/ci.yml?query=branch%3Arelease%2Fv0.3.0)
 
 **English** · [简体中文](README.zh-CN.md)
 
@@ -37,7 +37,7 @@ Updating a model raises two questions. Did it learn, correct or forget the inten
 | FastEdit | Single | Single | Edit | Fair | ✗ | ✗ |
 | **Know-Surgery** | Diverse | Diverse | All three | Good | ✓ | ✓ |
 
-**Release highlights.** The v0.3.0 release branch adds short CLI commands, a Python API, CPU/GPU container targets and step-by-step tutorials. The v0.2 line introduced the paper workflows and 19 English Skills. [Changelog](CHANGELOG.md) · [Published releases](https://github.com/MingxuanLiu147/know-surgery/releases)
+**Release highlights.** The v0.3.0 release branch adds short CLI commands, a Python API, CPU/GPU container targets and step-by-step tutorials. The v0.2 line introduced the paper workflows and 19 English Skills. [Changelog](CHANGELOG.md) · [Published releases](https://github.com/MingxuanLiu147/know-surgery/releases) · [Branch CI checks](.github/workflows/ci.yml)
 
 <a id="benchmarks"></a>
 
@@ -45,7 +45,7 @@ Updating a model raises two questions. Did it learn, correct or forget the inten
 
 ### Knowledge injection · WikiDYK
 
-Qwen2.5-1.5B Base, five methods, 48,008 optimizer steps and an effective batch of 256. Acquisition and paraphrase generalization use answer matching. Retention is relative to the original model (100%).
+Qwen2.5-1.5B Base, five methods, 48,008 optimizer steps and an effective batch of 256. Acquisition and paraphrase generalization use answer matching. All scores are percentages. Relative retention divides the updated model’s accuracy on the retention questions by the original model’s accuracy.
 
 | Method | Acquisition ↑ | Generalization ↑ | Relative retention ↑ |
 | --- | --- | --- | --- |
@@ -98,6 +98,19 @@ Qwen2.5-VL-3B-Instruct on forget-5%. F denotes the forget set and R the shared-r
 
 With the same agent, prompts and budgets, mean token usage fell by 22.6% while mean elapsed time rose to 160.5 seconds. [Benchmark data](webui/frontend/src/data/benchmark-results.json) · [Metric definitions](docs/evaluation.md)
 
+<details><summary>Protocol checks for each of the six tasks</summary>
+
+| Task (four protocol checks each) | Without Skills | With Skills |
+| --- | --- | --- |
+| Check GPT-2/MEND with a missing auxiliary checkpoint. | 4/4 | 4/4 |
+| Convert three dated events into edits with paraphrase and locality probes. | 1/4 | 3/4 |
+| Preflight WikiDYK LoRA and DoRA under a matched budget and split. | 4/4 | 4/4 |
+| Audit two logs for comparable checkpoints, protocols and data splits. | 4/4 | 4/4 |
+| Register a JSONL dataset and evaluate two independent two-step FT edits. | 1/4 | 4/4 |
+| Add a retain loss and compare two-step runs with a zero-weight control. | 3/4 | 4/4 |
+
+</details>
+
 <a id="installation"></a>
 
 ## Installation
@@ -115,12 +128,14 @@ know-surgery doctor
 
 | Installation | Use |
 | --- | --- |
-| `python -m pip install .` | Core CLI and Python API from the checkout. A released wheel can be installed by filename. |
+| `python -m pip install .` | Install from a fresh Git checkout with Node.js 22.18+ and npm to build the frontend. Tagged wheels and source distributions already include the built frontend. |
 | `pip install know-surgery` | Package-index installation after the maintainer enables PyPI publishing. Use the source install above for this candidate. |
 | `pip install -e ".[all]"` | Development with all runtime extras. Select `[webui]`, `[reft]`, `[eval]` / `[lm-eval]` or `[gpu]` for individual features. |
 | `uv pip install -r requirements-know.lock` | Recreate the pinned Linux paper environment. See backend instructions below. |
 | `docker compose up webui` | Build and run the workbench locally on port 7860. |
 | `docker pull ghcr.io/mingxuanliu147/know-surgery:0.3.0` | Versioned GPU image after the v0.3.0 release job completes. |
+
+The editable command above runs the CLI with Python alone. To serve the WebUI from that checkout, use Node.js 22.18+ and npm for the frontend build below.
 
 [CPU/GPU setup, uv and Docker](docs/docker.md) · [Release assets](https://github.com/MingxuanLiu147/know-surgery/releases)
 
@@ -171,27 +186,31 @@ Follow the seven tutorials for installation, single and independent editing, inj
 
 **44 method entries** across operations and modalities (6 injection, 18 editing and 20 unlearning, including a retain-only reference). Profiles and aliases are grouped. The catalog links each method to its source and required assets. [Method catalog](docs/algorithm-model-catalog.md)
 
-| Operation | Text | Image–text |
-|---|---|---|
-| Injection | Full FT, LoRA, DoRA, AdaLoRA, LoReFT | MM-LoRA |
-| Editing | FT, ROME, MEMIT, AlphaEdit, AnyEdit, MEND, MALMEN, InstructEdit, GRACE, IKE, WISE, SERAC | MM-LoRA, MM-GRACE, MM-IKE, MM-MEND, MM-SERAC, MM-WISE |
-| Unlearning | GradAscent, GradDiff, DPO, NPO, SimNPO, RMU, UNDIAL, CEU, SatImp, WGA, PDU | MMGradAscent, MMGradDiff, MMKLMin, MMNPO, MMSCRUB, MMUnlearner, MANU, VKD · MMRetainFT (retain-only reference) |
+| Operation | Text | Image–text | Prerequisites and memory considerations |
+| --- | --- | --- | --- |
+| Injection | Full FT, LoRA, DoRA, AdaLoRA, LoReFT | MM-LoRA | Full FT stores gradients and optimizer state for all updated weights. LoRA variants need a target-module mapping. LoReFT needs PyReFT. |
+| Editing | FT, ROME, MEMIT, AlphaEdit, AnyEdit, MEND, MALMEN, InstructEdit, GRACE, IKE, WISE, SERAC | MM-LoRA, MM-GRACE, MM-IKE, MM-MEND, MM-SERAC, MM-WISE | ROME/MEMIT need preservation statistics, AlphaEdit a projection, MEND/SERAC trained auxiliary models. The pre-edit locality reference can stay on CPU. |
+| Unlearning | GradAscent, GradDiff, DPO, NPO, SimNPO, RMU, UNDIAL, CEU, SatImp, WGA, PDU | MMGradAscent, MMGradDiff, MMKLMin, MMNPO, MMSCRUB, MMUnlearner, MANU, VKD · MMRetainFT (retain-only reference) | Budget for a frozen reference or teacher with NPO and SCRUB. MMUnlearner needs a gradient mask matched to the checkpoint. |
 
-LoRA-family methods need a target-module mapping. ROME/MEMIT need preservation statistics, AlphaEdit needs a projection, and MEND/SERAC need trained auxiliary models. Reference-based unlearning may require a second checkpoint. GPU memory depends on precision, batch size, sequence length and trainable modules. [Editing prerequisites](docs/editing.md) · [Injection budgets](docs/injection.md) · [Unlearning references](docs/unlearning.md)
+GPU memory depends on precision, batch size, sequence length and trainable modules. [Editing prerequisites](docs/editing.md) · [Injection budgets](docs/injection.md) · [Unlearning references](docs/unlearning.md)
 
 <a id="models"></a>
 
 <details><summary>27 model configurations by family</summary>
 
-| Modality | Family | Configured checkpoints |
-|---|---|---|
-| Text | GPT | GPT-2, GPT-2 XL, GPT-J 6B |
-| Text | Llama | Llama 2 7B, 7B Chat, 13B · Llama 3 8B Instruct · Llama 3.1 8B Instruct · Llama 3.2 1B and 3B Instruct |
-| Text | Qwen2.5 | 1.5B Base · 1.5B, 3B, 7B Instruct |
-| Text | DeepSeek-R1 Distill | Qwen 1.5B and 7B · Llama 8B |
-| Text | Phi, Gemma, Zephyr | Phi-1.5, Phi-3.5 Mini Instruct · Gemma 7B IT · Zephyr 7B Beta |
-| Image–text | Qwen-VL | Qwen2-VL 2B and 7B Instruct · Qwen2.5-VL 3B Instruct · Qwen3-VL 4B Instruct (loader configuration only) |
-| Image–text | LLaVA, BLIP-2 | LLaVA 1.5 7B · BLIP-2 OPT-2.7B (MM-IKE binding) |
+| Modality | Family | Checkpoint YAMLs | Configuration and recipe coverage |
+| --- | --- | --- | --- |
+| Text | GPT | [GPT-2](configs/model/gpt2.yaml) · [GPT-2 XL](configs/model/gpt2-xl.yaml) · [GPT-J 6B](configs/model/gpt-j-6b.yaml) | Model-specific text editing recipes. |
+| Text | Llama 2 | [7B](configs/model/Llama-2-7b-hf.yaml) · [7B Chat](configs/model/Llama-2-7b-chat-hf.yaml) · [13B](configs/model/Llama-2-13b-hf.yaml) | Base and chat checkpoints use different prompt templates. |
+| Text | Llama 3 | [3 · 8B](configs/model/Llama-3-8B-Instruct.yaml) · [3.1 · 8B](configs/model/Llama-3.1-8B-Instruct.yaml) · [3.2 · 1B](configs/model/Llama-3.2-1B-Instruct.yaml) · [3.2 · 3B](configs/model/Llama-3.2-3B-Instruct.yaml) | Instruct checkpoints. The TOFU preset for 3.2 1B requires its full-data-trained weights. |
+| Text | Qwen2.5 | [1.5B Base](configs/model/Qwen2.5-1.5B.yaml) · [1.5B Instruct](configs/model/Qwen2.5-1.5B-Instruct.yaml) · [3B Instruct](configs/model/Qwen2.5-3B-Instruct.yaml) · [7B Instruct](configs/model/Qwen2.5-7B-Instruct.yaml) | WikiDYK uses 1.5B Base. The zsRE results use 7B Instruct. |
+| Text | DeepSeek-R1 Distill | [Qwen 1.5B](configs/model/DeepSeek-R1-Distill-Qwen-1.5B.yaml) · [Qwen 7B](configs/model/DeepSeek-R1-Distill-Qwen-7B.yaml) · [Llama 8B](configs/model/DeepSeek-R1-Distill-Llama-8B.yaml) | Each checkpoint defines its own chat and answer-prefix settings. |
+| Text | Phi | [1.5](configs/model/phi-1_5.yaml) · [3.5 Mini Instruct](configs/model/Phi-3.5-mini-instruct.yaml) | Phi-1.5 uses a QA template. Phi-3.5 Mini uses chat formatting. |
+| Text | Gemma | [7B IT](configs/model/gemma-7b-it.yaml) | Instruction-tuned chat template. |
+| Text | Zephyr | [7B Beta](configs/model/zephyr-7b-beta.yaml) | Text unlearning includes a WMDP evaluation recipe. |
+| Image–text | Qwen-VL | [Qwen2-VL 2B](configs/model/Qwen2VL-2B.yaml) · [Qwen2-VL 7B](configs/model/Qwen2VL-7B.yaml) · [Qwen2.5-VL 3B](configs/model/Qwen2.5-VL-3B.yaml) · [Qwen3-VL 4B](configs/model/Qwen3-VL-4B.yaml) | All four are Instruct checkpoints. MLLMU-Bench uses a benchmark-trained Qwen2.5-VL 3B. Qwen3-VL 4B supplies a loader only. |
+| Image–text | LLaVA | [1.5 · 7B](configs/model/LLaVA-1.5-7B.yaml) | Method bindings for MMEdit/VLKEB and MLLMU-Bench/CLEAR. |
+| Image–text | BLIP-2 | [OPT-2.7B](configs/model/BLIP2-OPT-2.7B.yaml) | The declared method binding is MM-IKE. |
 
 These are checkpoint configurations. Consult the method-specific layer mappings and multimodal bindings before running. [Model YAMLs](configs/model) · [Editing compatibility](configs/extensions/edit_model_matrix.yaml)
 
@@ -201,15 +220,16 @@ These are checkpoint configurations. Consult the method-specific layer mappings 
 
 <details><summary>84 dataset configurations by operation and input</summary>
 
-| Operation or role | Datasets and inputs | Coverage |
-|---|---|---|
-| Inject facts and instructions | WikiDYK, Alpaca, WikiHow, GSM8K, PRM800K, UltraFeedback | Factual QA, instruction following, procedures, and reasoning. Custom records can use Alpaca or ShareGPT format. |
-| Inject rules and evaluate reasoning | RuleTaker, ProofWriter, FOLIO, CLUTRR, LogicBench | Locally prepared training and evaluation splits. RuleArena has evaluation presets, including Airline. |
-| Evaluate injection | GSM8K, HellaSwag, SVAMP, MathQA, MATH-500, AMC23, TruthfulQA | Prepared reasoning and retention inputs, including analysis-only sets. |
-| Edit text | zsRE, CounterFact, LEME, AKEW (CounterFact, MQuAKE, WikiUpdate), ELKEN, ConceptEdit, EditEvery, UnKEBench | Facts, events, concepts, and long-form answers. UnKEBench is a dataset adapter. |
-| Unlearn text | TOFU, MUSE, WMDP | Forget and retain sets with benchmark-specific evaluation. TOFU also has a separate injection recipe. |
-| Update image–text knowledge | MLLMU-Bench, CLEAR (unlearning) · MMEdit, VLKEB, MMKE-Bench (editing data) · local image–text records (injection) | MMEdit has VQA and caption inputs. MMKE-Bench has visual-entity, visual-semantic, and user-specific subsets. Check the method binding before running. |
-| Use your own data | Canonical JSON/JSONL, CSV, and TXT imports | Supply the operation-specific target and held-out probes. Local image–text injection also requires readable images. |
+| Operation | Knowledge and input | Example dataset YAMLs | Metrics and evaluation protocol |
+| --- | --- | --- | --- |
+| Inject facts and instructions | WikiDYK factual QA, Alpaca instructions, WikiHow procedures, GSM8K answers, PRM800K and UltraFeedback supervision. | [WikiDYK](configs/data/datasets/WikiDYK_train_inject.yaml) · [Alpaca](configs/data/datasets/Alpaca_inject.yaml) · [WikiHow](configs/data/datasets/WikiHow_train_inject.yaml) | [WikiDYK](configs/eval/wikidyk.yaml) acquisition, paraphrase generalization and relative retention. |
+| Inject rules | RuleTaker, ProofWriter, FOLIO, CLUTRR and LogicBench use rule contexts and reasoning QA. RuleArena provides evaluation sets. | [RuleTaker](configs/data/datasets/RuleTaker_train_inject.yaml) · [RuleArena](configs/data/datasets/RuleArena_airline_eval_inject.yaml) | [Held-out task accuracy and retention relative to the base](configs/eval/inject.yaml) on separate target and retention files. |
+| Evaluate injection | Prepared reasoning QA for GSM8K, HellaSwag, SVAMP, MathQA, MATH-500 and AMC23. TruthfulQA has an analysis split. | [GSM8K](configs/data/datasets/BREP_gsm8k_eval_inject.yaml) · [TruthfulQA](configs/data/datasets/BREP_truthfulqa_analysis_inject.yaml) | [GSM8K numeric answer accuracy](configs/eval/gsm8k.yaml). Other inputs use their selected task scorer. |
+| Edit text | zsRE, CounterFact, LEME, AKEW, ELKEN, ConceptEdit, EditEvery and UnKEBench provide facts, events, concepts or long answers. | [zsRE](configs/data/datasets/ZSRE_edit.yaml) · [CounterFact](configs/data/datasets/CounterFact_edit.yaml) · [UnKEBench](configs/data/datasets/UnKE_edit.yaml) | [Reliability, generalization, locality and portability](configs/eval/edit_benchmark.yaml) for supplied probes. [Long-answer scoring](configs/eval/edit.yaml) includes F1 and ROUGE-L. |
+| Unlearn text | TOFU QA, MUSE passages and QA, and WMDP corpora use separate forget/retain splits. TOFU also has an injection recipe. | [TOFU](configs/data/datasets/TOFU_QA_forget.yaml) · [MUSE](configs/data/datasets/MUSE_forget.yaml) · [WMDP](configs/data/datasets/WMDP_forget.yaml) | [TOFU](configs/eval/tofu.yaml) forget quality and model utility, [MUSE](configs/eval/muse.yaml) memorization and privacy leakage, [WMDP and MMLU](configs/experiment/eval/wmdp/default.yaml) task accuracy. |
+| Unlearn image–text knowledge | MLLMU-Bench and CLEAR include identities, images and text with benchmark-defined splits. | [MLLMU-Bench](configs/data/datasets/MLLMU_Bench_unlearn.yaml) · [CLEAR](configs/data/datasets/CLEAR_unlearn.yaml) | [MLLMU-Bench](configs/eval/mllmu_paper.yaml) VQA/QA accuracy and VGEN ROUGE-L. [CLEAR](configs/eval/clear.yaml) uses ROUGE-L recall, probabilities, truth ratios and forget quality. |
+| Edit image–text knowledge | MMEdit VQA/caption, VLKEB and MMKE-Bench visual-entity, visual-semantic and user-specific subsets. | [MMEdit](configs/data/datasets/MMEdit_VQA.yaml) · [VLKEB](configs/data/datasets/VLKEB.yaml) · [MMKE-Bench](configs/data/datasets/MMKE_Bench_visual_entity.yaml) | [Multimodal editing](configs/eval/mm_edit.yaml) scores reliability and available generalization, locality and portability probes. |
+| Use custom data | Import JSON, JSONL, CSV or TXT into the canonical data contract. Local image–text injection requires a readable image. | [Edit](configs/data/datasets/Canonical_edit.yaml) · [Inject](configs/data/datasets/Canonical_inject.yaml) · [Image–text](configs/data/datasets/Canonical_MM_inject.yaml) | Text uses the selected operation’s evaluator. [Image–text injection](docs/components.md#imagetext-injection) reports supervised-token accuracy and optional retention agreement. |
 
 Multiple files can represent different splits, roles and formats of one benchmark. The source index links every dataset YAML. [Dataset sources and bindings](docs/links.md#dataset-configurations) · [Evaluation protocols](docs/evaluation.md)
 

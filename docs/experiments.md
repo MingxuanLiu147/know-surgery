@@ -133,13 +133,13 @@ Unlearning experiments are under `configs/experiment/unlearn/multimodal/`. MLLMU
 
 Use a single process for editing. Model sharding via `model.model_args.device_map` is method-dependent and is different from distributed training.
 
-Training methods can use `torchrun`; choose devices, a suitable memory budget and a supported training setup:
+For a distributed training run, preflight the configuration, note its review hash and select the intended devices. Supply that hash to `torchrun` as shown below.
 
 ```bash
 CUDA_VISIBLE_DEVICES=0,1 torchrun --standalone --nproc_per_node=2 \
   src/surgery.py operation=inject experiment=inject/ruletaker/default \
   trainer=inject/LoRA task_name=rules_lora_ddp \
-  trainer.args.do_eval=false
+  trainer.args.do_eval=false --reviewed-config YOUR_REVIEW_HASH
 ```
 
 Do not combine distributed data parallel training with `device_map=auto`. Evaluate saved checkpoints separately in one process. Merely listing multiple visible GPUs does not launch distributed workers.

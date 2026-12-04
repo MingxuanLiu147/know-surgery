@@ -124,7 +124,7 @@ know-surgery operation=inject modality=multimodal \
   trainer.args.seed=42 trainer.args.max_steps=1 task_name=mm_inject_example --cfg job
 ```
 
-Remove `--cfg job` to run. `max_steps` caps optimizer updates within
+Replace `--cfg job` with `--preflight` to check the files and parameters. Use the valid report’s `review_hash` with `--reviewed-config HASH` to run. `max_steps` caps optimizer updates within
 `num_epochs`; gradient-accumulation microbatches do not count as separate updates.
 `-1` uses the full epoch budget. The saved directory contains merged model
 weights and the Processor. For inference, use
@@ -140,8 +140,7 @@ unavailable. Token accuracy is over the supervised labels (`data.ans_only=true`
 by default), not free-generation exact match. Standalone `mm_eval.py` remains
 benchmark-specific; these injection probes run inside the training recipe.
 
-图文注入使用独立的 `train` 数据和正向交叉熵，不占用遗忘数据角色。先预览上面的命令，
-再删除 `--cfg job` 执行。训练步数按实际参数更新计数；保留集可包含纯文本问题。
+图文注入使用独立的 `train` 数据和正向交叉熵。预览后，将 `--cfg job` 换成 `--preflight` 检查文件和参数。通过后用核对过的 `--reviewed-config HASH` 执行。训练步数按实际参数更新计数，保留集可包含纯文本问题。
 结果分别记录训练样本表现、保留集准确率和前后预测一致率；采样范围由 `eval_max_batches` 决定。
 
 ## Normalize structured input
