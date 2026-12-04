@@ -1,5 +1,5 @@
-include README.md README.zh-CN.md LICENSE THIRD_PARTY_NOTICES.md
-include requirements.txt requirements-know.in requirements-know.lock Makefile Dockerfile .dockerignore
+include README.md README.zh-CN.md CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.md
+include requirements.txt requirements-know.in requirements-know.lock Makefile Dockerfile .dockerignore docker-compose.yml
 recursive-include LICENSES *.txt
 recursive-include assets *.png *.svg
 recursive-include configs *.yaml *.json
@@ -27,10 +27,11 @@ include scripts/prepare_rank_statistics.py
 include scripts/prepare_zsre_scope.py
 include scripts/prepare_workbench_data.py
 prune webui/frontend/node_modules
-prune webui/frontend/dist
+recursive-include webui/frontend/dist *.html *.js *.css *.png *.svg *.woff2 *.txt *.md *.json *.ico *.map
 prune webui/frontend/test-results
 prune webui/frontend/playwright-report
 prune webui/backend/data
+exclude src/trainer/edit/unke_editor.py src/trainer/edit/preservation.py src/trainer/edit/research_unke_backend.py
 prune tests
 prune validation
 prune .github
@@ -38,4 +39,6 @@ exclude AGENTS.md
 prune artifacts
 prune saves
 prune data
-global-exclude __pycache__ *.py[cod] *.tsbuildinfo .env .env.* *.log
+prune emnlp_demo
+prune models
+global-exclude __pycache__ *.py[cod] *.tsbuildinfo .env .env.* *.log *.bin *.pt *.pth *.safetensors *.ckpt *.gguf *.pem *.key

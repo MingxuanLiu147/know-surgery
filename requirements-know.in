@@ -1,3 +1,4 @@
-# Full reproducible environment: algorithms, WebUI, evaluation and build tools.
-# Compile with uv pip compile; install with uv pip install -r requirements-know.lock.
--e .[dev,gpu,reft,webui,lm-eval]
+# Locked Linux x86-64 / CPython 3.11 paper environment.
+# Keep the exact runtime inputs as constraints when compiling the full environment.
+-r requirements.txt
+-e .[all,dev]

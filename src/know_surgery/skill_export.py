@@ -32,16 +32,11 @@ def export_skills(destination: str | Path) -> list[Path]:
             "Skill execution requires a Know-Surgery source workbench with src/ and configs/. "
             "Clone the repository first and pass that directory with --output."
         )
-    resources = Path(__file__).parent / "_skill_resources"
-    if resources.is_dir():
-        skills = resources / "skills"
-        scripts = resources / "scripts"
-    else:
-        from know_surgery.resources import resource_root
+    from know_surgery.resources import resource_root
 
-        root = resource_root()
-        skills = root / ".claude" / "skills"
-        scripts = root / "scripts"
+    root = resource_root()
+    skills = root / ".claude" / "skills"
+    scripts = root / "scripts"
     files = [
         (source, destination / ".claude" / "skills" / source.relative_to(skills))
         for source in sorted(skills.rglob("*"))

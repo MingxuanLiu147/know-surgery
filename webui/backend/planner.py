@@ -13,7 +13,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from src.know_surgery.resources import reference_trainer_for_experiment
+from know_surgery.resources import reference_trainer_for_experiment
 
 from .catalog import ROOT, RepositoryCatalog
 from .schemas import ComposeRequest, PlanRequest

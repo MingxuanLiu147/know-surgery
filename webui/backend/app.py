@@ -59,7 +59,7 @@ results = ResultStore(ROOT)
 uploads = UploadStore(ROOT)
 app = FastAPI(
     title="Know-Surgery Workbench API",
-    version="0.2.0",
+    version="0.3.0",
     description="Auditable local orchestration for model knowledge surgery.",
 )
 app.add_middleware(
@@ -828,7 +828,7 @@ def frontend_fallback(path: str) -> FileResponse:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=17860)
+    parser.add_argument("--port", type=int, default=7860)
     parser.add_argument("--reload", action="store_true")
     args = parser.parse_args()
     import uvicorn

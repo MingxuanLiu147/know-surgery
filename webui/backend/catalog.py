@@ -13,10 +13,12 @@ from urllib.parse import urlsplit
 
 import yaml
 
+from know_surgery.resources import webui_workspace
+
 from .schemas import ComposeRequest
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = webui_workspace()
 OPERATION_DIR = {"unlearning": "unlearn", "inject": "inject", "edit": "edit"}
 DATASET_ROLES = {
     "unlearning": ("forget", "retain"),
@@ -118,7 +120,7 @@ class RepositoryCatalog:
         return rows
 
     def trainers(self) -> dict[str, list[dict[str, str]]]:
-        from src.mm_registry import MM_UNLEARNING_ALGORITHMS
+        from mm_registry import MM_UNLEARNING_ALGORITHMS
 
         rows: dict[str, list[dict[str, str]]] = {key: [] for key in OPERATION_DIR}
         for operation, group in (
