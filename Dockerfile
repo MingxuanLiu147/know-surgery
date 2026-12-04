@@ -1,4 +1,5 @@
 # Build the source package without host data, credentials or run outputs.
+ARG CPU_IMAGE=python:3.11-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1
 ARG BASE_IMAGE=nvidia/cuda:12.1.1-devel-ubuntu22.04@sha256:7012e535a47883527d402da998384c30b936140c05e2537158c80b8143ee7425
 ARG NODE_IMAGE=node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e
 
@@ -10,6 +11,28 @@ RUN HTTP_PROXY= HTTPS_PROXY= ALL_PROXY= http_proxy= https_proxy= all_proxy= \
     npm ci --no-audit --no-fund
 COPY webui/frontend/ ./
 RUN npm run build
+
+# A CPU PyTorch build supports previews, the WebUI and CPU-capable methods.
+FROM ${CPU_IMAGE} AS runtime-cpu
+ARG UV_VERSION=0.13.7
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 UV_NO_CACHE=1
+WORKDIR /workspace/know-surgery
+COPY pyproject.toml requirements-know.lock ./
+RUN python -m pip install --no-cache-dir "uv==${UV_VERSION}" \
+    && sed '/^-e /d' requirements-know.lock > /tmp/constraints.txt \
+    && python -c 'import tomllib; p=tomllib.load(open("pyproject.toml","rb"))["project"]; print(*p["dependencies"], *p["optional-dependencies"]["webui"], sep="\n")' > /tmp/runtime.txt \
+    && uv pip install --system --torch-backend cpu -c /tmp/constraints.txt -r /tmp/runtime.txt
+COPY . .
+COPY --from=frontend /frontend/dist ./webui/frontend/dist
+RUN uv pip install --system --no-deps . \
+    && mkdir -p .agents /results saves \
+    && ln -s ../.claude/skills .agents/skills
+EXPOSE 7860
+LABEL org.opencontainers.image.source="https://github.com/MingxuanLiu147/know-surgery" \
+      org.opencontainers.image.title="Know-Surgery CPU" \
+      org.opencontainers.image.version="0.3.0" \
+      org.opencontainers.image.licenses="MIT"
+CMD ["know-surgery", "serve", "--host", "0.0.0.0", "--port", "7860"]
 
 FROM ${BASE_IMAGE} AS runtime
 ARG UV_VERSION=0.13.7
@@ -47,7 +70,7 @@ RUN export HTTP_PROXY= HTTPS_PROXY= ALL_PROXY= http_proxy= https_proxy= all_prox
     sed '/^-e /d' requirements-know.lock > /tmp/know-surgery-constraints.txt \
     && uv pip install --python /opt/venv/bin/python \
        --constraint /tmp/know-surgery-constraints.txt \
-       --requirement requirements.txt lm-eval==0.4.8 \
+       --requirement requirements.txt \
     && uv cache clean
 
 COPY . .
@@ -56,13 +79,13 @@ COPY --from=frontend /frontend/dist ./webui/frontend/dist
 RUN export HTTP_PROXY= HTTPS_PROXY= ALL_PROXY= http_proxy= https_proxy= all_proxy=; \
     uv pip install --python /opt/venv/bin/python --no-deps . \
     && uv cache clean \
-    && mkdir -p data saves artifacts .agents \
+    && mkdir -p .agents /results saves \
     && ln -s ../.claude/skills .agents/skills
 
 EXPOSE 7860
 LABEL org.opencontainers.image.source="https://github.com/MingxuanLiu147/know-surgery" \
       org.opencontainers.image.title="Know-Surgery" \
-      org.opencontainers.image.version="0.2.0" \
+      org.opencontainers.image.version="0.3.0" \
       org.opencontainers.image.licenses="MIT"
 ENV TRITON_CACHE_DIR=/tmp/know-surgery-triton
-CMD ["bash"]
+CMD ["know-surgery", "serve", "--host", "0.0.0.0", "--port", "7860"]

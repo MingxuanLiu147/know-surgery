@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18.0"
+          cache: npm
+          cache-dependency-path: webui/frontend/package-lock.json
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.7"
+      - name: Install the CPU test environment
+        run: |
+          sed '/^-e /d' requirements-know.lock > "$RUNNER_TEMP/constraints.txt"
+          uv pip install --system --torch-backend cpu -c "$RUNNER_TEMP/constraints.txt" -e '.[dev,webui]'
+      - name: Check Python style and run public tests
+        run: make quality test
+      - name: Build, inspect metadata and audit archive contents
+        run: make build
+      - name: Exercise the installed wheel offline outside the checkout
+        env:
+          HF_HUB_OFFLINE: "1"
+          HF_DATASETS_OFFLINE: "1"
+        run: |
+          uv venv "$RUNNER_TEMP/wheel"
+          wheel=$(realpath dist/*.whl)
+          uv pip install --python "$RUNNER_TEMP/wheel/bin/python" --torch-backend cpu \
+            -c "$RUNNER_TEMP/constraints.txt" "${wheel}[webui]"
+          export PATH="$RUNNER_TEMP/wheel/bin:$PATH"
+          cd "$(mktemp -d)"
+          know-surgery --help
+          know-surgery doctor
+          know-surgery list methods
+          know-surgery list models
+          know-surgery edit -m gpt2 -M FT --prompt Hello --target World --preview
+          know-surgery operation=edit experiment=edit/model_coverage/gpt2_ft_counterfact --cfg job
+          python -c 'from webui.backend.app import health; r = health(); assert r["skills"] == 19 and r["frontend_built"], r'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: know-surgery-distributions
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+          if-no-files-found: error

@@ -4,6 +4,9 @@
 !.dockerignore
 !README.md
 !README.zh-CN.md
+!CHANGELOG.md
+!docker-compose.yml
+!Makefile
 !assets/
 !assets/**
 !LICENSE
@@ -14,6 +17,7 @@
 !pyproject.toml
 !MANIFEST.in
 !requirements.txt
+!requirements-know.in
 !requirements-know.lock
 !src/
 !src/**
@@ -62,3 +66,14 @@ src/trainer/edit/research_unke_backend.py
 **/*.bin
 **/*.safetensors
 webui/backend/data/
+**/*.pth
+**/*.ckpt
+**/*.gguf
+**/*.pem
+**/*.key
+/tests
+/artifacts
+/saves
+/data
+/models
+/emnlp_demo

@@ -1,77 +1,96 @@
-name: Build release package and image
+name: Release
 
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
   package:
+    needs: verify
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/download-artifact@v5
         with:
-          python-version: "3.11.15"
-      - name: Build wheel and source package
+          name: know-surgery-distributions
+          path: dist
+      - name: Check version and checksum the verified downloads
         run: |
-          sed '/^-e /d' requirements-know.lock > /tmp/build-constraints.txt
-          python -m pip install -c /tmp/build-constraints.txt build setuptools wheel
-          python -m build --no-isolation
+          version="${GITHUB_REF_NAME#v}"
+          test -f "dist/know_surgery-${version}-py3-none-any.whl"
+          test -f "dist/know_surgery-${version}.tar.gz"
           cp requirements-know.lock dist/
           cd dist
           sha256sum *.whl *.tar.gz *.lock > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: know-surgery-package
+          name: know-surgery-release
           path: dist/
           if-no-files-found: error
 
   image:
     needs: package
     runs-on: ubuntu-22.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v6
-      - name: Prepare disposable runner disk space
+      - name: Free space for the CUDA runtime and Python wheels
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet
-      - name: Build, verify and push image
+      - name: Build, exercise offline and publish the image
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/know-surgery"
-          VERSION="sha-${GITHUB_SHA:0:12}"
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            VERSION="${GITHUB_REF_NAME#v}"
-          fi
-          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:$VERSION" .
-          docker run --rm --network none "$IMAGE:$VERSION" know-surgery --help
-          docker run --rm --network none "$IMAGE:$VERSION" know-surgery operation=inject experiment=inject/wikidyk/lora --cfg job
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          version="${GITHUB_REF_NAME#v}"
+          docker build --target runtime --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$image:$version" .
+          docker run --rm --network none "$image:$version" know-surgery doctor
+          docker run --rm --network none "$image:$version" know-surgery list methods
+          docker run --rm --network none "$image:$version" know-surgery edit -m gpt2 -M FT --prompt Hello --target World --preview
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE:$VERSION"
-          printf 'Image: `%s:%s`\n' "$IMAGE" "$VERSION" >> "$GITHUB_STEP_SUMMARY"
+          docker push "$image:$version"
+          if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            docker tag "$image:$version" "$image:latest"
+            docker push "$image:latest"
+          fi
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [package, image]
+    needs: image
     runs-on: ubuntu-22.04
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v5
         with:
-          name: know-surgery-package
+          name: know-surgery-release
           path: dist
-      - name: Publish versioned downloads
+      - name: Publish GitHub Release with integrity checksums
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
-            --title "Know-Surgery ${GITHUB_REF_NAME#v}" --generate-notes
+          cd dist
+          sha256sum --check SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" ./* --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "Know-Surgery $GITHUB_REF_NAME" --generate-notes
+
+  pypi:
+    if: vars.ENABLE_PYPI_PUBLISH == 'true'
+    needs: release
+    runs-on: ubuntu-22.04
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: know-surgery-distributions
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1

@@ -1,161 +1,79 @@
-# Docker
+# Docker and the reproducible environment
 
-[Documentation](README.md) · [Configuration](experiments.md) · [Agent workflows](agent_mode.md)
+The CUDA image uses the paper's pinned Python runtime. The CPU image uses CPU PyTorch and the WebUI dependencies for configuration previews and CPU-compatible methods. Both include the React interface, the Hydra configuration tree and all 19 Agent Skills. The source workbench is at `/workspace/know-surgery`.
 
-The image includes the Python package, source workbench, shared Agent Skills and
-built React interface. Keep model weights, datasets and run outputs in mounted
-folders. GPU execution requires a compatible host NVIDIA driver and NVIDIA
-Container Toolkit; configuration previews can run without a GPU.
+| Route | Command | Use |
+|---|---|---|
+| Published CUDA image | `docker pull ghcr.io/mingxuanliu147/know-surgery:0.3.0` | Use after the v0.3.0 release workflow publishes the image |
+| Local CPU build | `docker build --target runtime-cpu -t know-surgery:0.3.0-cpu .` | Local previews, WebUI and CPU PyTorch |
+| Local CUDA build | `docker build --target runtime -t know-surgery:0.3.0 .` | Pinned Linux x86-64 research runtime |
+| Compose | `docker compose up --build webui` | Start the local CPU workbench with mounted inputs and persistent state |
 
-## Versioned downloads
+The stable release workflow also publishes `:latest`. To see which versions are available, check the image registry and the GitHub releases. [GHCR package](https://github.com/MingxuanLiu147/know-surgery/pkgs/container/know-surgery) · [GitHub releases](https://github.com/MingxuanLiu147/know-surgery/releases)
 
-The `v0.2.0` release workflow builds a wheel, source package, dependency lock and
-SHA256 checksums, and publishes the container as
-`ghcr.io/mingxuanliu147/know-surgery:0.2.0`. Check the successful
-[release workflow](https://github.com/MingxuanLiu147/know-surgery/actions/workflows/release.yml)
-before using that tag; pushing source code alone does not publish an image.
-The workflow uses GitHub's built-in token, with no server credentials in the image.
-The full environment targets Linux x86-64 with NVIDIA CUDA. CPU-only machines can
-preview configurations, but the full GPU lock is not a macOS environment.
+## Build and preview offline
 
-## Declared environment
-
-The [Dockerfile](../Dockerfile) fixes the versions below. The `v0.2.0`
-[release build](https://github.com/MingxuanLiu147/know-surgery/actions/runs/43020673021)
-passed packaging, image construction, CLI startup and an offline WikiDYK
-configuration preview. GPU training is validated separately from these checks.
-
-| Component | Build default |
-|---|---|
-| Runtime base | `nvidia/cuda:12.1.1-devel-ubuntu22.04` |
-| Ubuntu | 22.04 |
-| CUDA toolkit | 12.1.1 |
-| Python | 3.11.15 |
-| uv | 0.13.7 |
-| Frontend build stage | `node:22.18.0-bookworm-slim` |
-| Node.js | 22.18.0 |
-
-Both base images are pinned by SHA-256 digest; the uv archive is checksum-verified. The Node
-stage builds the frontend; Node is not installed in the final runtime stage.
-
-The [dependency lock](../requirements-know.lock) fixes these main library versions:
-
-| Library | Locked version |
-|---|---|
-| PyTorch / torchvision | 2.4.1 / 0.19.1 |
-| Transformers / Hugging Face Hub | 4.57.3 / 0.36.0 |
-| PEFT / Accelerate | 0.19.1 / 1.14.0 |
-| Datasets / NumPy | 3.0.1 / 2.2.3 |
-| Hydra | 1.3.0 |
-| DeepSpeed / bitsandbytes | 0.15.4 / 0.44.1 |
-| sentence-transformers / lm-eval | 5.6.0 / 0.4.8 |
-| FastAPI / Uvicorn | 0.139.0 / 0.51.0 |
-
-The CUDA toolkit in the base image and the CUDA runtime bundled with PyTorch
-are separate components; check `torch.version.cuda` in the built image when
-diagnosing compatibility.
-
-## Build and check
-
-From the repository root:
+Build from the checkout root with Docker and network access for the base images and package indexes. The Node 22.18.0 build stage compiles the frontend. The CPU target uses `python:3.11-slim-bookworm`. The default GPU target uses `nvidia/cuda:12.1.1-devel-ubuntu22.04`, Python 3.11.15 and uv 0.13.7. Both use the same Python version constraints. The paper runtime pins include PyTorch 2.4.1, torchvision 0.19.1 and Transformers 4.57.3. [Dockerfile](../Dockerfile) · [Dependency lock](../requirements-know.lock)
 
 ```bash
-docker build --tag know-surgery:0.2.0 .
-docker run --rm --network none know-surgery:0.2.0 know-surgery --help
-docker run --rm --network none know-surgery:0.2.0 \
-  know-surgery operation=edit experiment=edit/counterfact/ft --cfg job
+docker build --target runtime-cpu -t know-surgery:0.3.0-cpu .
+docker run --rm --network none know-surgery:0.3.0-cpu know-surgery doctor
+docker run --rm --network none know-surgery:0.3.0-cpu \
+  know-surgery edit -m gpt2 -M FT --prompt Hello --target World --preview
+docker run --rm --network none know-surgery:0.3.0-cpu \
+  know-surgery operation=edit experiment=edit/model_coverage/gpt2_ft_counterfact --cfg job
 ```
 
-The Dockerfile builds the frontend with Node and installs Python 3.11 and the
-runtime requirements. Dependency constraints come from `requirements-know.lock`.
-Building requires direct network access or an appropriately populated build
-cache; the image does not contain model weights. Its default command opens a
-shell. The source workbench is `/workspace/know-surgery`.
+## Start the workbench
 
-Optional build arguments are `BASE_IMAGE`, `NODE_IMAGE`, `UV_VERSION` and
-`PYTHON_VERSION` and `UV_SHA256`. Changing them changes the environment and may require checking
-model and CUDA compatibility again. `.dockerignore` excludes local caches,
-datasets, outputs, secrets and the restricted implementation modules
-`unke_editor.py`, `preservation.py` and `research_unke_backend.py`. The Dockerfile
-and package build retain checks that reject these modules if they enter the
-source being distributed.
+```bash
+mkdir -p models data saves
+docker compose up --build webui
+```
 
-## Local environment with uv
+Open `http://127.0.0.1:7860`. The health endpoint is `/api/v1/health`. The Compose file binds the port to loopback. Model and dataset mounts are read-only. Results appear in `./saves`, and named volumes retain the Hugging Face cache and WebUI job records. Stop the services with `docker compose down`. [Compose configuration](../docker-compose.yml)
 
-`requirements-know.lock` is a pip-format lock generated by `uv pip compile` from
-[`requirements-know.in`](../requirements-know.in). This repository has no
-`uv.lock`; use `uv pip`, rather than `uv sync`, for this workflow.
+Configure `OPENAI_API_KEY` or `DEEPSEEK_API_KEY` in the calling shell or a local `.env` when using those providers. `HF_HOME` selects the container cache mount point. To use one GPU, set `KNOW_SURGERY_TARGET=runtime` and `KNOW_SURGERY_IMAGE=know-surgery:0.3.0`, enable the GPU reservation illustrated under `webui` in the Compose file and install the NVIDIA Container Toolkit on the host. [Docker GPU reservations](https://docs.docker.com/compose/how-tos/gpu-support/)
 
-Use uv 0.13.7 ([official release](https://github.com/astral-sh/uv/releases/tag/0.13.7)).
-Run from the repository root:
+Use the same mounts in a one-off CLI container.
+
+```bash
+docker compose --profile cli run --rm cli list models
+docker compose --profile cli run --rm cli edit -m gpt2 -M FT \
+  --prompt 'The capital of France is' --target Berlin --subject France --preview
+```
+
+## Mount a model and dataset
+
+Place a local GPT-2 model in `./models/gpt2` and the CounterFact JSON in `./data/counterfact.json`. The example uses the locally built CUDA target. GPU execution needs a compatible NVIDIA driver and the NVIDIA Container Toolkit.
+
+```bash
+docker build --target runtime -t know-surgery:0.3.0 .
+docker run --rm --gpus all --network none \
+  -v "$PWD/models:/models:ro" -v "$PWD/data:/inputs:ro" -v "$PWD/saves:/results" \
+  know-surgery:0.3.0 know-surgery edit -e edit/model_coverage/gpt2_ft_counterfact \
+  -m /models/gpt2 -d /inputs/counterfact.json -n 1 -t local-ft \
+  -o /results/local-ft --offline --preflight
+```
+
+Inspect the model, layer and data checks. Use the same inputs, task name and output directory with `--reviewed-config HASH` to execute. `--yes` accepts a valid review and records it in the run directory. [Editing guide](editing.md)
+
+## Install the paper environment with uv
+
+From a Linux x86-64 checkout with a compatible NVIDIA driver, install the full lock. The editable project entry uses the current checkout. The lock includes exact transitive dependency versions and optional runtime and development packages.
 
 ```bash
 uv python install 3.11.15
 uv venv --python 3.11.15 .venv
-uv pip install --python .venv/bin/python --requirement requirements-know.lock
-source .venv/bin/activate
-know-surgery --help
+uv pip install --python .venv/bin/python -r requirements-know.lock
+. .venv/bin/activate
+know-surgery doctor
 ```
 
-This installs the full pip lock, including `[dev,gpu,reft,webui,lm-eval]` extras
-and the editable source package. Docker installs the runtime requirements plus `lm-eval==0.4.8`, using
-the same lock as version constraints. These commands use the Dockerfile's Python
-version and existing dependency pins; they do not regenerate the lock. Installing
-only `requirements.txt` allows newer versions for dependencies with lower bounds.
-Frontend development also needs Node.js; its dependency versions are recorded in
-[`package-lock.json`](../webui/frontend/package-lock.json).
+For a development install on CPU, use `uv pip install --torch-backend cpu -e '.[webui,dev]'` in an active environment. The corresponding CUDA 12.1 backend for the paper's PyTorch 2.4.1 is `cu121`. To regenerate the Linux paper lock, use `uv pip compile requirements-know.in --python 3.11 --no-annotate --no-header -o requirements-know.lock`. The existing lock supplies the previous resolutions. [uv locking](https://docs.astral.sh/uv/pip/compile/) · [PyTorch backend compatibility](https://pytorch.org/get-started/previous-versions/)
 
-## Mount local inputs and results
+## Release artifacts and PyPI
 
-Set the three directories to existing absolute paths on your machine. The model
-folder must contain the model weights and tokenizer; the data folder must contain
-`counterfact.json` in the supported format.
+Each version tag checks source and wheel tests, verifies both Python archives, and publishes the wheel, sdist, lock and `SHA256SUMS` as GitHub Release assets. Download them together and run `sha256sum --check SHA256SUMS` from that directory. The release job checks the image offline before publishing to GHCR. [Release workflow](../.github/workflows/release.yml)
 
-```bash
-export MODEL_DIR=/path/to/model
-export DATA_DIR=/path/to/data
-export RESULT_DIR=/path/to/results
-mkdir -p "$RESULT_DIR"
-
-docker run --rm --gpus all --shm-size 16g \
-  -e HF_HUB_OFFLINE=1 -e HF_DATASETS_OFFLINE=1 \
-  -v "$MODEL_DIR:/models/base:ro" \
-  -v "$DATA_DIR:/inputs:ro" \
-  -v "$RESULT_DIR:/results" \
-  know-surgery:0.2.0 \
-  know-surgery operation=edit experiment=edit/counterfact/ft \
-  task_name=ft_example max_edits=1 \
-  model.model_args.pretrained_model_name_or_path=/models/base \
-  model.tokenizer_args.pretrained_model_name_or_path=/models/base \
-  data.edit.CounterFact_edit.args.data_path=/inputs/counterfact.json \
-  paths.output_dir=/results/ft_example --cfg job
-```
-
-Inspect the composed configuration, run with `--preflight` to obtain its review hash,
-then execute with `--reviewed-config YOUR_REVIEW_HASH`.
-Change the model and experiment together when their layer mappings differ.
-Use `--gpus '"device=0"'` to expose a particular device, or omit GPU options for a
-CPU-compatible configuration. Mounted outputs survive container removal.
-
-## Start the WebUI
-
-```bash
-docker run --rm -p 127.0.0.1:7860:7860 \
-  know-surgery:0.2.0 \
-  python -m uvicorn webui.backend.app:app --host 0.0.0.0 --port 7860
-```
-
-Open `http://127.0.0.1:7860`. Add model/data/output mounts and GPU options when you
-want the interface to execute jobs. For an Agent provider, pass the required key
-at runtime with `-e OPENAI_API_KEY` or `-e DEEPSEEK_API_KEY`; keep it out of the
-image, configuration exports and version control.
-
-The same environment can run skills, for example:
-
-```bash
-docker run --rm know-surgery:0.2.0 \
-  python .claude/skills/inspect-repo/scripts/run.py --help
-```
-
-A successful build or configuration preview does not establish algorithm quality.
-See [evaluation](evaluation.md) for interpreting results and side effects.
+Maintainers can enable PyPI after registering a Trusted Publisher for owner `MingxuanLiu147`, repository `know-surgery`, workflow `release.yml` and GitHub environment `pypi`. Set the repository Actions variable `ENABLE_PYPI_PUBLISH` to `true` to enable the job for future version tags. It uses GitHub OIDC and publishes the same verified archives. [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/using-a-publisher/)
