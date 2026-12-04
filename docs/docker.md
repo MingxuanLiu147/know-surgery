@@ -24,6 +24,8 @@ docker run --rm --network none know-surgery:0.3.0-cpu \
   know-surgery operation=edit experiment=edit/model_coverage/gpt2_ft_counterfact --cfg job
 ```
 
+To validate the Compose configuration, build the CPU target and run both offline checks in one command, use `make docker-check`. Make selects `docker compose` (v2) when available and falls back to `docker-compose` (v1). Set `COMPOSE=docker-compose make docker-check` to select the standalone command explicitly.
+
 ## Start the workbench
 
 ```bash
