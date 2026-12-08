@@ -62,7 +62,7 @@ This group covers loss shaping, reweighting, retention constraints, output disti
 | IDK-DPO | Text | Prefers an alternate refusal answer over the original answer. | [Config](../configs/trainer/DPO.yaml) · [Code](../src/trainer/unlearn/dpo.py) | Local [DPO](https://proceedings.neurips.cc/paper_files/paper/2023/hash/a85b405ed65c6477a4fe8302b5e06ce7-Abstract-Conference.html) adaptation; paired answers and reference model. Trainer ID: `DPO`. |
 | [NPO](https://arxiv.org/abs/2404.05868) | Text | Negative-preference loss reduces target likelihood relative to a reference. | [Config](../configs/trainer/NPO.yaml) · [Code](../src/trainer/unlearn/npo.py) | Frozen reference model; retention settings selected by the recipe. |
 | [SimNPO](https://proceedings.neurips.cc/paper_files/paper/2025/hash/02443e4e008231e0af0855f3cc70ed17-Abstract-Conference.html) | Text | Reference-free negative-preference objective with response-length normalization. | [Config](../configs/trainer/SimNPO.yaml) · [Code](../src/trainer/unlearn/simnpo.py) | Forget answers and the configured retention loss. |
-| MMNPO | Image–text | Benchmark-specific image–text adaptation of [NPO](https://arxiv.org/abs/2404.05868). | [Config](../configs/trainer/MMNPO.yaml) · [Code](../src/trainer/unlearn/mm_npo.py) | Public registry requires a retain-only oracle; select the matching loss-ratio or probability-ratio recipe. |
+| MMNPO | Image–text | Benchmark-specific image–text adaptation of [NPO](https://arxiv.org/abs/2404.05868). | [Config](../configs/trainer/MMNPO.yaml) · [Code](../src/trainer/unlearn/mm_npo.py) | MLLMU on Qwen2.5-VL-3B uses NPO+RT with frozen Vanilla. The pure MIP and CLEAR baselines use a retain-only oracle. |
 
 ### Representation-based
 

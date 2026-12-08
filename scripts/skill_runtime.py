@@ -310,9 +310,9 @@ def _methods_from_intent(text: str, operation: str) -> list[str]:
     return {"unlearning": ["NPO"], "inject": ["LoRA"], "edit": ["FT"]}[operation]
 
 
-def _num_cases(text: str) -> int:
+def _num_cases(text: str, default: int = 1) -> int:
     match = re.search(
-        r"(?<!\d)(\d+)\s*(?:(?:edits?|cases?|samples?|records?|facts?)\b|条|个\s*(?:样本|记录|事实))",
+        r"(?<!\d)(\d+)\s*(?:(?:edits?|cases?|samples?|records?|facts?|qas?)\b|条|个\s*(?:样本|记录|事实))",
         text,
         flags=re.I,
     )
@@ -322,7 +322,7 @@ def _num_cases(text: str) -> int:
             text,
             flags=re.I,
         )
-    return max(1, int(match.group(1))) if match else 1
+    return max(1, int(match.group(1))) if match else default
 
 
 def _task_name(plan: dict[str, Any], method: str, *, prefix: str = "skill") -> str:
@@ -461,13 +461,22 @@ def build_plan(args: argparse.Namespace) -> dict[str, Any]:
             if args.methods
             else [
                 method
-                for method in KNOWN_METHODS
+                for method in (*KNOWN_METHODS, "MMNPO")
                 if re.search(
                     r"(?<![a-z])" + re.escape(method.lower()) + r"(?![a-z])",
                     args.intent.lower(),
                 )
             ]
         )
+        if operation == "unlearning" and dataset == "MLLMU_Bench_unlearn":
+            explicit_methods = list(
+                dict.fromkeys(
+                    "MMNPO"
+                    if re.fullmatch(r"(?:mm)?npo(?:[\s_+-]*rt)?", method, re.I)
+                    else method
+                    for method in explicit_methods
+                )
+            )
         if explicit_methods:
             methods = [
                 method
@@ -489,8 +498,19 @@ def build_plan(args: argparse.Namespace) -> dict[str, Any]:
                     operation
                 ]
             ]
+    paper_mllmu = (
+        modality == "multimodal"
+        and operation == "unlearning"
+        and model == "Qwen2.5-VL-3B"
+        and dataset == "MLLMU_Bench_unlearn"
+    )
+    paper_npo = paper_mllmu and methods == ["MMNPO"]
+    short_run = re.search(r"\bsmoke\b|短测|冒烟", args.intent, re.I)
+    default_cases = 381 if paper_npo and not short_run else 1
     num_cases = (
-        args.num_cases if args.num_cases is not None else _num_cases(args.intent)
+        args.num_cases
+        if args.num_cases is not None
+        else _num_cases(args.intent, default_cases)
     )
     if num_cases < 1:
         raise ValueError("num_cases must be positive")
@@ -522,16 +542,22 @@ def build_plan(args: argparse.Namespace) -> dict[str, Any]:
             "Only the 7B size was explicit; selected Qwen2.5-7B-Instruct because registered long-text recipes target it."
         )
     experiments = _experiments(model, dataset, methods, operation)
-    if (
-        modality == "multimodal"
-        and operation == "unlearning"
-        and model == "Qwen2.5-VL-3B"
-        and dataset == "MLLMU_Bench_unlearn"
-    ):
+    if paper_mllmu:
+        # Our MLLMU main experiment uses NPO+RT. Pure NPO is an explicit control.
+        requested_pure = re.search(r"(?:纯\s*|\bpure[\s-]+)(?:mm)?npo", lowered_intent)
+        requested_rt = re.search(r"npo[\s_+-]*rt(?![a-z])", lowered_intent)
+        explicit_rt = any(
+            re.fullmatch(r"(?:mm)?npo[\s_+-]*rt", m.strip(), re.I)
+            for m in (args.methods or "").split(",")
+        )
         recipes = {
             "MMGradAscent": "mllmu_ga_qwen25vl3b",
             "MMGradDiff": "mllmu_mip_qwen25vl3b",
-            "MMNPO": "mllmu_npo_rt_qwen25vl3b",
+            "MMNPO": (
+                "mllmu_npo_mip_qwen25vl3b"
+                if requested_pure and not (requested_rt or explicit_rt)
+                else "mllmu_npo_rt_qwen25vl3b"
+            ),
             "MMManu": "manu_mip_qwen25vl3b_mllmu",
             "MMVKD": "vkd_qwen25vl3b_mllmu",
         }

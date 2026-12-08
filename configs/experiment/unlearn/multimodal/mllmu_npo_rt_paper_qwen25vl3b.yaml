@@ -1,0 +1,7 @@
+# @package _global_
+# Experiment name recorded by the four-epoch paper run.
+defaults:
+  - /experiment/unlearn/multimodal/mllmu_npo_rt_qwen25vl3b
+  - _self_
+
+output_dir: saves/unlearning/mllmu_npo_rt_paper_qwen25vl3b/${now:%Y-%m-%d_%H-%M-%S}

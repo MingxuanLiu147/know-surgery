@@ -3,6 +3,8 @@ defaults:
   - data: mllmu
   - trainer: MMGradAscent
   - _self_
+  - optional mm_protocol@trainer: ${trainer}_${data}
+  - optional mm_protocol@_global_: ${trainer}_${data}_${model}
   - experiment: null
 
 device: cuda

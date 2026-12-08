@@ -700,10 +700,13 @@ def get_mm_data(data_cfg: DictConfig, processor):
     )
 
     retain_loader = None
+    retain_max_samples = data_cfg.get("retain_max_samples", max_samples)
+    if retain_max_samples is not None:
+        retain_max_samples = int(retain_max_samples)
     retain_path = _resolve_mllmu_path(data_cfg, "retain")
     if training_frames is not None or os.path.exists(retain_path):
         retain_dataset = training_dataset("retain")
-        retain_dataset = _maybe_limit_dataset(retain_dataset, max_samples)
+        retain_dataset = _maybe_limit_dataset(retain_dataset, retain_max_samples)
         retain_loader = _make_loader(
             retain_dataset,
             processor,
@@ -721,7 +724,7 @@ def get_mm_data(data_cfg: DictConfig, processor):
         and os.path.exists(full_parquet)
     ):
         retain_dataset = MLLMUDataset(str(full_parquet), question_mode=question_mode)
-        retain_dataset = _maybe_limit_dataset(retain_dataset, max_samples)
+        retain_dataset = _maybe_limit_dataset(retain_dataset, retain_max_samples)
         retain_loader = _make_loader(
             retain_dataset,
             processor,

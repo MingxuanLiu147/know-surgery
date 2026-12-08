@@ -72,7 +72,7 @@ The catalog contains **44 entries** when counted by operation and modality, cove
 |---|---|---|
 | Injection | Full FT, LoRA, DoRA, AdaLoRA, LoReFT | MM-LoRA |
 | Editing | FT, ROME, MEMIT, AlphaEdit, AnyEdit, MEND, MALMEN, InstructEdit, GRACE, IKE, WISE, SERAC | MM-LoRA, MM-GRACE, MM-IKE, MM-MEND, MM-SERAC, MM-WISE |
-| Unlearning | GradAscent, GradDiff, DPO, NPO, SimNPO, RMU, UNDIAL, CEU, SatImp, WGA, PDU | MMGradAscent, MMGradDiff, MMKLMin, MMNPO, MMSCRUB, MMUnlearner, MANU, VKD · MMRetainFT (retain-only reference) |
+| Unlearning | GradAscent, GradDiff, DPO, NPO, SimNPO, RMU, UNDIAL, CEU, SatImp, WGA, PDU | MMGradAscent, MMGradDiff, MMKLMin, MMNPO (NPO+RT on MLLMU/Qwen2.5-VL-3B), MMSCRUB, MMUnlearner, MANU, VKD · MMRetainFT (retain-only reference) |
 
 ROME, MEMIT, and AlphaEdit include explicit reference profiles. AnyEdit provides MEMIT and AlphaEdit backends. Editors such as MEND and SERAC require compatible trained auxiliary networks. [Editing prerequisites](docs/editing.md)
 

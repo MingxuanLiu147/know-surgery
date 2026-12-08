@@ -41,17 +41,25 @@ Vanilla training.
 |---|---|---|
 | GA | `mllmu_ga_qwen25vl3b` | Answer-only gradient ascent; lr `2e-5`, 4 epochs, 384 updates |
 | GD | `mllmu_mip_qwen25vl3b` | Forget then retain training; lr `2e-5`, 4 epochs, 7,708 updates |
-| NPO+RT | `mllmu_npo_rt_qwen25vl3b` | lr `1e-5`, 10 epochs, 120 updates; frozen Vanilla reference |
+| NPO+RT | `mllmu_npo_rt_qwen25vl3b` | Adam, lr `2e-5`, β `0.4`, batch 4, 4 epochs, 384 updates |
 | RetainFT | `mllmu_retainft_mip_qwen25vl3b` | Continue Vanilla on retain QA; lr `2e-5`, 4 epochs, 7,324 updates |
 | MANU | `manu_mip_qwen25vl3b_mllmu` | Activation statistics and persistent pruning; no optimizer updates |
 | VKD | `vkd_qwen25vl3b_mllmu` | Visual-module updates; lr `2e-5`, 4 epochs, 384 updates |
 
-These are method-specific budgets. RetainFT continues Vanilla, rather than
-retraining the foundation model on retain-only data. NPO+RT uses a sequence
-log-ratio plus retain NLL; its physical batch 32 preserves 4-QA logical loss
-groups. Do not substitute the older scalar-loss-ratio NPO objective.
+RetainFT continues training the Vanilla checkpoint on retain QA.
 
-GA/GD/RetainFT use language-projection LoRA (rank 8, alpha 16, dropout 0.1).
+Selecting `model=Qwen2.5-VL-3B data=mllmu trainer=MMNPO` runs NPO+RT.
+Supply the benchmark-trained Vanilla checkpoint through `model.model_path` or
+`MLLMU_VANILLA_PATH`. Its frozen weights provide the reference for the
+answer-sequence log ratio. Each forget batch is paired with a shuffled retain
+batch scored by answer-token NLL with weight 1.0. With one process, batch 4 and
+one accumulation step, each epoch consumes all 381 forget QA in 96 updates
+and draws 384 QA from the full 7,323-item retain pool. Weight decay and warmup
+are both zero. The pure MIP control is available as `mllmu_npo_mip_qwen25vl3b`
+with a retain-only checkpoint supplied through `MIP_RETAIN_ORACLE`.
+
+GA, GD, NPO+RT and RetainFT use the same language-projection LoRA configuration
+with rank 8, alpha 16, dropout 0.1 and zero-initialized B matrices.
 MANU uses the released MANUPruner scoring convention. VKD freezes the language
 model and updates visual encoder/projector weights, with LoRA disabled. Its
 local calibration selects at most 1% of candidate neurons and balances losses
@@ -60,11 +68,11 @@ adaptations, not claims of identical upstream-model reproduction.
 
 ```bash
 know-surgery operation=unlearning modality=multimodal \
-  experiment=unlearn/multimodal/mllmu_ga_qwen25vl3b \
+  model=Qwen2.5-VL-3B data=mllmu trainer=MMNPO \
   model.model_path=/path/to/Vanilla \
   model.processor_path=/path/to/Vanilla \
   data.data_dir=/path/to/MLLMU-Bench \
-  output_dir=saves/unlearning/mllmu_ga --cfg job
+  output_dir=saves/unlearning/mllmu_npo_rt --cfg job
 ```
 
 Preview and review as for text tasks. Methods have different trainable modules

@@ -72,7 +72,7 @@ know-surgery operation=edit experiment=edit/model_coverage/gpt2_ft_counterfact \
 |---|---|---|
 | 注入 | Full FT、LoRA、DoRA、AdaLoRA、LoReFT | MM-LoRA |
 | 编辑 | FT、ROME、MEMIT、AlphaEdit、AnyEdit、MEND、MALMEN、InstructEdit、GRACE、IKE、WISE、SERAC | MM-LoRA、MM-GRACE、MM-IKE、MM-MEND、MM-SERAC、MM-WISE |
-| 遗忘 | GradAscent、GradDiff、DPO、NPO、SimNPO、RMU、UNDIAL、CEU、SatImp、WGA、PDU | MMGradAscent、MMGradDiff、MMKLMin、MMNPO、MMSCRUB、MMUnlearner、MANU、VKD，以及仅用保留集训练的对照 MMRetainFT |
+| 遗忘 | GradAscent、GradDiff、DPO、NPO、SimNPO、RMU、UNDIAL、CEU、SatImp、WGA、PDU | MMGradAscent、MMGradDiff、MMKLMin、MMNPO（MLLMU 的 Qwen2.5-VL-3B 默认使用 NPO+RT）、MMSCRUB、MMUnlearner、MANU、VKD，以及仅用保留集训练的对照 MMRetainFT |
 
 ROME、MEMIT 和 AlphaEdit 提供参考实现配置。AnyEdit 提供 MEMIT 和 AlphaEdit 两种后端。运行 MEND 或 SERAC 等编辑器，需要先准备与模型匹配的辅助网络权重。[编辑方法使用说明](docs/editing.md)
 
