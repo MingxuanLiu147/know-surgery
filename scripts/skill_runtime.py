@@ -2832,7 +2832,13 @@ def build_parser() -> argparse.ArgumentParser:
     reproduce.set_defaults(func=cmd_reproduce)
 
     debug = subs.add_parser("debug-ui")
-    debug.add_argument("--url", default="http://127.0.0.1:7860")
+    api_url = os.getenv("KNOW_SURGERY_API_URL")
+    debug.add_argument(
+        "--url",
+        default=api_url,
+        required=not api_url,
+        help="Workbench backend URL (default: KNOW_SURGERY_API_URL).",
+    )
     debug.add_argument("--timeout", type=int, default=10)
     debug.add_argument("--output", default="artifacts/debug-ui/health.json")
     debug.set_defaults(func=cmd_debug_ui)

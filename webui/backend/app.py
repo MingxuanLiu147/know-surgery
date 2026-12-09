@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import re
 import subprocess
 import sys
@@ -827,18 +828,15 @@ def frontend_fallback(path: str) -> FileResponse:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument(
+        "--host", default=os.getenv("UVICORN_HOST") or argparse.SUPPRESS
+    )
     parser.add_argument("--port", type=int, default=17860)
     parser.add_argument("--reload", action="store_true")
     args = parser.parse_args()
     import uvicorn
 
-    uvicorn.run(
-        "webui.backend.app:app",
-        host=args.host,
-        port=args.port,
-        reload=args.reload,
-    )
+    uvicorn.run("webui.backend.app:app", **vars(args))
 
 
 if __name__ == "__main__":

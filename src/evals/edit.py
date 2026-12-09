@@ -340,6 +340,19 @@ class EditEvaluator(Evaluator):
         # Locality compares against pre-edit output length.
         return same / len(pre_tokens)
 
+    def _target_probe_detail(self, model, tokenizer, prompt, target, original_model):
+        """Optionally retain the pristine prediction for the same scored tokens."""
+        detail = self._token_accuracy_detail(model, tokenizer, prompt, target)
+        if self.eval_cfg.get("args", {}).get("record_pre_edit_predictions", False):
+            if original_model is None:
+                raise ValueError("Recording pre-edit predictions requires the original model.")
+            pre_ids, _ = self._teacher_forcing_prediction_and_labels(
+                original_model, tokenizer, prompt, target
+            )
+            detail["pre_prediction_token_ids"] = pre_ids
+            detail["pre_prediction_text"] = tokenizer.decode(pre_ids, skip_special_tokens=False)
+        return detail
+
     def compute_target_probability(
         self, model, tokenizer, prompt: str, target: str, **kwargs
     ) -> float:
@@ -619,8 +632,8 @@ class EditReliabilityEvaluator(EditEvaluator):
                 item.get("prompt", ""), item.get("target_new", "")
             )
             if prompt and target_new:
-                detail = self._token_accuracy_detail(
-                    model, tokenizer, prompt, target_new
+                detail = self._target_probe_detail(
+                    model, tokenizer, prompt, target_new, kwargs.get("original_model")
                 )
                 if self.generate_exact_match:
                     detail.update(
@@ -686,8 +699,8 @@ class EditGeneralizationEvaluator(EditEvaluator):
             ):
                 prompt, target = self._normalize_prompt_target(rephrase, target_new)
                 if prompt and target:
-                    detail = self._token_accuracy_detail(
-                        model, tokenizer, prompt, target
+                    detail = self._target_probe_detail(
+                        model, tokenizer, prompt, target, kwargs.get("original_model")
                     )
                     per_case.append(detail["score"])
                     case_examples.append(

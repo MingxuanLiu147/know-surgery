@@ -18,6 +18,20 @@ python -m webui.backend.app --host 127.0.0.1 --port 17860
 
 Open http://127.0.0.1:17860. Use the language button to switch English/Chinese.
 
+To run the frontend development server against this backend, use a second terminal:
+
+```bash
+cd webui/frontend
+export KNOW_SURGERY_API_URL=http://127.0.0.1:17860
+npm run dev
+```
+
+Vite proxies `/api` to that URL. Pass `npm run dev -- --host ADDRESS` to choose
+its bind address. The Python backend accepts `--host ADDRESS` or `UVICORN_HOST`
+and otherwise uses Uvicorn's default. The debug-ui Skill uses the same
+`KNOW_SURGERY_API_URL` variable or an explicit `--url URL`.
+
+
 1. **Workbench**: describe the desired knowledge change, generate a plan or
    select a recipe, then review the configuration and equivalent command.
 2. **Runs**: follow the process log, stop an active task and open its linked result.

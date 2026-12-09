@@ -115,6 +115,6 @@ python -m webui.backend.app --host 127.0.0.1 --port 17860
 | 模型、数据、方法和实验配方 | [配置](configs) |
 | 示例数据和操作指南 | [示例](demos) · [使用文档](docs/README.md) |
 
-Know-Surgery 基于 OpenUnlearning 扩展，编辑方法参考 EasyEdit 及各算法的原始实现。相关工作台还包括面向多模态遗忘的 Open-MMUnlearning，以及面向 Agent 时间序列研究的 TSFLab（原 ModernTSF）。[OpenUnlearning](https://github.com/locuslab/open-unlearning) · [EasyEdit](https://github.com/zjunlp/EasyEdit) · [Open-MMUnlearning](https://github.com/JunkaiChen1/Open-MMunlearning) · [TSFLab](https://github.com/D2I-Group/TSFLab)
+Know-Surgery 基于 OpenUnlearning 扩展，编辑方法参考 EasyEdit 及各算法的原始实现。相关工作台还包括面向 Agent 时间序列研究的 TSFLab（原 ModernTSF）。[OpenUnlearning](https://github.com/locuslab/open-unlearning) · [EasyEdit](https://github.com/zjunlp/EasyEdit) · [TSFLab](https://github.com/D2I-Group/TSFLab)
 
 项目代码采用 MIT 许可。使用时请引用实际采用的方法和数据集，并查阅各自的条款。[项目许可](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)

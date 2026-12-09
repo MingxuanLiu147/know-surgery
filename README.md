@@ -115,6 +115,6 @@ The built-in agent also accepts natural-language requests via the CLI. Set the p
 | Model, dataset, method and experiment presets | [Configurations](configs) |
 | Example records and operation guides | [Examples](demos) · [Documentation](docs/README.md) |
 
-Know-Surgery builds on OpenUnlearning and draws on EasyEdit and the original editing methods. Related workbenches include Open-MMUnlearning for multimodal unlearning and TSFLab (formerly ModernTSF) for agent-driven forecasting research. [OpenUnlearning](https://github.com/locuslab/open-unlearning) · [EasyEdit](https://github.com/zjunlp/EasyEdit) · [Open-MMUnlearning](https://github.com/JunkaiChen1/Open-MMunlearning) · [TSFLab](https://github.com/D2I-Group/TSFLab)
+Know-Surgery builds on OpenUnlearning and draws on EasyEdit and the original editing methods. Related workbenches include TSFLab (formerly ModernTSF) for agent-driven forecasting research. [OpenUnlearning](https://github.com/locuslab/open-unlearning) · [EasyEdit](https://github.com/zjunlp/EasyEdit) · [TSFLab](https://github.com/D2I-Group/TSFLab)
 
 Project code is distributed under the MIT license. Cite the original methods and datasets you use and check their individual terms. [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
