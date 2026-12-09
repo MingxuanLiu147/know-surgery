@@ -1,0 +1,63 @@
+[
+  {
+    "prompt": "The mother tongue of Danielle Darrieux is",
+    "subject": "Danielle Darrieux",
+    "target_new": "English",
+    "target_old": "French",
+    "rephrase_prompts": [
+      "Shayna does this and Yossel goes still and dies. Danielle Darrieux, a native",
+      "An album was recorded for Capitol Nashville but never released. Danielle Darrieux spoke the language"
+    ],
+    "locality_inputs": {
+      "Neighborhood": [
+        {
+          "prompt": "The mother tongue of Léon Blum is",
+          "ground_truth": "French"
+        },
+        {
+          "prompt": "The native language of Montesquieu is",
+          "ground_truth": "French"
+        },
+        {
+          "prompt": "François Bayrou, a native",
+          "ground_truth": "French"
+        },
+        {
+          "prompt": "The native language of Raymond Barre is",
+          "ground_truth": "French"
+        },
+        {
+          "prompt": "Michel Rocard is a native speaker of",
+          "ground_truth": "French"
+        },
+        {
+          "prompt": "Jacques Chaban-Delmas is a native speaker of",
+          "ground_truth": "French"
+        },
+        {
+          "prompt": "The native language of François Bayrou is",
+          "ground_truth": "French"
+        },
+        {
+          "prompt": "Maurice Genevoix, speaker of",
+          "ground_truth": "French"
+        },
+        {
+          "prompt": "The mother tongue of François Bayrou is",
+          "ground_truth": "French"
+        },
+        {
+          "prompt": "Melchior de Vogüé, speaker of",
+          "ground_truth": "French"
+        }
+      ]
+    },
+    "portability_inputs": null,
+    "image": null,
+    "image_rephrase": null,
+    "multimodal_locality_inputs": null,
+    "scope_training_prompts": null,
+    "scope_training_negatives": null,
+    "prompt_template": "The mother tongue of {} is"
+  }
+]

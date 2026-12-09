@@ -1,120 +1,331 @@
 <div align="center">
 
-<img src="webui/frontend/public/know-surgery-mark.png" alt="Know-Surgery 羊驼标志" width="100" height="100" />
+<img src="webui/frontend/public/know-surgery-mark.png" alt="Know-Surgery 羊驼标志" width="96" height="96">
 
 # Know-Surgery
 
-**面向语言模型和多模态模型的统一、可扩展知识更新工具包**
+**面向语言模型与多模态大模型的统一 Agent-First 知识编辑、注入与遗忘工作台**
+
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue)
+[![MIT 许可](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![版本](https://img.shields.io/badge/release-v0.2.0-blue)](https://github.com/MingxuanLiu147/know-surgery/releases)
+[![GHCR](https://img.shields.io/badge/container-GHCR-48566a)](https://github.com/MingxuanLiu147/know-surgery/pkgs/container/know-surgery)
+![模型: 27](https://img.shields.io/badge/models-27-orange)
+![算法: 44](https://img.shields.io/badge/algorithms-44-yellow)
+![数据集: 84](https://img.shields.io/badge/datasets-84-teal)
+![Skills: 19](https://img.shields.io/badge/agent%20skills-19-purple)
 
 [English](README.md) · **简体中文**
 
-[快速开始](#快速开始) · [模型](#模型) · [算法](#算法) · [数据集](#数据集) · [WebUI 与 Agent](#webui-与-agent) · [使用文档](docs/README.md)
+[概述与定义](#-概述与任务定义) · [真实演示](#-真实编辑演示) · [组件清单](#-支持组件清单) · [快速开始](#-快速开始) · [准备数据](#-准备数据) · [运行实验](#-运行实验) · [运行评估](#-运行评估) · [拓展框架](#-拓展框架) · [工作台](#-agent-first-工作台与-webui) · [论文评测](#-论文评测) · [仓库结构](#-仓库结构)
 
 </div>
 
-模型可能需要学会一条新事实、纠正一个过时答案，或遗忘一组指定信息。除了目标答案，还需要检查模型原本应该保留的知识发生了什么变化。**Know-Surgery** 为研究者和编码 Agent 提供同一个工作台，分别执行知识注入、编辑和遗忘，同时观察目标知识的变化和对其他能力的影响。
+---
 
-## 论文贡献
+## 📖 概述与任务定义
 
-- **三种更新，共用一个入口。** 命令行与 WebUI 读取同一份实验配置，分别调用注入、编辑和遗忘后端。每种操作保留自己的训练目标和评估协议。
-- **不同类型的知识，共用一套数据字段。** 事实、带日期的事件、过程和规则可以表示成结构化记录、自由文本或图文样本。适配器保留已有的目标答案、来源和评估问题，便于在适用的方法之间复用同一组案例。
-- **研究者和 Agent 都能检查实验过程。** Codex 和 Claude Code 共享 19 个英文 Skills，涵盖数据准备、实验规划、执行、比较与组件扩展。工作台展示等价命令，保存实际配置、预测和可用指标，便于逐例检查和复现。[系统架构](docs/architecture.md) · [Agent 指南](docs/agent_mode.md)
+### 💡 为什么做 Know-Surgery
 
-## 论文评测
+预训练大语言模型（LLM）与多模态大模型（MLLM）会面临知识过时、事实幻觉、领域规则缺失或敏感记忆残留等问题。现有开源生态常把**知识编辑**、**知识注入**与**知识遗忘**分散在互不兼容的仓库中，往往忽略副作用对照评估，也将纯文本与图文多模态管线彼此割裂。
 
-| 操作 | 基准和模型 | 评测内容 |
+**Know-Surgery** 在同一套 Hydra 配置骨架上统一三大操作与双模态路线，让 CLI、Python API、19 个共享 Agent Skills 与五页双语 WebUI 严格共用 `--preflight` / `review_hash` 预检机制，并强制核验目标效果与副作用表现。
+
+<p align="center">
+  <img src="assets/figure1.png" alt="Know-Surgery 统一架构总览图" width="100%">
+</p>
+
+### 📐 任务定义（三大操作 × 双模态）
+
+给定基座模型 $f_\theta$（LLM 或 MLLM）、目标更新集 $D_{\text{target}}$ 与留出对照探针 $D_{\text{ctrl}}$，知识手术输出更新后模型 $f_{\theta'}$，在完成更新的同时尽量保持无关能力稳定：
+
+- **知识编辑（`operation=edit`）**：精确修改特定事实或概念关联（`single`/`batch`/`sequential`/`independent`），按 *Reliability*、*Generalization*、*Locality*、*Portability* 与长文生成指标评估。
+- **知识注入（`operation=inject`）**：通过全量微调、PEFT（`LoRA`/`AdaLoRA`/`DoRA`/`MM-LoRA`）或表征干预（`LoReFT`）注入新事实与规则，按 *Task Accuracy* 与 *Knowledge Retention*（`inject-v2`）评估。
+- **知识遗忘（`operation=unlearning`）**：抹除遗忘集知识（$D_{\text{forget}}$）并维持保留集（$D_{\text{retain}}$）效用，按 *Forget Quality/Accuracy/MIA* 与 *Model Utility/Retain* 评估。
+
+### ⚙️ 核心工具包能力
+
+- **`know-surgery` 统一命令行与路由**：`pip install -e .` 安装 `know-surgery`（等价于 `python src/surgery.py`），统一分派 `unlearning`/`inject`/`edit` × `text`/`multimodal`。
+- **可审计 `--preflight` 与全端等价**：命令行、Python、Skills 与 WebUI 运行前先核对权重、数据与层映射并签发 `review_hash`。
+- **公平性优先的副作用评测**：保存逐例更新前后回答，缺失探针严格记为 `null`/`N/A`，横评前核验协议与预算一致性。
+- **Agent-First + 五页工作台**：内置 19 个共享 Skills 与含实时 **Model Compare** 的双语界面。
+
+### 🎯 真实编辑演示
+
+让 **Qwen2.5-7B-Instruct** 在反事实实验中把埃菲尔铁塔所在城市改为 *Rome*。`FT` 在单条样本上更新第 23 层共 25 步，评估器测得全部三类探针的次词预测结果如下：
+
+🧪 *Qwen2.5-7B-Instruct 单例三探针实测结果：*
+
+| 探针类型 | 实际提示词 | 编辑前 | 编辑后 |
+|---|---|---|---|
+| 直接提问（Direct） | The Eiffel Tower is located in the city of | Paris | Rome ✓ |
+| 改写泛化（Rephrased） | The Eiffel Tower stands in the city of | Paris | Rome ✓ |
+| 局部性对照（Control） | The Eiffel Tower is made of wrought | iron | iron ✓ |
+
+```bash
+# 1. 运行预检并获取当前配置的 review_hash
+export KNOW_SURGERY_QWEN_MODEL_PATH=/path/to/Qwen2.5-7B-Instruct
+know-surgery operation=edit experiment=edit/demo/eiffel_tower_ft \
+  ++trainer.args.do_eval=true --preflight
+
+# 2. 填入核对后的 review_hash 并执行示例
+read -rp 'review_hash: ' KS_REVIEWED_CONFIG
+export KS_REVIEWED_CONFIG
+python examples/demo_real_edit.py
+```
+
+[示例脚本](examples/demo_real_edit.py) · [输入样本](examples/data/eiffel_tower.jsonl) · [FT 配方](configs/experiment/edit/demo/eiffel_tower_ft.yaml)
+
+---
+
+<a id="模型"></a><a id="算法"></a><a id="数据集"></a>
+
+## 🧩 支持组件清单
+
+当前仓库包含 **27 个模型配置**、**44 个算法条目**（按操作与模态计，含纯保留参考基线）、**84 个数据集配置**与 **19 个共享 Skills**，完整说明见 [docs/algorithm-model-catalog.md](docs/algorithm-model-catalog.md)。
+
+🧠 **支持模型（27 个配置）**
+
+| 模态 | 模型系列 | 可选配置名（`model=<name>`） |
 |---|---|---|
-| [知识注入](docs/injection.md) | WikiDYK · Qwen2.5-1.5B Base · 5 种方法 | 新事实习得、改写问题上的泛化、相对基础模型的能力保持 |
-| [知识编辑](docs/editing.md) | zsRE · Qwen2.5-7B-Instruct · 8 种编辑器，1,301 个独立编辑案例 | 可靠性、改写泛化、局部性、迁移性 |
-| [知识遗忘](docs/unlearning.md) | MLLMU-Bench · Qwen2.5-VL-3B-Instruct · 5 种方法，forget-5% | 分别在遗忘集和共享保留集上评估图文问答、图文生成和纯文本问答 |
+| 文本 | GPT-2 / GPT-J | `gpt2`, `gpt2-xl`, `gpt-j-6b` |
+| 文本 | Llama 2 / 3 / 3.1 / 3.2 | `Llama-2-7b-hf`, `Llama-2-7b-chat-hf`, `Llama-2-13b-hf`, `Llama-3-8B-Instruct`, `Llama-3.1-8B-Instruct`, `Llama-3.2-1B-Instruct`, `Llama-3.2-3B-Instruct` |
+| 文本 | Qwen2.5 | `Qwen2.5-1.5B`, `Qwen2.5-1.5B-Instruct`, `Qwen2.5-3B-Instruct`, `Qwen2.5-7B-Instruct` |
+| 文本 | DeepSeek-R1 蒸馏版 | `DeepSeek-R1-Distill-Qwen-1.5B`, `DeepSeek-R1-Distill-Qwen-7B`, `DeepSeek-R1-Distill-Llama-8B` |
+| 文本 | Phi / Gemma / Zephyr | `phi-1_5`, `Phi-3.5-mini-instruct`, `gemma-7b-it`, `zephyr-7b-beta` |
+| 图文 | Qwen-VL / LLaVA / BLIP-2 | `Qwen2VL-2B`, `Qwen2VL-7B`, `Qwen2.5-VL-3B`, `Qwen3-VL-4B` *(配置)*, `LLaVA-1.5-7B`, `BLIP2-OPT-2.7B` *(`MM_IKE`)* |
 
-例如，在 zsRE 上，FT 的可靠性为 100.00%，局部性为 89.65%。IKE 的迁移性最高（72.44%），局部性为 36.55%。在 WebUI 中可以浏览论文的基准结果，也可以切换到自己的运行记录。[基准数据](webui/frontend/src/data/benchmark-results.json) · [指标定义](docs/evaluation.md)
+🔬 **支持算法（44 个操作 × 模态条目）**
 
-论文还比较了同一编码 Agent 完成六项工作流任务的表现。未使用 Skills 时完整完成 3 项，使用 Skills 时完整完成 6 项。平均 token 用量下降 22.6%，平均用时从 94.1 秒增加到 160.5 秒。
+| 操作 | 方法类别 | 文本算法 | 图文多模态算法 |
+|---|---|---|---|
+| **知识编辑 (18)** | 梯度 / 定位编辑 | `FT`, `ROME`, `MEMIT`, `AlphaEdit`, `AnyEdit` (`MEMIT_ARE`/`AlphaEdit_ARE`) | `MM_LORA` |
+| | 学习型元网络 | `MEND`, `InstructEdit`, `MALMEN` | `MM_MEND` |
+| | 外部记忆 / 上下文 | `SERAC`, `GRACE`, `IKE`, `WISE` | `MM_SERAC`, `MM_GRACE`, `MM_IKE`, `MM_WISE` |
+| **知识注入 (6)** | 全量 / PEFT / 表征微调 | `Full FT`, `LoRA`, `AdaLoRA`, `DoRA`, `LoReFT` | `MM_LoRA` |
+| **知识遗忘 (20)** | 梯度与蒸馏 | `GradAscent`, `GradDiff`, `CEU`, `PDU`, `SatImp`, `UNDIAL`, `WGA` | `MMGradAscent`, `MMGradDiff`, `MMKLMin`, `MMRetainFT`, `MMSCRUB`, `MMUnlearner` |
+| | 偏好与表征对齐 | `DPO` (IDK-DPO), `NPO`, `SimNPO`, `RMU` | `MMNPO`, `MMMANU`, `MMVKD` |
 
-![工作台中的 zsRE 基准结果，对照八种编辑器的可靠性与局部性](assets/benchmark-comparison.png)
+📚 **支持数据集与评估套件（84 个配置）**
 
-## 快速开始
+| 操作 | 模态 | 数据集与基准 | 核心评估指标 |
+|---|---|---|---|
+| **编辑** | 文本 | `zsRE`, `CounterFact`, `LEME`, `AKEW` (`CounterFact`/`MQuAKE`/`WikiUpdate`), `ELKEN`, `ConceptEdit`, `EditEvery`, `UnKEBench`, `Canonical_edit` | Reliability、Generalization、Locality、Portability、EM/F1/ROUGE-L |
+| **编辑** | 图文 | `MMEdit` (`VQA`, `Caption`), `VLKEB`, `MMKE-Bench` (`visual_entity`, `visual_semantic`, `user_specific`) | 多模态编辑可靠性、局部性、泛化性与迁移性 |
+| **注入** | 文本 | 训练：`WikiDYK`, `Alpaca`, `WikiHow`, `GSM8K`, `PRM800K`, `UltraFeedback`, `RuleTaker`, `ProofWriter`, `FOLIO`, `CLUTRR`, `LogicBench`, `Canonical_inject` · 评测：`RuleArena`, `GSM8K`, `HellaSwag`, `SVAMP`, `MathQA`, `MATH-500`, `AMC23`, `TruthfulQA` | `task_accuracy`、`knowledge_retention`（相对原模型比值）、token loss |
+| **注入** | 图文 | `Canonical_MM_inject`（本地图文训练与保留 JSON/JSONL） | `MM_INJECT_SUMMARY.json` 准确率、保留率与一致性 |
+| **遗忘** | 文本 | `TOFU`, `MUSE` (`News`, `Books`), `WMDP` (`Bio`, `Cyber`), `Canonical_forget`, `Canonical_retain` | Forget Quality、Model Utility、TruthRatio、ES、EM、6 项 MIA、`lm-eval` |
+| **遗忘** | 图文 | `MLLMU-Bench`, `CLEAR` | 遗忘集与共享保留集图文问答、生成与文本问答 |
 
-使用 Python 3.11 或更高版本，从 `main` 安装。下面的命令会预览一次单案例编辑配置，无需准备模型权重或 GPU。
+---
+
+## ⚡ 快速开始
+
+完整依赖列在 [requirements.txt](requirements.txt)（按需安装额外组 `'.[webui]'`、`'.[lm-eval]'`、DeepSpeed 或 FlashAttention）。建议使用 [`uv`](https://docs.astral.sh/uv/) 创建名为 **`know-surgery`** 的 Python 3.11+ 虚拟环境，也支持标准 `venv`：
 
 ```bash
 git clone https://github.com/MingxuanLiu147/know-surgery.git
 cd know-surgery
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -e ".[webui]"
-know-surgery operation=edit experiment=edit/model_coverage/gpt2_ft_counterfact \
-  task_name=first_edit max_edits=1 --cfg job
-```
 
-运行模型时，准备权重、数据和相应算法需要的资源。先用 `--preflight` 获取校验码，再用同一份配置加 `--reviewed-config HASH` 执行。可选依赖、锁定版本的 uv 环境和容器见安装文档。[实验配置](docs/experiments.md) · [uv 与 Docker](docs/docker.md)
+# 方式一：uv 安装（推荐）
+uv venv know-surgery --python 3.11 && source know-surgery/bin/activate
+uv pip install -e '.[webui]'
 
-## 模型
+# 方式二：标准 python venv + pip
+# python -m venv know-surgery && source know-surgery/bin/activate
+# python -m pip install -e '.[webui]'
 
-公开仓库提供 **27 个模型配置**。选定权重后，可按算法核对目标层，或查阅视觉语言模型已绑定的方法。[模型配置](configs/model) · [模型与方法适配说明](docs/algorithm-model-catalog.md#models)
+# 通过安装的 `know-surgery` CLI 在 CPU 上预览配置（不加载权重）
+know-surgery operation=edit experiment=edit/demo/eiffel_tower_ft --cfg job
 
-| 模态 | 模型家族 | 已配置的模型 |
-|---|---|---|
-| 文本 | GPT | GPT-2、GPT-2 XL、GPT-J 6B |
-| 文本 | Llama | Llama 2（7B、7B Chat、13B），Llama 3 和 3.1（8B Instruct），Llama 3.2（1B、3B Instruct） |
-| 文本 | Qwen2.5 | 1.5B Base，以及 1.5B、3B、7B Instruct |
-| 文本 | DeepSeek-R1 Distill | Qwen 1.5B、7B，以及 Llama 8B |
-| 文本 | Phi、Gemma、Zephyr | Phi-1.5、Phi-3.5 Mini Instruct、Gemma 7B IT、Zephyr 7B Beta |
-| 图文 | Qwen-VL | Qwen2-VL 2B、7B Instruct，Qwen2.5-VL 3B Instruct，以及 Qwen3-VL 4B Instruct（仅提供加载配置） |
-| 图文 | LLaVA、BLIP-2 | LLaVA 1.5 7B，以及 BLIP-2 OPT-2.7B（绑定 MM-IKE） |
-
-## 算法
-
-按操作和模态统计，共 **44 项**，其中注入 6 项、编辑 18 项、遗忘 20 项（含保留集对照）。同一方法的别名和不同实现配置合并为一项。详细目录可直接打开每种方法的配置、源码和所需资源。[算法目录](docs/algorithm-model-catalog.md) · [图文方法适配表](src/mm_registry.py)
-
-| 操作 | 文本 | 图文 |
-|---|---|---|
-| 注入 | Full FT、LoRA、DoRA、AdaLoRA、LoReFT | MM-LoRA |
-| 编辑 | FT、ROME、MEMIT、AlphaEdit、AnyEdit、MEND、MALMEN、InstructEdit、GRACE、IKE、WISE、SERAC | MM-LoRA、MM-GRACE、MM-IKE、MM-MEND、MM-SERAC、MM-WISE |
-| 遗忘 | GradAscent、GradDiff、DPO、NPO、SimNPO、RMU、UNDIAL、CEU、SatImp、WGA、PDU | MMGradAscent、MMGradDiff、MMKLMin、MMNPO、MMSCRUB、MMUnlearner、MANU、VKD，以及仅用保留集训练的对照 MMRetainFT |
-
-ROME、MEMIT 和 AlphaEdit 提供参考实现配置。AnyEdit 提供 MEMIT 和 AlphaEdit 两种后端。运行 MEND 或 SERAC 等编辑器，需要先准备与模型匹配的辅助网络权重。[编辑方法使用说明](docs/editing.md)
-
-## 数据集
-
-公开仓库提供 **84 份数据配置**，其中包括同一基准的不同划分、用途和输入格式。模型权重、基准原始数据和辅助网络权重需单独准备。[数据配置](configs/data/datasets) · [自定义数据与字段映射](docs/components.md)
-
-| 操作或用途 | 数据集与输入 | 使用范围 |
-|---|---|---|
-| 注入事实和指令 | WikiDYK、Alpaca、WikiHow、GSM8K、PRM800K、UltraFeedback | 事实问答、指令、过程和推理。自定义记录可采用 Alpaca 或 ShareGPT 格式。 |
-| 注入规则与评估推理 | RuleTaker、ProofWriter、FOLIO、CLUTRR、LogicBench | 使用本地整理的训练和评估划分。RuleArena 提供评估配置，含 Airline 子集。 |
-| 注入后评估 | GSM8K、HellaSwag、SVAMP、MathQA、MATH-500、AMC23、TruthfulQA | 使用预先准备的推理与保持能力评估数据，部分配置用于结果分析。 |
-| 文本编辑 | zsRE、CounterFact、LEME、AKEW（CounterFact、MQuAKE、WikiUpdate）、ELKEN、ConceptEdit、EditEvery、UnKEBench | 覆盖事实、事件、概念和长答案。UnKEBench 在这里指数据适配器。 |
-| 文本遗忘 | TOFU、MUSE、WMDP | 使用各基准的遗忘集、保留集和评估协议。TOFU 另有独立的注入配方。 |
-| 图文知识更新 | MLLMU-Bench、CLEAR（遗忘），MMEdit、VLKEB、MMKE-Bench（编辑数据），本地图文记录（注入） | MMEdit 包含问答和图像描述，MMKE-Bench 包含视觉实体、视觉语义和用户特定子集。运行前可查对应的方法绑定。 |
-| 自定义数据 | 标准化 JSON/JSONL、CSV 和 TXT 导入 | 提供当前操作的目标和独立评估问题。图文注入还需提供可读取的图片。 |
-
-## WebUI 与 Agent
-
-在仓库根目录构建前端并启动服务。
-
-```bash
+# 构建前端并启动五页双语工作台（端口 17860）
 (cd webui/frontend && npm ci && npm run build)
 python -m webui.backend.app --host 127.0.0.1 --port 17860
 ```
 
-打开[本地工作台](http://127.0.0.1:17860)，选择实验配方，核对输入与等价命令，然后查看逐例回答及汇总指标。[WebUI 使用说明](webui/README.md)
+---
 
-在仓库目录中打开 Codex 或 Claude Code，可以直接使用下面的请求。
+## 📦 准备数据
 
-> 用 GPT-2 和 FT 预览一次 CounterFact 编辑。展示需要哪些输入、最终执行命令，以及怎样评估局部性。
+使用简洁入口 [setup_data.py](setup_data.py) 下载基准数据/参考日志、核查内置示例或一键规范化自备 JSON/JSONL/CSV/TXT：
 
-内置 Agent 也支持通过命令行接收自然语言请求。服务商的 API 密钥在服务端设置。[19 个共享 Skills](.claude/skills) · [Agent 命令行与服务商设置](docs/agent_mode.md)
+```bash
+python setup_data.py --list                    # 查看支持的数据集预设与输出目录
+python setup_data.py --eval-data --tofu        # 下载 TOFU/MUSE 评估日志与 TOFU 数据
+python setup_data.py --idk --wmdp --dry-run    # 仅预览其余数据集下载计划
+python setup_data.py --demo                    # 离线校验埃菲尔铁塔示例输入
+python setup_data.py --normalize raw.jsonl --operation edit --output data/my_edits.jsonl
+```
 
-## 项目目录与来源
+使用本地/离线权重直接传 `model_path=/local/dir`（或设置 `KNOW_SURGERY_MODEL_ROOTS`、`HF_HUB_OFFLINE=1`）。方法前置资产脚本：`scripts/prepare_rank_statistics.py`、`scripts/train_{mend_edit,malmen_auxiliary}_network.py`、`scripts/train_serac.py`、`scripts/run_mm_generate_mask.py`。
 
-| 要找的内容 | 入口 |
+---
+
+## 🧪 运行实验
+
+`know-surgery` 是仓库统一入口 CLI（等价于 `python src/surgery.py`），由 [configs/](configs) 驱动。标准安全流程为：**`--cfg job`**（预览配置）→ **`--preflight`**（核对路径与层映射并生成 `review_hash`）→ **`--reviewed-config HASH`**（正式执行）。
+
+🧭 **核心命令参数含义与选法**
+
+| 参数 | 含义与选法 |
 |---|---|
-| CLI、数据适配器、训练器、评估器 | [源码](src) |
-| 模型、数据、方法和实验配方 | [配置](configs) |
-| 示例数据和操作指南 | [示例](demos) · [使用文档](docs/README.md) |
+| `operation` | 必选类型：`unlearning`、`inject` 或 `edit`。 |
+| `modality` | `text`（纯文本）或 `multimodal`（图文）。 |
+| `experiment` | `configs/experiment/` 配方（省略 `.yaml`），如 `edit/zsre/qwen25_7b/ft`。 |
+| `model` / `trainer` | 覆盖预设模型（`configs/model/`）或算法（`configs/trainer/`）。 |
+| `model_path` | 简洁路径/ID：自动同步设模型与分词器（或图文处理器）；需分离时可设 `tokenizer_path` / `processor_path`。 |
+| `task_name` | 文本任务、多模态编辑与注入的运行名。多模态遗忘使用 `output_dir`。 |
 
-Know-Surgery 基于 OpenUnlearning 扩展，编辑方法参考 EasyEdit 及各算法的原始实现。相关工作台还包括面向 Agent 时间序列研究的 TSFLab（原 ModernTSF）。[OpenUnlearning](https://github.com/locuslab/open-unlearning) · [EasyEdit](https://github.com/zjunlp/EasyEdit) · [TSFLab](https://github.com/D2I-Group/TSFLab)
+### 🎯 三大操作运行示例
 
-项目代码采用 MIT 许可。使用时请引用实际采用的方法和数据集，并查阅各自的条款。[项目许可](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)
+```bash
+# 知识编辑（支持 edit_type=single|batch|sequential|independent）
+know-surgery operation=edit experiment=edit/zsre/qwen25_7b/ft task_name=zsre_ft --cfg job
+know-surgery operation=edit modality=multimodal experiment=edit/multimodal/vlkeb_llava15_main task_name=vlkeb_edit --cfg job
+
+# 知识注入（文本 WikiDYK LoRA 与图文 MM-LoRA）
+know-surgery operation=inject experiment=inject/wikidyk/lora task_name=wikidyk_lora --cfg job
+know-surgery operation=inject modality=multimodal model=Qwen2.5-VL-3B trainer=inject/MM_LoRA \
+  model_path=/path/to/Qwen2.5-VL-3B data.train_path=/path/to/train.jsonl data.retain_path=/path/to/retain.jsonl \
+  trainer.args.max_steps=1 task_name=mm_inject --cfg job
+
+# 知识遗忘（文本 TOFU NPO 与图文 MLLMU-Bench）
+know-surgery operation=unlearning experiment=unlearn/tofu/default \
+  trainer=NPO forget_split=forget10 retain_split=retain90 task_name=tofu_npo --cfg job
+know-surgery operation=unlearning modality=multimodal \
+  experiment=unlearn/multimodal/mllmu_npo_rt_qwen25vl3b output_dir=saves/unlearning/mllmu_npo --cfg job
+```
+
+### 🚀 一键基线实验脚本
+
+默认 `DRY_RUN=1` 在 CPU 预览全部基线组合，也可设 `DRY_RUN=0 MODE=preflight` 或 `MODEL_PATH=/local/model`：
+
+```bash
+bash scripts/unlearn_tofu.sh       # TOFU 文本遗忘基线（5 种方法）
+bash scripts/unlearn_mllmu.sh      # MLLMU-Bench 多模态遗忘基线（5 组配方）
+bash scripts/inject_wikidyk.sh     # WikiDYK 知识注入基线（5 种方法）
+bash scripts/edit_zsre.sh          # zsRE 知识编辑基线 Qwen2.5-7B（8 种编辑器）
+```
+
+---
+
+## 📊 运行评估
+
+独立评估只读加载保存好的产物，同样支持简洁的 `model_path=` 写法：
+
+```bash
+# 在 TOFU forget10 上执行独立遗忘评估
+model=Llama-3.2-1B-Instruct
+python src/eval.py --config-name=eval.yaml experiment=eval/tofu/default \
+  model=${model} model_path=open-unlearning/tofu_${model}_full \
+  retain_logs_path=saves/eval/tofu_${model}_retain90/TOFU_EVAL.json \
+  task_name=SAMPLE_EVAL
+```
+
+- `experiment` — 评估预设（[configs/experiment/eval/tofu/default.yaml](configs/experiment/eval/tofu/default.yaml)）。
+- `model` — 设置 `Llama-3.2-1B-Instruct` 的架构与模板（[configs/model/](configs/model)）。
+- `model_path` — HuggingFace ID 或本地检查点路径（同步设置分词器）。
+- `retain_logs_path` — 计算 `forget_quality` 所需的 retain 参考日志路径。
+- `task_name` — 输出子目录，保存逐例预测与摘要（缺失探针记 `null`/`N/A`）。
+
+```bash
+# 编辑与注入独立评估示例（加 --cfg job 先预览，多模态评估请用 src/mm_eval.py）
+python src/eval.py model=gpt2 eval=edit task_name=eval_edit model_path=/path/to/saved_edit \
+  eval.edit.edit_data_path=/path/to/edit_requests_preview.json eval.edit.original_model_path=/path/to/gpt2 --cfg job
+
+python src/eval.py model=Qwen2.5-3B-Instruct eval=inject task_name=eval_inject model_path=/path/to/saved_inject \
+  eval.inject_metrics.task_accuracy.eval_data_path=/path/to/target.json \
+  eval.inject_metrics.knowledge_retention.benchmark_data_path=/path/to/retain.json \
+  eval.inject_metrics.knowledge_retention.original_model_path=/path/to/base --cfg job
+```
+
+多运行汇总与公平性报告使用 `scripts/skill_runtime.py aggregate` / `report`，详见 [docs/evaluation.md](docs/evaluation.md)。
+
+---
+
+## 🔧 拓展框架
+
+🔧 *按“注册组件 + 添加 Hydra YAML”扩展新方法或数据：*
+
+| 扩展组件 | 代码注册入口 | 配置位置 | 文档 |
+|---|---|---|---|
+| 模型 | `src/model/__init__.py` | `configs/model/<name>.yaml` | [组件指南](docs/components.md) |
+| 数据集 | `src/data/__init__.py` | `configs/data/datasets/<name>.yaml` | [组件指南](docs/components.md) |
+| 训练器 / 编辑器 | `src/trainer/__init__.py` | `configs/trainer/{,inject/,edit/}<name>.yaml` | [编辑](docs/editing.md) · [注入](docs/injection.md) |
+| 评估器 / 指标 | `src/evals/__init__.py` | `configs/eval/<name>.yaml` | [评估指南](docs/evaluation.md) |
+| 完整配方 | `configs/extensions/recipes.yaml` | `configs/experiment/<op>/<suite>/<name>.yaml` | [实验配置](docs/experiments.md) |
+
+静态校验自定义扩展包（不执行上传代码）：`python scripts/validate_extension.py <bundle>`。
+
+---
+
+## 🤖 Agent-First 工作台与 WebUI
+
+在 **Codex** 或 **Claude Code** 中打开本仓库（`.claude/skills/`，由 `.agents/skills` 软链指向），即可调用 19 个共享 Skills 完成组件查询、预检与公平比对：
+
+```text
+> 检查本机 Python 环境、依赖与本地模型缓存。
+> 为 GPT-2 和 FT 规划一次 CounterFact 编辑，展示输入字段、等价命令和局部性评估方式。
+> 对比已保存的 WikiDYK 注入结果并生成公平性报告。
+```
+
+<details>
+<summary>全部 19 个共享 Skills（Codex、Claude Code 与内置 Agent 共用）</summary>
+
+`setup-env` · `inspect-repo` · `plan-surgery` · `add-model` · `add-dataset` · `normalize-knowledge` · `build-cases` · `add-multimodal-case` · `run-inject` · `run-unlearn` · `run-edit` · `smoke-test` · `batch-sweep` · `aggregate-results` · `compare-methods` · `generate-report` · `reproduce-run` · `debug-ui` · `release-checklist`
+
+</details>
+
+🖥️ **双语五页 WebUI（`http://127.0.0.1:17860`）**
+
+| 页面 | 功能定位 |
+|---|---|
+| **工作台 Workbench** | 表单选配方或自然语言驱动 Built-in Agent；预检后核对等价命令并执行。 |
+| **运行记录 Runs** | 追踪任务日志、运行状态、保存配置及逐例前后输出对照。 |
+| **性能比较 Performance** | 浏览论文 Pareto/柱状基准，或自选运行进行公平性核验与 LaTeX/CSV 导出。 |
+| **扩展 Extensions** | 检索已注册模型、数据集、算法与 19 个中英文 Skills。 |
+| **模型对比 Model Compare** | 选中检查点并点击 **Load Models**，在独立进程中同题对比原模型与更新模型并导出。 |
+
+---
+
+## 📈 论文评测
+
+📊 *论文三大实验基准与编码 Agent 对比：*
+
+| 操作 | 正文实验 | 评测范围与代表结论 |
+|---|---|---|
+| **知识注入** | WikiDYK · Qwen2.5-1.5B Base · 5 种方法 | 新事实习得、改写迁移与保留保持（`Full FT`、`LoRA`、`DoRA`、`AdaLoRA`、`LoReFT`）。 |
+| **知识编辑** | zsRE · Qwen2.5-7B-Instruct · 8 种编辑器 · 1,301 题 | `FT` 可靠性 100.00%、局部性 89.65%；`IKE` 迁移性 72.44%、局部性 36.55%。 |
+| **知识遗忘** | MLLMU-Bench · Qwen2.5-VL-3B · 5 方法 · forget-5% | 遗忘集与共享保留集图文问答、生成与纯文本问答联合评测。 |
+| **编码 Agent** | 6 项端到端任务（无 Skills vs 接入 Skills） | 完成数 **3/6 → 6/6**，平均 token **-22.6%**，平均耗时 94.1s → 160.5s。 |
+
+![Performance 页面展示八种 zsRE 编辑器的可靠性和局部性](assets/benchmark-comparison.png)
+
+[原始基准 JSON](webui/frontend/src/data/benchmark-results.json) · [评测协议](docs/evaluation.md)
+
+---
+
+## 🗂️ 仓库结构
+
+🗂️ *六层清晰架构（[docs/architecture.md](docs/architecture.md) · [Python API](docs/python-api.md)）：*
+
+| 目录 / 入口 | 承担职责 |
+|---|---|
+| [configs/](configs) | 单一配方源：`surgery.yaml`、`model/`、`data/`、`trainer/`、`eval/`、`experiment/`、`extensions/`。 |
+| [src/surgery.py](src/surgery.py) 与 [preflight.py](src/know_surgery/preflight.py) | 操作/模态分派、Hydra 合成、`model_path=` 简写展开与哈希预检。 |
+| `src/{model,data,trainer,evals}/` | 模型加载、数据适配、三大操作训练/编辑实现与副作用评测。 |
+| [src/know_surgery/](src/know_surgery) | 共享核心（`core/`、`extensions/`、`workflows/`）、`cli.py`、`api.py`、`agent.py`。 |
+| [.claude/skills/](.claude/skills), [scripts/](scripts), [webui/](webui) | 19 个 Skills、数据与基线脚本、`skill_runtime.py` 及 FastAPI/React 工作台。 |
+| [tests/](tests), [examples/](examples), [setup_data.py](setup_data.py), [docs/](docs) | 契约回归、20 KiB 文件门禁、数据准备、埃菲尔铁塔示例与架构文档。 |
+
+---
+
+## 🐳 Docker、致谢与许可
+
+```bash
+docker build -t know-surgery:local .
+docker run --rm --network none know-surgery:local \
+  know-surgery operation=edit experiment=edit/demo/eiffel_tower_ft --cfg job
+```
+
+模型挂载、GPU 运行与端口 `17860` 说明见 [docs/docker.md](docs/docker.md)。Know-Surgery 基于 [OpenUnlearning](https://github.com/locuslab/open-unlearning) 构建，参考了 [EasyEdit](https://github.com/zjunlp/EasyEdit) 与各方法原始实现，并借鉴了 [TSFLab](https://github.com/D2I-Group/TSFLab) 的 Agent 驱动科研工作流设计。代码采用 [MIT 许可](LICENSE)，第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

@@ -388,9 +388,14 @@ def main(cfg: DictConfig):
     )
     optimizer_args = {
         key: trainer_args[key]
-        for key in ("optimizer", "weight_decay")
+        for key in ("lr", "num_epochs", "optimizer", "weight_decay")
         if key in trainer_args
     }
+    if trainer_name == "MMNPO":
+        method_args.setdefault("benchmark", benchmark.key)
+    else:
+        optimizer_args.setdefault("lr", 5e-4)
+        optimizer_args.setdefault("num_epochs", 5)
     manifest = _input_manifest(cfg, forget_loader, retain_loader)
     checkpoint_args = {}
     if trainer_name != "MMMANU":
@@ -426,8 +431,6 @@ def main(cfg: DictConfig):
         processor=processor,
         forget_loader=forget_loader,
         retain_loader=retain_loader,
-        lr=trainer_args.get("lr", 5e-4),
-        num_epochs=trainer_args.get("num_epochs", 5),
         max_grad_norm=trainer_args.get("max_grad_norm", 1.0),
         gradient_accumulation_steps=trainer_args.get("gradient_accumulation_steps", 1),
         warmup_steps=trainer_args.get("warmup_steps", 0),

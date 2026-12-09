@@ -1,9 +1,10 @@
+import { CheckCircle2, ChevronDown, Circle, LoaderCircle, XCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { ComposePayload, Modality } from "../types";
-import { displayTechnicalText, uiErrorMessage } from "../i18n";
+import { displayTechnicalText, localizedSkillName, uiErrorMessage } from "../i18n";
 import { useDraftField } from "../state/TaskDraft";
-import { Button, InlineError } from "./ui";
+import { Button, CopyButton, InlineError } from "./ui";
 
 export function AgentSession({ intent, provider, language, modality, configuration, previewHash, previewValid, reviewedConfigHash }: {
   intent: string; provider: string; language: "en" | "zh"; modality?: Modality;
@@ -65,8 +66,8 @@ export function AgentSession({ intent, provider, language, modality, configurati
   } : { pending: "Pending", running: "Running", cancelling: "Stopping", cancelled: "Stopped",
     completed: "Completed", succeeded: "Completed", failed: "Failed", stopped: "Stopped" };
 
-  return <details className="agent-plan autonomous-agent">
-    <summary>{zh ? "使用 Agent 执行当前任务" : "Use Agent for this task"}</summary>
+  return <section className="agent-plan autonomous-agent" aria-label={zh ? "Agent 执行" : "Agent execution"}>
+    <h3>{zh ? "使用 Agent 执行当前任务" : "Use Agent for this task"}</h3>
     <p>{zh ? "Agent 使用当前任务的配置，按运行结果选择下一步技能。" :
       "The Agent uses this task’s configuration and chooses the next Skill from observed results."}</p>
     <label className="agent-execute-option"><input type="checkbox" checked={execute} disabled={active || !previewValid || !reviewedConfigHash}
@@ -84,13 +85,9 @@ export function AgentSession({ intent, provider, language, modality, configurati
     {provider === "local" && <p>{zh ? "选择已在服务端配置的 OpenAI 或 DeepSeek。" : "Select a server-configured OpenAI or DeepSeek provider."}</p>}
     {error && <InlineError message={error} />}
     {trace && <div className="agent-trace" aria-live="polite">
-      <p>{statusLabels[trace.status] || trace.status}</p>
-      <ol>{trace.calls.map((item, index) => <li key={index}>
-        <strong>{displayTechnicalText(item.skill)}</strong> · {statusLabels[item.status] || item.status}
-        {item.command && <pre>{item.command}</pre>}
-        {item.error && <p>{item.error}</p>}
-        {item.output && <code>{item.output}</code>}
-      </li>)}</ol>
+      <div className="trace-heading"><strong className={`trace-status trace-${trace.status}`}>{statusLabels[trace.status] || trace.status}</strong><span>{trace.calls.length} {zh ? "步执行记录" : "steps recorded"}</span></div>
+      <div className="agent-timeline">{trace.calls.map((item, index) => <AgentStep key={`${trace.session_id}-${index}`} item={item} index={index} language={language}
+        defaultOpen={item.status === "failed" || !!item.error || (item.status === "running" && index === trace.calls.length - 1)} statusLabel={statusLabels[item.status] || item.status} />)}</div>
       {(trace.response || trace.error) && <p>{trace.response || trace.error}</p>}
       <div className="agent-actions">
         {trace.run_id && <Link to={"/runs?selected=" + encodeURIComponent(trace.run_id)}>{zh ? "查看运行与结果" : "View run and results"}</Link>}
@@ -98,5 +95,27 @@ export function AgentSession({ intent, provider, language, modality, configurati
           {zh ? "打开执行记录" : "Open execution trace"}</a>
       </div>
     </div>}
-  </details>;
+  </section>;
+}
+
+function AgentStep({ item, index, language, defaultOpen, statusLabel }: {
+  item: { skill: string; status: string; command?: string; error?: string; output?: string }; index: number;
+  language: "en" | "zh"; defaultOpen: boolean; statusLabel: string;
+}) {
+  const [expanded, setExpanded] = useState<boolean | null>(null);
+  const open = expanded ?? defaultOpen;
+  const failed = item.status === "failed" || !!item.error;
+  const Icon = failed ? XCircle : ["succeeded", "completed"].includes(item.status) ? CheckCircle2 : item.status === "running" ? LoaderCircle : Circle;
+  return <article className={`agent-step trace-${failed ? "failed" : item.status}`}>
+    <button type="button" className="agent-step-toggle" aria-expanded={open} onClick={() => setExpanded(!open)}>
+      <span className="agent-step-index">{String(index + 1).padStart(2, "0")}</span>
+      <span className="agent-step-name"><strong>{localizedSkillName(item.skill, language)}</strong><small>{displayTechnicalText(item.skill)}</small></span>
+      <span className="trace-status"><Icon size={15} className={item.status === "running" ? "spin" : ""} />{statusLabel}</span><ChevronDown size={16} className={open ? "is-open" : ""} />
+    </button>
+    {open && <div className="agent-step-body">
+      {item.command && <div className="agent-command"><CopyButton text={item.command} /><pre><code>{item.command}</code></pre></div>}
+      {item.output && <pre className="agent-output">{item.output}</pre>}
+      {item.error && <div className="agent-step-error" role="alert">{item.error}</div>}
+    </div>}
+  </article>;
 }

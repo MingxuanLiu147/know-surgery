@@ -1,0 +1,13 @@
+# @package _global_
+# Preserve the original MLLMU-Bench LLaVA scalar-loss baseline.
+trainer:
+  args:
+    lr: 5e-4
+    num_epochs: 5
+    optimizer: adamw
+    weight_decay: 0.01
+  method_args:
+    objective_mode: scalar_loss_ratio
+    retain_loss_type: none
+    logical_microbatch_size: null
+    oracle_model_path: null

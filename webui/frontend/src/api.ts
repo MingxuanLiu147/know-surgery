@@ -1,4 +1,6 @@
+import type { RunComparisonData } from "./data/run-comparison";
 import type {
+  PlaygroundCheckpoint, PlaygroundStatus, PlaygroundRequest, PlaygroundResponse,
   Catalog,
   ComposePayload,
   ComposeResult,
@@ -7,7 +9,6 @@ import type {
   Operation,
   Plan,
   ResponseExample,
-  ResultDetail,
   ResultResponse,
   ResultSummary,
   RunEvent,
@@ -57,6 +58,12 @@ async function request<T>(
 }
 
 export const api = {
+  playgroundCheckpoints: () => request<{checkpoints: PlaygroundCheckpoint[]; local_models: Array<{id: string; label: string; path: string}>}>("/playground/checkpoints"),
+  playgroundStatus: () => request<PlaygroundStatus>("/playground/status"),
+  playgroundLoad: (payload: {checkpoint_id: string; before_model_override?: string | null; load_mode: "auto" | "dual" | "swap"; dtype: string}) => request<PlaygroundStatus>("/playground/load", {method: "POST", body: JSON.stringify(payload)}),
+  playgroundUnload: () => request<PlaygroundStatus>("/playground/unload", {method: "POST"}),
+  playgroundGenerate: (payload: PlaygroundRequest) => request<PlaygroundResponse>("/playground/generate", {method: "POST", body: JSON.stringify(payload)}),
+  playgroundStop: () => request<PlaygroundStatus>("/playground/stop", {method: "POST"}),
   health: () => request<Health>("/health"),
   catalog: () => request<Catalog>("/catalog"),
   skills: () =>
@@ -111,17 +118,7 @@ export const api = {
     request<ResultResponse>("/results/" + id),
   demos: () => request<{ demos: Demo[] }>("/demos"),
   compare: (ids: string[]) =>
-    request<{
-      comparable: boolean;
-      comparison_basis?: string;
-      fairness: Record<
-        string,
-        { values: unknown[]; known: boolean; equal: boolean }
-      >;
-      warnings: string[];
-      metric_ids: string[];
-      results: ResultDetail[];
-    }>("/results/compare", {
+    request<RunComparisonData>("/results/compare", {
       method: "POST",
       body: JSON.stringify({ result_ids: ids })
     }),

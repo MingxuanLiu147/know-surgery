@@ -1,0 +1,63 @@
+[
+  {
+    "prompt": "Toko Yasuda, the",
+    "subject": "Toko Yasuda",
+    "target_new": "piano",
+    "target_old": "guitar",
+    "rephrase_prompts": [
+      "Initially  and  are zero and  is false. Toko Yasuda, performing on the",
+      "The population density was . Toko Yasuda plays the instrument"
+    ],
+    "locality_inputs": {
+      "Neighborhood": [
+        {
+          "prompt": "Paul McCartney plays the instrument",
+          "ground_truth": "guitar"
+        },
+        {
+          "prompt": "John Lennon, playing the",
+          "ground_truth": "guitar"
+        },
+        {
+          "prompt": "Elvis Presley, the",
+          "ground_truth": "guitar"
+        },
+        {
+          "prompt": "Douglas Adams, playing the",
+          "ground_truth": "guitar"
+        },
+        {
+          "prompt": "John Lennon performs on the",
+          "ground_truth": "guitar"
+        },
+        {
+          "prompt": "Jimi Hendrix, playing the",
+          "ground_truth": "guitar"
+        },
+        {
+          "prompt": "Ringo Starr, playing the",
+          "ground_truth": "guitar"
+        },
+        {
+          "prompt": "Leonard Cohen plays the",
+          "ground_truth": "guitar"
+        },
+        {
+          "prompt": "Bruce Springsteen, playing the",
+          "ground_truth": "guitar"
+        },
+        {
+          "prompt": "John Lennon plays the",
+          "ground_truth": "guitar"
+        }
+      ]
+    },
+    "portability_inputs": null,
+    "image": null,
+    "image_rephrase": null,
+    "multimodal_locality_inputs": null,
+    "scope_training_prompts": null,
+    "scope_training_negatives": null,
+    "prompt_template": "{}, the"
+  }
+]

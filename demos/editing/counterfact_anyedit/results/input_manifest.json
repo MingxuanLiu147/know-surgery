@@ -1,0 +1,13 @@
+{
+  "datasets": [
+    {
+      "handler": "CounterFactDataset",
+      "normalized_samples": 4,
+      "data_path": "data/edit/counterfact/counterfact_train.json",
+      "sha256": "19c37a781ef0c0ac7d70495b5922031133311e031ba01707c7d99311a75f2633",
+      "provenance_path": "data/edit/counterfact/provenance.json"
+    }
+  ],
+  "method_inputs": [],
+  "evaluation_files": []
+}

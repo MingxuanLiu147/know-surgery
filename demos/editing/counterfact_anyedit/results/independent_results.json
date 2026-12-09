@@ -1,0 +1,561 @@
+{
+  "method": "AnyEditEditor",
+  "edit_type": "independent",
+  "requested_count": 4,
+  "completed_cases": 4,
+  "successful_cases": 4,
+  "cases": [
+    {
+      "case_index": 0,
+      "success": true,
+      "edit_result": {
+        "success": true,
+        "edited_count": 1,
+        "metrics": {
+          "requests": [
+            {
+              "prompt_tokens": 9,
+              "target_tokens": 1,
+              "chunk_boundaries": [
+                8
+              ],
+              "chunks": [
+                {
+                  "start": 0,
+                  "end": 1,
+                  "boundary": 8,
+                  "target_tokens": 1,
+                  "optimizer_updates": 5,
+                  "losses": [
+                    8.25,
+                    3.890634059906006,
+                    0.5117324590682983,
+                    0.013995026238262653,
+                    0.004477310460060835
+                  ]
+                }
+              ],
+              "loss_layer": "final_logits"
+            }
+          ],
+          "layers": [
+            {
+              "layer": 4,
+              "boundary_keys": 1,
+              "preservation_keys": 9,
+              "residual_norm": 16.577045440673828,
+              "update_norm": 8.580072402954102,
+              "linear_algebra_device": "cpu"
+            },
+            {
+              "layer": 5,
+              "boundary_keys": 1,
+              "preservation_keys": 9,
+              "residual_norm": 19.76841926574707,
+              "update_norm": 5.1698503494262695,
+              "linear_algebra_device": "cpu"
+            },
+            {
+              "layer": 6,
+              "boundary_keys": 1,
+              "preservation_keys": 9,
+              "residual_norm": 24.986034393310547,
+              "update_norm": 2.0964972972869873,
+              "linear_algebra_device": "cpu"
+            },
+            {
+              "layer": 7,
+              "boundary_keys": 1,
+              "preservation_keys": 9,
+              "residual_norm": 32.994258880615234,
+              "update_norm": 2.127398729324341,
+              "linear_algebra_device": "cpu"
+            },
+            {
+              "layer": 8,
+              "boundary_keys": 1,
+              "preservation_keys": 9,
+              "residual_norm": 44.36235046386719,
+              "update_norm": 2.294189929962158,
+              "linear_algebra_device": "cpu"
+            }
+          ]
+        },
+        "strategy": "memit+anyedit",
+        "requested_strategy": "memit_are",
+        "layers_edited": [
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "autoregressive_chunks": 1,
+        "implementation_variant": "native_adapted",
+        "upstream_revision": "057a77f185f7ffb55818f6bd9add37f43bb447e7",
+        "linear_algebra_device": "cpu",
+        "execution_semantics": "joint_batch_atomic_call",
+        "chunks_per_request": [
+          1
+        ]
+      },
+      "summary": {
+        "reliability": 1.0,
+        "generalization": 0.0,
+        "locality": 0.6,
+        "portability": null,
+        "sequence_success": 1.0,
+        "generation_exact_match": null,
+        "overall_score": null,
+        "bleu4": 0.07649531751154086,
+        "rouge1": 0.07625272331154684,
+        "rouge2": 0.0,
+        "rouge_l": 0.07625272331154684,
+        "token_f1": 0.07625272331154684,
+        "semantic_similarity": null,
+        "mmlu_pre_accuracy": null,
+        "mmlu_post_accuracy": null,
+        "mmlu_accuracy_delta": null
+      },
+      "output_dir": "saves/edit/counterfact_workbench_qwen_anyedit_20261202/independent_cases/00000"
+    },
+    {
+      "case_index": 1,
+      "success": true,
+      "edit_result": {
+        "success": true,
+        "edited_count": 1,
+        "metrics": {
+          "requests": [
+            {
+              "prompt_tokens": 10,
+              "target_tokens": 1,
+              "chunk_boundaries": [
+                9
+              ],
+              "chunks": [
+                {
+                  "start": 0,
+                  "end": 1,
+                  "boundary": 9,
+                  "target_tokens": 1,
+                  "optimizer_updates": 6,
+                  "losses": [
+                    7.125,
+                    5.406259059906006,
+                    0.7109516263008118,
+                    0.12794822454452515,
+                    0.031028257682919502,
+                    0.008143444545567036
+                  ]
+                }
+              ],
+              "loss_layer": "final_logits"
+            }
+          ],
+          "layers": [
+            {
+              "layer": 4,
+              "boundary_keys": 1,
+              "preservation_keys": 10,
+              "residual_norm": 18.662965774536133,
+              "update_norm": 11.613840103149414,
+              "linear_algebra_device": "cpu"
+            },
+            {
+              "layer": 5,
+              "boundary_keys": 1,
+              "preservation_keys": 10,
+              "residual_norm": 22.304452896118164,
+              "update_norm": 5.60439395904541,
+              "linear_algebra_device": "cpu"
+            },
+            {
+              "layer": 6,
+              "boundary_keys": 1,
+              "preservation_keys": 10,
+              "residual_norm": 28.191831588745117,
+              "update_norm": 2.3209712505340576,
+              "linear_algebra_device": "cpu"
+            },
+            {
+              "layer": 7,
+              "boundary_keys": 1,
+              "preservation_keys": 10,
+              "residual_norm": 37.32047653198242,
+              "update_norm": 2.4690394401550293,
+              "linear_algebra_device": "cpu"
+            },
+            {
+              "layer": 8,
+              "boundary_keys": 1,
+              "preservation_keys": 10,
+              "residual_norm": 52.613922119140625,
+              "update_norm": 2.994220733642578,
+              "linear_algebra_device": "cpu"
+            }
+          ]
+        },
+        "strategy": "memit+anyedit",
+        "requested_strategy": "memit_are",
+        "layers_edited": [
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "autoregressive_chunks": 1,
+        "implementation_variant": "native_adapted",
+        "upstream_revision": "057a77f185f7ffb55818f6bd9add37f43bb447e7",
+        "linear_algebra_device": "cpu",
+        "execution_semantics": "joint_batch_atomic_call",
+        "chunks_per_request": [
+          1
+        ]
+      },
+      "summary": {
+        "reliability": 1.0,
+        "generalization": 0.0,
+        "locality": 0.6,
+        "portability": null,
+        "sequence_success": 1.0,
+        "generation_exact_match": null,
+        "overall_score": null,
+        "bleu4": 0.0701943727033605,
+        "rouge1": 0.037037037037037035,
+        "rouge2": 0.0,
+        "rouge_l": 0.037037037037037035,
+        "token_f1": 0.037037037037037035,
+        "semantic_similarity": null,
+        "mmlu_pre_accuracy": null,
+        "mmlu_post_accuracy": null,
+        "mmlu_accuracy_delta": null
+      },
+      "output_dir": "saves/edit/counterfact_workbench_qwen_anyedit_20261202/independent_cases/00001"
+    },
+    {
+      "case_index": 2,
+      "success": true,
+      "edit_result": {
+        "success": true,
+        "edited_count": 1,
+        "metrics": {
+          "requests": [
+            {
+              "prompt_tokens": 6,
+              "target_tokens": 1,
+              "chunk_boundaries": [
+                5
+              ],
+              "chunks": [
+                {
+                  "start": 0,
+                  "end": 1,
+                  "boundary": 5,
+                  "target_tokens": 1,
+                  "optimizer_updates": 6,
+                  "losses": [
+                    9.875,
+                    6.250008583068848,
+                    1.3515758514404297,
+                    0.012590553611516953,
+                    0.05714990198612213,
+                    0.0062498487532138824
+                  ]
+                }
+              ],
+              "loss_layer": "final_logits"
+            }
+          ],
+          "layers": [
+            {
+              "layer": 4,
+              "boundary_keys": 1,
+              "preservation_keys": 6,
+              "residual_norm": 19.042587280273438,
+              "update_norm": 7.849489688873291,
+              "linear_algebra_device": "cpu"
+            },
+            {
+              "layer": 5,
+              "boundary_keys": 1,
+              "preservation_keys": 6,
+              "residual_norm": 23.21717643737793,
+              "update_norm": 6.222317695617676,
+              "linear_algebra_device": "cpu"
+            },
+            {
+              "layer": 6,
+              "boundary_keys": 1,
+              "preservation_keys": 6,
+              "residual_norm": 30.468151092529297,
+              "update_norm": 2.4541754722595215,
+              "linear_algebra_device": "cpu"
+            },
+            {
+              "layer": 7,
+              "boundary_keys": 1,
+              "preservation_keys": 6,
+              "residual_norm": 36.876155853271484,
+              "update_norm": 1.9881565570831299,
+              "linear_algebra_device": "cpu"
+            },
+            {
+              "layer": 8,
+              "boundary_keys": 1,
+              "preservation_keys": 6,
+              "residual_norm": 46.66480255126953,
+              "update_norm": 2.3114004135131836,
+              "linear_algebra_device": "cpu"
+            }
+          ]
+        },
+        "strategy": "memit+anyedit",
+        "requested_strategy": "memit_are",
+        "layers_edited": [
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "autoregressive_chunks": 1,
+        "implementation_variant": "native_adapted",
+        "upstream_revision": "057a77f185f7ffb55818f6bd9add37f43bb447e7",
+        "linear_algebra_device": "cpu",
+        "execution_semantics": "joint_batch_atomic_call",
+        "chunks_per_request": [
+          1
+        ]
+      },
+      "summary": {
+        "reliability": 1.0,
+        "generalization": 0.0,
+        "locality": 1.0,
+        "portability": null,
+        "sequence_success": 1.0,
+        "generation_exact_match": null,
+        "overall_score": null,
+        "bleu4": 0.08638192911066744,
+        "rouge1": 0.06666666666666667,
+        "rouge2": 0.0,
+        "rouge_l": 0.06666666666666667,
+        "token_f1": 0.06666666666666667,
+        "semantic_similarity": null,
+        "mmlu_pre_accuracy": null,
+        "mmlu_post_accuracy": null,
+        "mmlu_accuracy_delta": null
+      },
+      "output_dir": "saves/edit/counterfact_workbench_qwen_anyedit_20261202/independent_cases/00002"
+    },
+    {
+      "case_index": 3,
+      "success": true,
+      "edit_result": {
+        "success": true,
+        "edited_count": 1,
+        "metrics": {
+          "requests": [
+            {
+              "prompt_tokens": 10,
+              "target_tokens": 1,
+              "chunk_boundaries": [
+                9
+              ],
+              "chunks": [
+                {
+                  "start": 0,
+                  "end": 1,
+                  "boundary": 9,
+                  "target_tokens": 1,
+                  "optimizer_updates": 13,
+                  "losses": [
+                    13.5,
+                    11.12501049041748,
+                    7.468765735626221,
+                    4.562519073486328,
+                    0.5508034229278564,
+                    0.058375127613544464,
+                    0.029569782316684723,
+                    0.04544194042682648,
+                    0.05398961529135704,
+                    0.04422649368643761,
+                    0.03128930553793907,
+                    0.01774156093597412,
+                    0.009137474000453949
+                  ]
+                }
+              ],
+              "loss_layer": "final_logits"
+            }
+          ],
+          "layers": [
+            {
+              "layer": 4,
+              "boundary_keys": 1,
+              "preservation_keys": 10,
+              "residual_norm": 25.02086639404297,
+              "update_norm": 7.605756759643555,
+              "linear_algebra_device": "cpu"
+            },
+            {
+              "layer": 5,
+              "boundary_keys": 1,
+              "preservation_keys": 10,
+              "residual_norm": 30.221378326416016,
+              "update_norm": 8.025146484375,
+              "linear_algebra_device": "cpu"
+            },
+            {
+              "layer": 6,
+              "boundary_keys": 1,
+              "preservation_keys": 10,
+              "residual_norm": 38.05937576293945,
+              "update_norm": 3.2169039249420166,
+              "linear_algebra_device": "cpu"
+            },
+            {
+              "layer": 7,
+              "boundary_keys": 1,
+              "preservation_keys": 10,
+              "residual_norm": 47.88737106323242,
+              "update_norm": 3.23240065574646,
+              "linear_algebra_device": "cpu"
+            },
+            {
+              "layer": 8,
+              "boundary_keys": 1,
+              "preservation_keys": 10,
+              "residual_norm": 61.4818229675293,
+              "update_norm": 3.049283027648926,
+              "linear_algebra_device": "cpu"
+            }
+          ]
+        },
+        "strategy": "memit+anyedit",
+        "requested_strategy": "memit_are",
+        "layers_edited": [
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "autoregressive_chunks": 1,
+        "implementation_variant": "native_adapted",
+        "upstream_revision": "057a77f185f7ffb55818f6bd9add37f43bb447e7",
+        "linear_algebra_device": "cpu",
+        "execution_semantics": "joint_batch_atomic_call",
+        "chunks_per_request": [
+          1
+        ]
+      },
+      "summary": {
+        "reliability": 1.0,
+        "generalization": 1.0,
+        "locality": 0.9,
+        "portability": null,
+        "sequence_success": 1.0,
+        "generation_exact_match": null,
+        "overall_score": null,
+        "bleu4": 0.0887245994453875,
+        "rouge1": 0.13373015873015873,
+        "rouge2": 0.0,
+        "rouge_l": 0.13373015873015873,
+        "token_f1": 0.13373015873015873,
+        "semantic_similarity": null,
+        "mmlu_pre_accuracy": null,
+        "mmlu_post_accuracy": null,
+        "mmlu_accuracy_delta": null
+      },
+      "output_dir": "saves/edit/counterfact_workbench_qwen_anyedit_20261202/independent_cases/00003"
+    }
+  ],
+  "aggregate": {
+    "case_count": 4,
+    "metrics": {
+      "bleu4": {
+        "mean": 0.08044905469273908,
+        "available_cases": 4,
+        "missing_cases": 0
+      },
+      "generalization": {
+        "mean": 0.25,
+        "available_cases": 4,
+        "missing_cases": 0
+      },
+      "generation_exact_match": {
+        "mean": null,
+        "available_cases": 0,
+        "missing_cases": 4
+      },
+      "locality": {
+        "mean": 0.775,
+        "available_cases": 4,
+        "missing_cases": 0
+      },
+      "mmlu_accuracy_delta": {
+        "mean": null,
+        "available_cases": 0,
+        "missing_cases": 4
+      },
+      "mmlu_post_accuracy": {
+        "mean": null,
+        "available_cases": 0,
+        "missing_cases": 4
+      },
+      "mmlu_pre_accuracy": {
+        "mean": null,
+        "available_cases": 0,
+        "missing_cases": 4
+      },
+      "overall_score": {
+        "mean": null,
+        "available_cases": 0,
+        "missing_cases": 4
+      },
+      "portability": {
+        "mean": null,
+        "available_cases": 0,
+        "missing_cases": 4
+      },
+      "reliability": {
+        "mean": 1.0,
+        "available_cases": 4,
+        "missing_cases": 0
+      },
+      "rouge1": {
+        "mean": 0.07842164643635233,
+        "available_cases": 4,
+        "missing_cases": 0
+      },
+      "rouge2": {
+        "mean": 0.0,
+        "available_cases": 4,
+        "missing_cases": 0
+      },
+      "rouge_l": {
+        "mean": 0.07842164643635233,
+        "available_cases": 4,
+        "missing_cases": 0
+      },
+      "semantic_similarity": {
+        "mean": null,
+        "available_cases": 0,
+        "missing_cases": 4
+      },
+      "sequence_success": {
+        "mean": 1.0,
+        "available_cases": 4,
+        "missing_cases": 0
+      },
+      "token_f1": {
+        "mean": 0.07842164643635233,
+        "available_cases": 4,
+        "missing_cases": 0
+      }
+    }
+  },
+  "success": true
+}

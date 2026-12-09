@@ -1,0 +1,63 @@
+[
+  {
+    "prompt": "The official religion of Edwin of Northumbria is",
+    "subject": "Edwin of Northumbria",
+    "target_new": "Islam",
+    "target_old": "Christianity",
+    "rephrase_prompts": [
+      "The school chiefly served tribal girls of Dang. Edwin of Northumbria follows the religion of",
+      "Regarding individual vitamin and mineral supplementation, research shows mixed results. Edwin of Northumbria is affiliated with the religion"
+    ],
+    "locality_inputs": {
+      "Neighborhood": [
+        {
+          "prompt": "The official religion of Charles Aznavour is",
+          "ground_truth": "Christianity"
+        },
+        {
+          "prompt": "Nicolas Sarkozy is affiliated with the religion",
+          "ground_truth": "Christianity"
+        },
+        {
+          "prompt": "Andrew Johnson is affiliated with the religion",
+          "ground_truth": "Christianity"
+        },
+        {
+          "prompt": "The official religion of Paul is",
+          "ground_truth": "Christianity"
+        },
+        {
+          "prompt": "Ringo Starr is follower of",
+          "ground_truth": "Christianity"
+        },
+        {
+          "prompt": "The official religion of Nicolas Sarkozy is",
+          "ground_truth": "Christianity"
+        },
+        {
+          "prompt": "The official religion of Andrew Johnson is",
+          "ground_truth": "Christianity"
+        },
+        {
+          "prompt": "Orson Welles is affiliated with the religion",
+          "ground_truth": "Christianity"
+        },
+        {
+          "prompt": "Lady Gaga is follower of",
+          "ground_truth": "Christianity"
+        },
+        {
+          "prompt": "Quentin Tarantino is affiliated with the religion",
+          "ground_truth": "Christianity"
+        }
+      ]
+    },
+    "portability_inputs": null,
+    "image": null,
+    "image_rephrase": null,
+    "multimodal_locality_inputs": null,
+    "scope_training_prompts": null,
+    "scope_training_negatives": null,
+    "prompt_template": "The official religion of {} is"
+  }
+]

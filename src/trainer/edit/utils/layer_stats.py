@@ -12,7 +12,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from functools import lru_cache
 import hashlib
-from itertools import islice
 import logging
 import fcntl
 import os
@@ -214,20 +213,6 @@ def _validated_stats(payload, *, source):
     return {"mom2": matrix.detach().cpu(), "count": count.detach().cpu()}
 
 
-def _text_batches(split, *, limit, key, size):
-    rows = iter(split) if limit is None else islice(iter(split), limit)
-    while chunk := list(islice(rows, size)):
-        texts = [
-            row[key]
-            for row in chunk
-            if isinstance(row, Mapping)
-            and isinstance(row.get(key), str)
-            and row[key].strip()
-        ]
-        if texts:
-            yield texts
-
-
 def _sample_state(split, limit, policy, seed):
     indices = list(range(len(split)))
     generator = random.Random(seed)
@@ -286,24 +271,6 @@ def _indexed_text_batches(
             batch.append(row)
         if batch:
             yield [r[0] for r in batch], [r[1] for r in batch]
-
-
-def _upstream_text_batches(
-    split, tokenizer, *, limit, key, max_length, token_budget, seed
-):
-    """Match MEMIT's seeded subset and length_collation within groups of 100."""
-    indices = _sample_indices(split, limit, "upstream_random", seed)
-    for _, texts in _indexed_text_batches(
-        split,
-        tokenizer,
-        indices=indices,
-        key=key,
-        max_length=max_length,
-        token_budget=token_budget,
-        batch_size=100,
-        sample_policy="upstream_random",
-    ):
-        yield texts
 
 
 def _tensor_sha256(tensor):

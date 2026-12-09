@@ -16,6 +16,7 @@
 """
 
 import logging
+import sys
 from copy import deepcopy
 
 import hydra
@@ -83,4 +84,7 @@ def main(cfg: DictConfig):
 
 
 if __name__ == "__main__":
+    from know_surgery.core.hydra_args import expand_short_overrides
+
+    sys.argv[1:] = expand_short_overrides(sys.argv[1:], modality="text")
     main()

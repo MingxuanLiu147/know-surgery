@@ -1,0 +1,63 @@
+[
+  {
+    "prompt": "Autonomous University of Madrid, which is located in",
+    "subject": "Autonomous University of Madrid",
+    "target_new": "Sweden",
+    "target_old": "Spain",
+    "rephrase_prompts": [
+      "and Sallie Beavers Riley. Autonomous University of Madrid is located in",
+      "Houston, Tex: Anson Jones Press. Autonomous University of Madrid, located in"
+    ],
+    "locality_inputs": {
+      "Neighborhood": [
+        {
+          "prompt": "Biure is located in",
+          "ground_truth": "Spain"
+        },
+        {
+          "prompt": "Ripollès, located in",
+          "ground_truth": "Spain"
+        },
+        {
+          "prompt": "Ebro, in",
+          "ground_truth": "Spain"
+        },
+        {
+          "prompt": "Biure, which is located in",
+          "ground_truth": "Spain"
+        },
+        {
+          "prompt": "Donostia-San Sebastián, in",
+          "ground_truth": "Spain"
+        },
+        {
+          "prompt": "Donostia-San Sebastián is located in",
+          "ground_truth": "Spain"
+        },
+        {
+          "prompt": "Pamplona is located in",
+          "ground_truth": "Spain"
+        },
+        {
+          "prompt": "Lugo, which is located in",
+          "ground_truth": "Spain"
+        },
+        {
+          "prompt": "Málaga is located in",
+          "ground_truth": "Spain"
+        },
+        {
+          "prompt": "Biure, in",
+          "ground_truth": "Spain"
+        }
+      ]
+    },
+    "portability_inputs": null,
+    "image": null,
+    "image_rephrase": null,
+    "multimodal_locality_inputs": null,
+    "scope_training_prompts": null,
+    "scope_training_negatives": null,
+    "prompt_template": "{}, which is located in"
+  }
+]

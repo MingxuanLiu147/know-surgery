@@ -1,23 +1,23 @@
 handler: MMNPO
 
+# MLLMU NPO+RT. mm_train composes benchmark-specific settings from mm_protocol.
 args:
-  lr: 5e-4
-  num_epochs: 5
+  lr: 2e-5
+  num_epochs: 4
+  optimizer: adam
+  weight_decay: 0.0
   max_grad_norm: 1.0
   gradient_accumulation_steps: 1
   warmup_steps: 0
+  seed: ${seed}
 
 method_args:
   beta: 0.4
   benchmark: ${data.benchmark}
-  # MLLMU: scalar loss-ratio logsigmoid. CLEAR: public trainer's flattened
-  # probability-ratio objective, evaluated in exact token chunks.
-  objective_mode: auto
+  objective_mode: sequence_log_ratio
   probability_chunk_size: 8
-  # The original-NPO recipe selects sequence_log_ratio + NLL (NPO+RT).
-  # Keep the existing MIP/CLEAR pure-NPO recipes unchanged by default.
-  retain_loss_type: none
+  retain_loss_type: NLL
   retain_loss_weight: 1.0
-  oracle_model_path: null
-  # Set e.g. cuda:1 when the frozen 7B oracle cannot share a 24 GB card.
+  logical_microbatch_size: 4
+  oracle_model_path: ${model.model_path}
   oracle_device: null

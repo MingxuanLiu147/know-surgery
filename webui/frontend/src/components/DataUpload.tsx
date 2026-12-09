@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { displayTechnicalText, uiErrorMessage, useI18n } from "../i18n";
 import type { Catalog, ComposePayload, Modality, Operation } from "../types";
+import { DEFAULT_TEXT_MODEL } from "../state/TaskDraft";
 import { Button, InlineError } from "./ui";
 
 type UploadOperation = Operation;
@@ -97,7 +98,7 @@ export function DataUpload({
   );
   const [model, setModel] = useState(
     catalog.models.find((item) => item.id === recommendedModel && item.modality === modality)?.id ||
-    catalog.models.find((item) => item.id === (modality === "text" ? "gpt2" : "Qwen2.5-VL-3B"))?.id ||
+    catalog.models.find((item) => item.id === (modality === "text" ? DEFAULT_TEXT_MODEL : "Qwen2.5-VL-3B"))?.id ||
       catalog.models.find((item) => item.modality === modality)?.id ||
       ""
   );

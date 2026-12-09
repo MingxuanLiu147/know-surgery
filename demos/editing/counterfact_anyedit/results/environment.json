@@ -1,0 +1,26 @@
+{
+  "started_at_utc": "2026-12-02T14:52:22.575678+00:00",
+  "python": "3.11.15",
+  "python_executable": "<local>/python",
+  "torch": "2.4.1+cu121",
+  "transformers": "4.57.3",
+  "cuda_available": true,
+  "cuda_device_count": 2,
+  "cuda_devices": [
+    "NVIDIA GeForce RTX 3090",
+    "NVIDIA GeForce RTX 3090"
+  ],
+  "cuda_visible_devices": "2,3",
+  "seed": 42,
+  "task_name": "counterfact_workbench_qwen_anyedit_20261202",
+  "operation": "edit",
+  "mode": "edit",
+  "edit_type": "independent",
+  "rank": 0,
+  "world_size": 1,
+  "local_rank": 0,
+  "model_hf_device_map": {},
+  "parameter_numel_by_device": {
+    "cuda:0": 7615616512
+  }
+}

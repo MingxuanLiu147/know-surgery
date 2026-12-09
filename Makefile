@@ -1,11 +1,11 @@
 .PHONY: quality style
 
-check_dirs := scripts src
+check_dirs := src scripts setup.py setup_data.py webui/backend tests
 
 quality:
-	ruff check $(check_dirs) setup.py
-	ruff format --check $(check_dirs) setup.py
+	ruff check $(check_dirs)
+	ruff format --check $(check_dirs)
 
 style:
-	ruff check $(check_dirs) setup.py --fix
-	ruff format $(check_dirs) setup.py
+	ruff check $(check_dirs) --fix
+	ruff format $(check_dirs)

@@ -3,6 +3,26 @@ schema_version: "1.0"
 # Explicit curated combinations shown by the default text UI. These entries
 # are runnable recipes, not benchmark-result claims and not a Cartesian matrix.
 recipes:
+  - id: builtin-counterfact-anyedit-qwen25-7b-workbench
+    operation: edit
+    modality: text
+    experiment: edit/counterfact/workbench
+    model: configs/model/Qwen2.5-7B-Instruct.yaml
+    method: configs/trainer/edit/AnyEdit.yaml
+    datasets:
+      edit: configs/data/datasets/CounterFact_edit.yaml
+    evaluation: configs/eval/edit.yaml
+    model_family: qwen2
+    knowledge_types: [fact]
+    model_hparams: null
+    argv:
+      - python
+      - src/surgery.py
+      - --config-name=surgery.yaml
+      - operation=edit
+      - experiment=edit/counterfact/workbench
+      - task_name=counterfact_anyedit_workbench
+
   - id: builtin-wikidyk-ft-qwen25-15b-base
     operation: inject
     modality: text
@@ -16,6 +36,20 @@ recipes:
     knowledge_types: [fact]
     model_hparams: null
     argv: [python, src/surgery.py, --config-name=surgery.yaml, operation=inject, experiment=inject/wikidyk/ft, --preflight]
+
+  - id: eiffel-tower-counterfactual-ft
+    operation: edit
+    modality: text
+    experiment: edit/demo/eiffel_tower_ft
+    model: configs/model/Qwen2.5-7B-Instruct.yaml
+    method: configs/trainer/edit/FT.yaml
+    datasets:
+      edit: configs/data/datasets/Canonical_edit.yaml
+    evaluation: configs/eval/edit_benchmark.yaml
+    model_family: qwen2
+    knowledge_types: [fact]
+    model_hparams: null
+    argv: [python, src/surgery.py, --config-name=surgery.yaml, operation=edit, experiment=edit/demo/eiffel_tower_ft, --preflight]
 
   - id: builtin-wikidyk-lora-qwen25-15b-base
     operation: inject
@@ -431,7 +465,7 @@ recipes:
   - id: builtin-counterfact-ft-gpt2-workbench
     operation: edit
     modality: text
-    experiment: edit/counterfact/workbench
+    experiment: edit/counterfact/gpt2_ft_workbench
     model: configs/model/gpt2.yaml
     method: configs/trainer/edit/FT.yaml
     datasets:
@@ -445,7 +479,7 @@ recipes:
       - src/surgery.py
       - --config-name=surgery.yaml
       - operation=edit
-      - experiment=edit/counterfact/workbench
+      - experiment=edit/counterfact/gpt2_ft_workbench
       - task_name=counterfact_ft_workbench
 
   - id: builtin-counterfact-ft-gpt2

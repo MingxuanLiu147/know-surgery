@@ -1,5 +1,4 @@
 import {
-  Blocks,
   Bot,
   Boxes,
   Database,
@@ -19,16 +18,18 @@ import {
   EmptyState,
   InlineError,
   LoadingBlock,
+  ModalityBadge,
+  OperationBadge,
   SectionHeader,
   StatusBadge
 } from "../components/ui";
 import {
   displayTechnicalText,
-  localizedSkillDescription,
+  localizedSkillDescription, localizedSkillName,
   uiErrorMessage,
   useI18n
 } from "../i18n";
-import type { Catalog, Skill } from "../types";
+import type { Catalog, Modality, Operation, Skill } from "../types";
 
 type Tab = "skills" | "models" | "datasets" | "methods";
 const tabs: Tab[] = ["skills", "models", "datasets", "methods"];
@@ -47,14 +48,16 @@ export function Extensions() {
   const [tab, setTab] = useState<Tab>("skills");
   const tabButtons = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const [search, setSearch] = useState("");
+  const [modality, setModality] = useState<Modality | "all">("all");
+  const [operation, setOperation] = useState<Operation | "all">("all");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Error | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    setError("");
+    setError(null);
     void Promise.all([api.catalog(), api.skills()])
       .then(([catalogValue, skillValue]) => {
         if (cancelled) return;
@@ -62,19 +65,20 @@ export function Extensions() {
         setSkills(skillValue.skills);
       })
       .catch((caught) => {
-        if (!cancelled) setError(uiErrorMessage(caught, language));
+        if (!cancelled) setError(caught instanceof Error ? caught : new Error(String(caught)));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [loadAttempt, language]);
+  }, [loadAttempt]);
 
   const filteredSkills = useMemo(
     () =>
       skills.filter(
         (item) =>
           item.id.toLowerCase().includes(search.toLowerCase()) ||
+          localizedSkillName(item.id, language).toLowerCase().includes(search.toLowerCase()) ||
           localizedSkillDescription(item.id, language, item.description)
             .toLowerCase()
             .includes(search.toLowerCase())
@@ -93,24 +97,31 @@ export function Extensions() {
             {language === "zh" ? "重新加载" : "Retry"}
           </Button>
         } />
-        <InlineError message={error || (language === "zh" ? "组件目录暂时无法加载。" : "The component catalog is unavailable.")} />
+        <InlineError message={error ? uiErrorMessage(error, language) : (language === "zh" ? "组件目录暂时无法加载。" : "The component catalog is unavailable.")} />
       </div>
     );
   }
 
   const filteredModels = catalog.models.filter((item) =>
-    item.id.toLowerCase().includes(search.toLowerCase())
+    item.id.toLowerCase().includes(search.toLowerCase()) && (modality === "all" || item.modality === modality)
   );
   const filteredDatasets = catalog.datasets.filter((item) =>
-    item.id.toLowerCase().includes(search.toLowerCase())
+    item.id.toLowerCase().includes(search.toLowerCase()) && (modality === "all" || item.modality === modality) &&
+    (operation === "all" || item.operations.includes(operation))
   );
   const methods = Object.entries(catalog.trainers).flatMap(
     ([operation, values]) =>
-      values.map((item) => ({ ...item, operation }))
+      values.map((item) => ({ ...item, operation: operation as Operation }))
   );
   const filteredMethods = methods.filter((item) =>
-    item.id.toLowerCase().includes(search.toLowerCase())
+    item.id.toLowerCase().includes(search.toLowerCase()) && (modality === "all" || item.modality === modality) &&
+    (operation === "all" || item.operation === operation)
   );
+  const modalityCounts = (items: Array<{modality: Modality}>) => {
+    const text = items.filter(item => item.modality === "text").length;
+    const multimodal = items.filter(item => item.modality === "multimodal").length;
+    return language === "zh" ? `${text} 文本 · ${multimodal} 多模态` : `${text} text · ${multimodal} multimodal`;
+  };
   const categoryLabels: Record<string, string> = {
     foundation: t("categoryFoundation"),
     extension: t("categoryExtension"),
@@ -135,12 +146,11 @@ export function Extensions() {
   return (
     <div className="page extensions-page">
       <SectionHeader
-        eyebrow={t("extensionsEyebrow")}
         title={t("extensions")}
         description={t("extensionsDescription")}
         action={<Button variant="secondary" icon={RefreshCw} loading={loading} onClick={() => setLoadAttempt((value) => value + 1)}>{t("refresh")}</Button>}
       />
-      {error ? <InlineError message={error} /> : null}
+      {error ? <InlineError message={uiErrorMessage(error, language)} /> : null}
 
       <section className="catalog-summary">
         <div>
@@ -152,16 +162,19 @@ export function Extensions() {
           <ServerCog size={20} />
           <strong>{catalog.models.length}</strong>
           <span>{t("model")}</span>
+          <small>{modalityCounts(catalog.models)}</small>
         </div>
         <div>
           <Database size={20} />
           <strong>{catalog.datasets.length}</strong>
           <span>{t("dataset")}</span>
+          <small>{modalityCounts(catalog.datasets)}</small>
         </div>
         <div>
           <Workflow size={20} />
           <strong>{methods.length}</strong>
           <span>{t("method")}</span>
+          <small>{modalityCounts(methods)}</small>
         </div>
       </section>
 
@@ -204,6 +217,7 @@ export function Extensions() {
           <Search size={16} />
           <input
             type="search"
+            aria-label={t("filterRegistry")}
             placeholder={t("filterRegistry")}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -211,7 +225,24 @@ export function Extensions() {
         </label>
       </div>
 
+      {tab !== "skills" && <div className="registry-filters">
+        <div className="filter-segments" role="group" aria-label={t("modality")}>
+          {(["all", "text", "multimodal"] as const).map(value => <button type="button" key={value}
+            aria-pressed={modality === value} onClick={() => setModality(value)}>
+            {value === "all" ? (language === "zh" ? "全部模态" : "All modalities") : <ModalityBadge modality={value} />}
+          </button>)}
+        </div>
+        {tab !== "models" && <div className="filter-segments" role="group" aria-label={t("operation")}>
+          {(["all", "unlearning", "inject", "edit"] as const).map(value => <button type="button" key={value}
+            aria-pressed={operation === value} onClick={() => setOperation(value)}>
+            {value === "all" ? (language === "zh" ? "全部操作" : "All operations") : t(value)}
+          </button>)}
+        </div>}
+        <span className="registry-filter-count" aria-live="polite">{({models: filteredModels, datasets: filteredDatasets, methods: filteredMethods}[tab]).length} {language === "zh" ? "项" : "items"}</span>
+      </div>}
+
       <div id="registry-panel" role="tabpanel" aria-labelledby={`registry-tab-${tab}`} tabIndex={0}>
+      {tab !== "skills" && <p className="registry-scroll-hint">{language === "zh" ? "左右滚动查看全部列" : "Scroll sideways for all columns"}</p>}
       {tab === "skills" ? (
         <section className="skill-catalog">
           <div className="skill-grid">
@@ -254,7 +285,7 @@ export function Extensions() {
               ? "已配置表示项目提供了配置文件；运行前仍需检查本地权重和所选方法的兼容性。此列表不检查模型是否已下载。"
               : "Configured means a configuration file is provided. Check local weights and compatibility with the selected method before running. This list does not check whether weights are downloaded."}
           </p>
-          <div className="table-scroll">
+          <div className="table-scroll" tabIndex={0} role="region" aria-label={t("model")}>
             <table className="data-table registry-table">
               <thead>
                 <tr>
@@ -272,9 +303,7 @@ export function Extensions() {
                       <strong className="notranslate" translate="no" title={item.id}>{displayTechnicalText(item.id)}</strong>
                     </td>
                     <td>
-                      {item.modality === "text"
-                        ? t("textModality")
-                        : t("multimodalModality")}
+                      <ModalityBadge modality={item.modality} />
                     </td>
                     <td>
                       {item.source ? (
@@ -299,11 +328,12 @@ export function Extensions() {
 
       {tab === "datasets" ? (
         <section className="registry-table-section">
-          <div className="table-scroll">
+          <div className="table-scroll" tabIndex={0} role="region" aria-label={t("dataset")}>
             <table className="data-table registry-table">
               <thead>
                 <tr>
                   <th>{t("datasetId")}</th>
+                  <th>{t("modality")}</th>
                   <th>{t("handlers")}</th>
                   <th>{t("operations")}</th>
                   <th>{t("status")}</th>
@@ -315,16 +345,12 @@ export function Extensions() {
                     <td>
                       <strong className="notranslate" translate="no">{displayTechnicalText(item.id)}</strong>
                     </td>
+                    <td><ModalityBadge modality={item.modality} /></td>
                     <td className="mono notranslate" translate="no">{item.handlers.join(", ") || "N/A"}</td>
                     <td>
                       <div className="operation-list">
                         {item.operations.map((operation) => (
-                          <span
-                            className={"operation-badge operation-" + operation}
-                            key={operation}
-                          >
-                            {operation}
-                          </span>
+                          <OperationBadge operation={operation} modality={item.modality} key={operation} />
                         ))}
                       </div>
                     </td>
@@ -341,11 +367,12 @@ export function Extensions() {
 
       {tab === "methods" ? (
         <section className="registry-table-section">
-          <div className="table-scroll">
+          <div className="table-scroll" tabIndex={0} role="region" aria-label={t("method")}>
             <table className="data-table registry-table">
               <thead>
                 <tr>
                   <th>{t("methodId")}</th>
+                  <th>{t("modality")}</th>
                   <th>{t("operation")}</th>
                   <th>{t("contract")}</th>
                   <th>{t("status")}</th>
@@ -357,14 +384,9 @@ export function Extensions() {
                     <td>
                       <strong className="notranslate" translate="no">{item.id.split("/").at(-1)}</strong>
                     </td>
+                    <td><ModalityBadge modality={item.modality} /></td>
                     <td>
-                      <span
-                        className={
-                          "operation-badge operation-" + item.operation
-                        }
-                      >
-                        {item.operation}
-                      </span>
+                      <OperationBadge operation={item.operation} modality={item.modality} />
                     </td>
                     <td className="mono notranslate" translate="no">configs/trainer/{item.id}.yaml</td>
                     <td>
@@ -399,21 +421,21 @@ export function Extensions() {
         </div>
         <div className="extension-contract-actions">
           <Link
-            className="button button-secondary"
+            className={`button button-${operation === "unlearning" ? "primary" : "secondary"}`}
             to="/?operation=unlearning&upload=1"
           >
             <Eraser size={16} />
             {t("uploadUnlearningData")}
           </Link>
           <Link
-            className="button button-primary"
+            className={`button button-${operation === "inject" ? "primary" : "secondary"}`}
             to="/?operation=inject&upload=1"
           >
             <Syringe size={16} />
             {t("uploadInjectionData")}
           </Link>
           <Link
-            className="button button-secondary"
+            className={`button button-${operation === "edit" ? "primary" : "secondary"}`}
             to="/?operation=edit&upload=1"
           >
             <PencilLine size={16} />

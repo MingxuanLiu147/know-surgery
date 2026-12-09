@@ -1,0 +1,48 @@
+# @package _global_
+# One counterfactual edit. All three scored answers are single tokens on Qwen2.5.
+defaults:
+  - override /model: Qwen2.5-7B-Instruct
+  - override /trainer: edit/FT
+  - override /data: edit
+  - override /data/datasets@data.edit: Canonical_edit
+  - override /eval: edit_benchmark
+  - _self_
+
+task_name: eiffel_tower_counterfactual
+edit_type: single
+max_edits: 1
+save_edited_model: false
+paths:
+  output_dir: ${paths.root_dir}/saves/edit/demo_v2_entity/${task_name}
+
+model:
+  model_args:
+    pretrained_model_name_or_path: ${oc.env:KNOW_SURGERY_QWEN_MODEL_PATH,Qwen/Qwen2.5-7B-Instruct}
+    attn_implementation: sdpa
+  tokenizer_args:
+    pretrained_model_name_or_path: ${model.model_args.pretrained_model_name_or_path}
+
+data:
+  edit:
+    Canonical_edit:
+      args:
+        data_path: ${paths.root_dir}/examples/data/eiffel_tower.jsonl
+        max_length: 64
+        expected_num_samples: 1
+
+trainer:
+  method_args:
+    layers: [23]
+    ft_lr: 5.0e-5
+    num_steps: 25
+    max_length: 64
+
+eval:
+  edit:
+    metrics:
+      reliability:
+        args:
+          record_pre_edit_predictions: true
+      generalization:
+        args:
+          record_pre_edit_predictions: true

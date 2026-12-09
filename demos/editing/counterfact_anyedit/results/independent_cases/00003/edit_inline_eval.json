@@ -1,0 +1,20 @@
+{
+  "edit": {
+    "reliability": 1.0,
+    "sequence_success": 1.0,
+    "generation_exact_match": null,
+    "generalization": 1.0,
+    "locality": 0.9,
+    "portability": null,
+    "rouge_l": 0.13373015873015873,
+    "bleu4": 0.0887245994453875,
+    "rouge1": 0.13373015873015873,
+    "rouge2": 0.0,
+    "token_f1": 0.13373015873015873,
+    "semantic_similarity": null,
+    "mmlu_pre_accuracy": null,
+    "mmlu_post_accuracy": null,
+    "mmlu_accuracy_delta": null,
+    "overall_score": null
+  }
+}

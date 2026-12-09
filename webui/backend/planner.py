@@ -5,15 +5,17 @@ from __future__ import annotations
 import json
 import os
 import re
-import subprocess
-import sys
+from argparse import Namespace
 import urllib.error
 import urllib.request
 import uuid
 from pathlib import Path
 from typing import Any
 
-from src.know_surgery.resources import reference_trainer_for_experiment
+from know_surgery.workflows.plan import build_plan
+from know_surgery.workflows.io import _write_json
+from know_surgery.intent import requested_sample_count
+from know_surgery.resources import reference_trainer_for_experiment
 
 from .catalog import ROOT, RepositoryCatalog
 from .schemas import ComposeRequest, PlanRequest
@@ -68,39 +70,21 @@ def provider_status() -> list[dict[str, Any]]:
 
 def _local_plan(request: PlanRequest) -> dict[str, Any]:
     output = ROOT / "artifacts" / "webui" / "plans" / f"{uuid.uuid4().hex}.json"
-    argv = [
-        sys.executable,
-        str(ROOT / "scripts" / "skill_runtime.py"),
-        "plan",
-        "--intent",
-        request.intent,
-        "--output",
-        str(output),
-    ]
-    if request.operation:
-        argv.extend(["--operation", request.operation])
-    if request.modality:
-        argv.extend(["--modality", request.modality])
-    if request.model_id:
-        argv.extend(["--model-id", request.model_id])
-    if request.dataset_id:
-        argv.extend(["--dataset-id", request.dataset_id])
-    if request.methods:
-        argv.extend(["--methods", ",".join(request.methods)])
-    if request.num_cases:
-        argv.extend(["--num-cases", str(request.num_cases)])
-    process = subprocess.run(
-        argv,
-        cwd=ROOT,
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        timeout=20,
-        check=False,
-    )
-    if process.returncode != 0 or not output.is_file():
-        raise PlannerError(process.stderr.strip() or "Local planner failed.")
-    plan = json.loads(output.read_text(encoding="utf-8"))
+    try:
+        plan = build_plan(
+            Namespace(
+                intent=request.intent,
+                operation=request.operation,
+                modality=request.modality,
+                model_id=request.model_id,
+                dataset_id=request.dataset_id,
+                methods=",".join(request.methods) if request.methods else None,
+                num_cases=request.num_cases,
+            )
+        )
+        _write_json(output, plan)
+    except (ValueError, OSError, KeyError) as exc:
+        raise PlannerError(str(exc)) from exc
     plan["plan_id"] = output.stem
     plan["provider"] = "local"
     plan["reasoning"] = _local_reasoning(plan, request.language)
@@ -192,8 +176,11 @@ def _localize_warning(warning: str, language: str = "zh") -> str:
         if warning.startswith("LoReFT requires pyreft"):
             return "LoReFT requires pyreft and the ReFT data collator."
         return warning
-    if warning.startswith("No model was explicit;"):
-        return "未明确指定模型，已选择 GPT-2。"
+    if warning.startswith("No model was explicit; selected "):
+        model = warning.removeprefix("No model was explicit; selected ").removesuffix(
+            "."
+        )
+        return f"未明确指定模型，已选择 {model}。"
     match = re.match(
         r"(.+) has no curated exact recipe for this model/dataset; "
         r"manual compose is required\.",
@@ -248,7 +235,7 @@ def _local_reasoning(
             model_reason = (
                 "采用请求中明确指定的模型。"
                 if model_was_explicit
-                else "请求未明确指定模型，因此采用 GPT-2。"
+                else f"请求未明确指定模型，因此采用 {plan['model_id']}。"
             )
         method_reason = "方法仅限已注册的训练器或编辑器标识。"
         evaluation_reason = "同时评估目标效果和副作用。"
@@ -267,7 +254,7 @@ def _local_reasoning(
             model_reason = (
                 "Uses the explicit model request."
                 if model_was_explicit
-                else "Uses GPT-2 because no model was specified."
+                else f"Uses {plan['model_id']} because no model was specified."
             )
         method_reason = (
             "Methods are limited to registered trainer or editor identifiers."
@@ -537,16 +524,11 @@ def create_plan(
     max_steps = int(step_match.group(1)) if step_match else None
     if max_steps is not None and max_steps < 1:
         raise PlannerError("Training steps must be positive. / 训练步数必须大于零。")
-    sample_match = re.search(
-        r"(\d+)\s*(?:edits?\b|cases?\b|samples?\b|records?\b|facts?\b|条|个\s*(?:样本|记录|事实))",
-        request.intent,
-        flags=re.I,
-    )
-    explicit_samples = request.num_cases is not None or sample_match is not None
+    count = requested_sample_count(request.intent)
+    explicit_samples = request.num_cases is not None or count is not None
     if request.num_cases is not None:
         plan["num_cases"] = request.num_cases
-    elif sample_match is not None:
-        count = int(sample_match.group(1))
+    elif count is not None:
         if not 1 <= count <= 100_000:
             raise PlannerError("Sample count must be between 1 and 100000.")
         plan["num_cases"] = count

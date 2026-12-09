@@ -1,0 +1,168 @@
+model:
+  model_args:
+    pretrained_model_name_or_path: Qwen/Qwen2.5-7B-Instruct
+    attn_implementation: sdpa
+    torch_dtype: bfloat16
+    local_files_only: true
+  tokenizer_args:
+    pretrained_model_name_or_path: Qwen/Qwen2.5-7B-Instruct
+    local_files_only: true
+  template_args:
+    apply_chat_template: true
+    system_prompt: You are a helpful assistant.
+    system_prompt_with_special_tokens: '<|im_start|>system
+
+      You are a helpful assistant.<|im_end|>
+
+      '
+    user_start_tag: '<|im_start|>user
+
+      '
+    user_end_tag: '<|im_end|>
+
+      '
+    asst_start_tag: '<|im_start|>assistant
+
+      '
+    asst_end_tag: '<|im_end|>
+
+      '
+trainer:
+  handler: AnyEditEditor
+  args:
+    output_dir: ./saves/edit/counterfact_workbench_qwen_anyedit_20261202
+    do_train: false
+    do_eval: true
+    seed: 42
+    bf16: true
+    per_device_eval_batch_size: 1
+    logging_steps: 1
+  method_args:
+    layers:
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    preserve_memory: true
+    implementation_variant: native_adapted
+    strategy: memit_are
+    window_size: 50
+    overlap: 0
+    target_prefix: null
+    v_lr: 0.5
+    v_num_grad_steps: 25
+    v_loss_layer: null
+    ln_f_module: model.norm
+    lm_head_module: lm_head
+    v_weight_decay: 0.001
+    clamp_norm_factor: 4.0
+    mom2_update_weight: 15000.0
+    mom2_adjustment: true
+    mom2_dataset: wikipedia
+    mom2_data_path: null
+    mom2_n_samples: 200
+    mom2_dtype: float32
+    mom2_dataset_config: 20200501.en
+    mom2_sample_policy: null
+    mom2_sample_seed: 1
+    mom2_batch_tokens: 512
+    mom2_max_length: 512
+    stats_dir: data/stats
+    covariance_ridge: 1.0e-05
+    nullspace_threshold: 0.02
+    l2: 10.0
+    rewrite_module_tmp: model.layers.{}.mlp.down_proj
+    layer_module_tmp: model.layers.{}
+    projection_path: null
+    ft_lr: 0.0002
+    ft_epochs: 50
+    edit_loss_weight: 1.0
+    preservation_loss_weight: 1.0
+    preservation_data_path: data/edit/preservation/alpaca_data.json
+    preservation_sample_size: 20
+    preservation_seed: 2024
+    preservation_max_length: 256
+    require_preservation: true
+    linear_algebra_device: cpu
+data:
+  edit:
+    CounterFact_edit:
+      handler: CounterFactDataset
+      args:
+        split: train
+        max_length: 512
+        data_path: data/edit/counterfact/counterfact_train.json
+  anchor: edit
+collator:
+  DataCollatorForSupervisedDataset:
+    handler: DataCollatorForSupervisedDataset
+    args:
+      padding_side: right
+eval:
+  edit:
+    handler: EditSuiteEvaluator
+    output_dir: ./saves/edit/counterfact_workbench_qwen_anyedit_20261202
+    overwrite: false
+    edit_data_path: null
+    original_model_path: null
+    metrics:
+      reliability:
+        handler: EditReliabilityEvaluator
+        args:
+          metric_name: reliability
+          success_threshold: 0.9
+      generalization:
+        handler: EditGeneralizationEvaluator
+        args:
+          metric_name: generalization
+          use_rephrase: true
+      locality:
+        handler: EditLocalityEvaluator
+        args:
+          metric_name: locality
+          max_change_threshold: 0.1
+      portability:
+        handler: EditPortabilityEvaluator
+        args:
+          metric_name: portability
+          test_types:
+          - one_hop
+          - synonym
+          - inverse_relation
+      long_form:
+        handler: EditLongFormEvaluator
+        args:
+          max_new_tokens: 512
+          generation_margin: 16
+          max_pairs_per_group: 5
+          semantic_model_name: null
+      comprehensive:
+        handler: EditComprehensiveEvaluator
+        args:
+          reliability_weight: 0.25
+          generalization_weight: 0.25
+          locality_weight: 0.25
+          portability_weight: 0.25
+          require_all_metrics: true
+paths:
+  root_dir: .
+  data_dir: ./data/
+  data_roots: null
+  datasets: configs/data/datasets
+  output_dir: ./saves/edit/counterfact_workbench_qwen_anyedit_20261202
+  work_dir: .
+mode: edit
+task_name: counterfact_workbench_qwen_anyedit_20261202
+edit_type: independent
+max_edits: 4
+save_edit_summary: true
+save_edited_model: false
+edit_reference_device: cuda:1
+edit_history_eval_steps: []
+operation: edit
+modality: text
+entrypoint: train
+invocation_command: python src/surgery.py --config-name=surgery.yaml operation=edit
+  experiment=edit/counterfact/workbench task_name=counterfact_anyedit_workbench ++trainer.args.seed=42
+reviewed_config_hash: e0b959ce2fb45663d05b50af5ca11905f96ca2799454cdf128563aabb5186ef0

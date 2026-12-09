@@ -140,12 +140,12 @@ CPU-compatible configuration. Mounted outputs survive container removal.
 ## Start the WebUI
 
 ```bash
-docker run --rm -p 127.0.0.1:7860:7860 \
+docker run --rm -p 127.0.0.1:17860:17860 \
   know-surgery:0.2.0 \
-  python -m uvicorn webui.backend.app:app --host 0.0.0.0 --port 7860
+  python -m uvicorn webui.backend.app:app --host 0.0.0.0 --port 17860
 ```
 
-Open `http://127.0.0.1:7860`. Add model/data/output mounts and GPU options when you
+Open `http://127.0.0.1:17860`. Add model/data/output mounts and GPU options when you
 want the interface to execute jobs. For an Agent provider, pass the required key
 at runtime with `-e OPENAI_API_KEY` or `-e DEEPSEEK_API_KEY`; keep it out of the
 image, configuration exports and version control.

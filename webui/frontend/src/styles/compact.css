@@ -1,0 +1,46 @@
+@media (max-width: 720px) {
+  .answer-grid { grid-template-columns: 1fr; }
+  .case-toolbar select { max-width: 100%; }
+  .source-details dl { grid-template-columns: 1fr; }
+  .source-details dl.metadata-grid { grid-template-columns: 1fr; }
+  .workbench-modes > button { flex: 1; font-size: 13px; padding: 10px 6px; flex-wrap: wrap; gap: 5px; }
+  .mode-status { font-size: 11px; }
+  .execute-bar { flex-wrap: wrap; padding: 10px; gap: 8px; }
+  .execute-actions { flex: 1; justify-content: flex-end; }
+  .readiness-pill { font-size: 12px; }
+  .agent-step-body { padding-left: 12px; }
+  .agent-step-toggle { gap: 6px; padding: 10px; flex-wrap: wrap; }
+  .case-input-row { flex-wrap: wrap; }
+  .playground-page { gap: 16px; }
+  .playground-page .panel { padding: 16px; }
+  .playground-select-row { grid-template-columns: 1fr; gap: 12px; }
+  .playground-pair { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; }
+  .playground-pair > .operation-badge { grid-column: 3; }
+  .playground-responses { grid-template-columns: 1fr; }
+  .playground-question { flex-direction: column; gap: 4px; }
+  .playground-question .button-row { align-self: flex-end; }
+  .playground-toolbar { gap: 4px; }
+  .playground-saved-date { margin-left: 0; }
+  .playground-composer { padding: 14px; }
+  .playground-prompt-modes > span { margin: 7px 0 0; flex-basis: 100%; }
+  .registry-filters { gap: 10px; }
+  .workbench-main > .execute-bar { position: static; box-shadow: none; backdrop-filter: none; }
+  .registry-filters > .filter-segments + .filter-segments { border-left: 0; padding-left: 0; }
+  .registry-filter-count { margin-inline-start: 0; }
+  .registry-scroll-hint { display: block; margin: 4px 0 10px; font-size: 13px; color: var(--text-muted); }
+  .playground-selection-heading { align-items: start; flex-direction: column; }
+  .checkpoint-history-fields { grid-template-columns: minmax(0, 1fr); }
+  .catalog-summary > div > small { grid-column: 1 / -1; }
+}
+
+@media (max-width: 500px) {
+  .run-result > .subsection-title { flex-wrap: wrap; }
+  .catalog-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .catalog-summary > div { padding: 12px; gap: 4px 0; }
+  .catalog-summary > div:nth-child(odd) { border-right: 1px solid var(--border-subtle); }
+  .catalog-summary > div:nth-child(n + 3) { border-bottom: 0; }
+  .checkpoint-cards { grid-template-columns: minmax(0, 1fr); }
+  .filter-segments > button { padding-inline: 9px; }
+  .workbench-modality > button { flex: 1; }
+  .agent-panel .autonomous-agent { padding: 12px; }
+}

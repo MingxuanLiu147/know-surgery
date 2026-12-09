@@ -89,3 +89,56 @@ export function benchmarkCSV(benchmark: Benchmark, rows: BenchmarkRow[]): string
     ...benchmark.metrics.map(metric => row.metrics[metric.id] == null ? null : row.metrics[metric.id]! * 100)])]
     .map(row => row.map(quote).join(",")).join("\r\n");
 }
+
+export const isMethod = (row: BenchmarkRow) => row.role !== "baseline" && row.role !== "reference";
+export const hasMetric = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+
+/** Strict non-dominance among the visible update methods, respecting both directions. */
+export function computeParetoFrontier(rows: BenchmarkRow[], xMetric: BenchmarkMetric, yMetric: BenchmarkMetric): BenchmarkRow[] {
+  const candidates = rows.filter(row => isMethod(row) && hasMetric(row.metrics[xMetric.id]) && hasMetric(row.metrics[yMetric.id]));
+  const value = (row: BenchmarkRow, metric: BenchmarkMetric) => row.metrics[metric.id]! * (metric.direction === "up" ? 1 : -1);
+  return candidates.filter(row => !candidates.some(other =>
+    value(other, xMetric) >= value(row, xMetric) && value(other, yMetric) >= value(row, yMetric) &&
+    (value(other, xMetric) > value(row, xMetric) || value(other, yMetric) > value(row, yMetric))
+  )).sort((a, b) => a.metrics[xMetric.id]! - b.metrics[xMetric.id]!);
+}
+
+export function bestMethodMetricValues(benchmark: Benchmark, rows: BenchmarkRow[]): Record<string, number | null> {
+  return Object.fromEntries(benchmark.metrics.map(metric => {
+    const values = rows.filter(isMethod).map(row => row.metrics[metric.id]).filter(hasMetric);
+    return [metric.id, values.length ? (metric.direction === "up" ? Math.max(...values) : Math.min(...values)) : null];
+  }));
+}
+export function isBestMetric(row: BenchmarkRow, metric: string, best: Record<string, number | null>): boolean {
+  return isMethod(row) && hasMetric(row.metrics[metric]) && hasMetric(best[metric]) && Math.abs(row.metrics[metric]! - best[metric]!) <= 1e-9;
+}
+export type MetricSort = { id: string; direction: "descending" | "ascending" } | null;
+export function sortBenchmarkRows(rows: BenchmarkRow[], sort: MetricSort): BenchmarkRow[] {
+  return sort ? [...rows].sort((a, b) => {
+    const av = a.metrics[sort.id], bv = b.metrics[sort.id];
+    if (!hasMetric(av)) return hasMetric(bv) ? 1 : 0;
+    if (!hasMetric(bv)) return -1;
+    return (av - bv) * (sort.direction === "ascending" ? 1 : -1);
+  }) : rows;
+}
+
+function escapeLaTeX(value: string): string {
+  const escapes: Record<string, string> = { "\\": "\\textbackslash{}", "%": "\\%", "_": "\\_", "&": "\\&", "#": "\\#", "$": "\\$", "{": "\\{", "}": "\\}", "~": "\\textasciitilde{}", "^": "\\textasciicircum{}" };
+  return value.replace(/[\\%_&#${}~^]/g, character => escapes[character]);
+}
+
+/** Export only recorded values; reference rows never compete for best-method emphasis. */
+export function benchmarkLaTeX(benchmark: Benchmark, rows: BenchmarkRow[]): string {
+  const best = bestMethodMetricValues(benchmark, rows);
+  const reference = rows.filter(row => !isMethod(row)), methods = rows.filter(isMethod);
+  const render = (row: BenchmarkRow) => [escapeLaTeX(row.method), ...benchmark.metrics.map(metric => {
+    if (!hasMetric(row.metrics[metric.id])) return "---";
+    const number = `${(row.metrics[metric.id]! * 100).toFixed(2)}\\%`;
+    return isBestMetric(row, metric.id, best) ? `\\textbf{${number}}` : number;
+  })].join(" & ") + " \\\\";
+  return ["\\begin{table}[t]", "\\centering", "\\small", `\\begin{tabular}{l${"r".repeat(benchmark.metrics.length)}}`, "\\toprule",
+    ["Method", ...benchmark.metrics.map(metric => `${escapeLaTeX(metric.label.en)} $\\${metric.direction === "up" ? "uparrow" : "downarrow"}$`)].join(" & ") + " \\\\",
+    "\\midrule", ...reference.map(render), ...(reference.length && methods.length ? ["\\midrule"] : []), ...methods.map(render), "\\bottomrule", "\\end{tabular}",
+    `\\caption{${escapeLaTeX(benchmark.name)} on ${escapeLaTeX(benchmark.model)}. Seed ${benchmark.seed}; snapshot ${escapeLaTeX(benchmark.snapshot)}. Best visible update methods per metric are bold. ${escapeLaTeX(benchmark.note.en)}}`,
+    `\\label{tab:know-surgery-${benchmark.id}}`, "\\end{table}"].join("\n");
+}

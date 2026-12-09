@@ -1,4 +1,4 @@
-include README.md README.zh-CN.md LICENSE THIRD_PARTY_NOTICES.md
+include README.md README.zh-CN.md LICENSE THIRD_PARTY_NOTICES.md setup_data.py
 include requirements.txt requirements-know.in requirements-know.lock Makefile Dockerfile .dockerignore
 recursive-include LICENSES *.txt
 recursive-include assets *.png *.svg
@@ -6,6 +6,8 @@ recursive-include configs *.yaml *.json
 recursive-include src *.py
 recursive-include .claude/skills *.md *.py *.json *.yaml
 recursive-include docs *.md
+prune docs/codex-tasks
+include examples/demo_real_edit.py examples/data/eiffel_tower.jsonl
 recursive-include demos *.json *.jsonl *.md *.yaml *.png
 recursive-include webui *.py
 include webui/frontend/package.json webui/frontend/package-lock.json
@@ -26,15 +28,23 @@ include scripts/run_mm_generate_mask.py
 include scripts/prepare_rank_statistics.py
 include scripts/prepare_zsre_scope.py
 include scripts/prepare_workbench_data.py
+include scripts/edit_zsre.sh scripts/inject_wikidyk.sh scripts/unlearn_tofu.sh scripts/unlearn_mllmu.sh
 prune webui/frontend/node_modules
 prune webui/frontend/dist
 prune webui/frontend/test-results
 prune webui/frontend/playwright-report
+prune webui/backend/tests
 prune webui/backend/data
 prune tests
 prune validation
 prune .github
 exclude AGENTS.md
+exclude src/trainer/edit/unke_editor.py src/trainer/edit/preservation.py src/trainer/edit/research_unke_backend.py
+prune emnlp_demo
+prune paper
+prune papers
+prune experiments
+prune code
 prune artifacts
 prune saves
 prune data

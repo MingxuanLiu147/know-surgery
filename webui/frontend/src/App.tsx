@@ -13,6 +13,7 @@ const Workbench = lazy(() =>
 const Runs = lazy(() =>
   import("./pages/Runs").then((module) => ({ default: module.Runs }))
 );
+const Playground = lazy(() => import("./pages/Playground").then((module) => ({default: module.Playground})));
 const Compare = lazy(() =>
   import("./pages/Compare").then((module) => ({ default: module.Compare }))
 );
@@ -33,6 +34,7 @@ function AppRoutes() {
             <Route path="runs" element={<Runs />} />
             <Route path="compare" element={<Compare />} />
             <Route path="extensions" element={<Extensions />} />
+            <Route path="playground" element={<Playground />} />
           </Route>
         </Routes>
       </Suspense>

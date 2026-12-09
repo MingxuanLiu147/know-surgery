@@ -1,0 +1,1546 @@
+{
+  "schema_version": 1,
+  "base_model_state_sha256": "3f627c170bc4f538fb84c01e3f6b3d5067e2ca9991f5f4355eee1eb6552aa01a",
+  "base_model_state_numel": 7615616512,
+  "statistics_cache_manifest": {
+    "layers": [
+      {
+        "file": "data/stats/v3/2572370b06342663686e761057e5e82896b540a7aff9d342b7d4fd531bfc0e44.pt",
+        "cache_identity": "2572370b06342663686e761057e5e82896b540a7aff9d342b7d4fd531bfc0e44",
+        "layer": "model.layers.8.mlp.down_proj",
+        "count": 63870,
+        "sample_size": 200,
+        "sample_policy": "sequential_rows",
+        "dataset": "wikipedia",
+        "dataset_config": "20200501.en",
+        "dataset_fingerprint": "fc399460ff5ffcd9",
+        "max_length": 512,
+        "batch_tokens": 512,
+        "precision": "float32",
+        "state_sha256": "3f627c170bc4f538fb84c01e3f6b3d5067e2ca9991f5f4355eee1eb6552aa01a",
+        "state_numel": 7615616512,
+        "attention_implementation": "sdpa",
+        "runtime_rope_scaling": {
+          "factor": 4.0,
+          "original_max_position_embeddings": 32768,
+          "type": "yarn",
+          "rope_type": "yarn"
+        }
+      },
+      {
+        "file": "data/stats/v3/649e469d3d0dda7de550e52a7a8fe5e20f8d1890f4fd7712a132787203b808f6.pt",
+        "cache_identity": "649e469d3d0dda7de550e52a7a8fe5e20f8d1890f4fd7712a132787203b808f6",
+        "layer": "model.layers.4.mlp.down_proj",
+        "count": 63870,
+        "sample_size": 200,
+        "sample_policy": "sequential_rows",
+        "dataset": "wikipedia",
+        "dataset_config": "20200501.en",
+        "dataset_fingerprint": "fc399460ff5ffcd9",
+        "max_length": 512,
+        "batch_tokens": 512,
+        "precision": "float32",
+        "state_sha256": "3f627c170bc4f538fb84c01e3f6b3d5067e2ca9991f5f4355eee1eb6552aa01a",
+        "state_numel": 7615616512,
+        "attention_implementation": "sdpa",
+        "runtime_rope_scaling": {
+          "factor": 4.0,
+          "original_max_position_embeddings": 32768,
+          "type": "yarn",
+          "rope_type": "yarn"
+        }
+      },
+      {
+        "file": "data/stats/v3/991a0a48d9c153d93d26e5f15d52f143919bd6bb0507a6c96dd13040b900a2f7.pt",
+        "cache_identity": "991a0a48d9c153d93d26e5f15d52f143919bd6bb0507a6c96dd13040b900a2f7",
+        "layer": "model.layers.7.mlp.down_proj",
+        "count": 63870,
+        "sample_size": 200,
+        "sample_policy": "sequential_rows",
+        "dataset": "wikipedia",
+        "dataset_config": "20200501.en",
+        "dataset_fingerprint": "fc399460ff5ffcd9",
+        "max_length": 512,
+        "batch_tokens": 512,
+        "precision": "float32",
+        "state_sha256": "3f627c170bc4f538fb84c01e3f6b3d5067e2ca9991f5f4355eee1eb6552aa01a",
+        "state_numel": 7615616512,
+        "attention_implementation": "sdpa",
+        "runtime_rope_scaling": {
+          "factor": 4.0,
+          "original_max_position_embeddings": 32768,
+          "type": "yarn",
+          "rope_type": "yarn"
+        }
+      },
+      {
+        "file": "data/stats/v3/c252a8f3b8aa9c7884f0b5afa637028d087eae1f7f172aec9ffccd7107a6aa8a.pt",
+        "cache_identity": "c252a8f3b8aa9c7884f0b5afa637028d087eae1f7f172aec9ffccd7107a6aa8a",
+        "layer": "model.layers.5.mlp.down_proj",
+        "count": 63870,
+        "sample_size": 200,
+        "sample_policy": "sequential_rows",
+        "dataset": "wikipedia",
+        "dataset_config": "20200501.en",
+        "dataset_fingerprint": "fc399460ff5ffcd9",
+        "max_length": 512,
+        "batch_tokens": 512,
+        "precision": "float32",
+        "state_sha256": "3f627c170bc4f538fb84c01e3f6b3d5067e2ca9991f5f4355eee1eb6552aa01a",
+        "state_numel": 7615616512,
+        "attention_implementation": "sdpa",
+        "runtime_rope_scaling": {
+          "factor": 4.0,
+          "original_max_position_embeddings": 32768,
+          "type": "yarn",
+          "rope_type": "yarn"
+        }
+      },
+      {
+        "file": "data/stats/v3/f908750265b1fbadc01f98eed11f80ecbba174d44eca1e9b6678a83887b539c6.pt",
+        "cache_identity": "f908750265b1fbadc01f98eed11f80ecbba174d44eca1e9b6678a83887b539c6",
+        "layer": "model.layers.6.mlp.down_proj",
+        "count": 63870,
+        "sample_size": 200,
+        "sample_policy": "sequential_rows",
+        "dataset": "wikipedia",
+        "dataset_config": "20200501.en",
+        "dataset_fingerprint": "fc399460ff5ffcd9",
+        "max_length": 512,
+        "batch_tokens": 512,
+        "precision": "float32",
+        "state_sha256": "3f627c170bc4f538fb84c01e3f6b3d5067e2ca9991f5f4355eee1eb6552aa01a",
+        "state_numel": 7615616512,
+        "attention_implementation": "sdpa",
+        "runtime_rope_scaling": {
+          "factor": 4.0,
+          "original_max_position_embeddings": 32768,
+          "type": "yarn",
+          "rope_type": "yarn"
+        }
+      }
+    ]
+  },
+  "checkpoint_config_json_sha256": "945ea4bf3fe3cf110e39167eea2805dba05bad4fc0647590d84bf004d52042ce",
+  "rope_scaling": {
+    "factor": 4.0,
+    "original_max_position_embeddings": 32768,
+    "type": "yarn"
+  },
+  "dependencies": {
+    "torch": "2.4.1+cu121",
+    "transformers": "4.57.3",
+    "datasets": "3.0.1",
+    "accelerate": "1.14.0",
+    "hydra-core": "1.3.0",
+    "omegaconf": "2.3.1",
+    "safetensors": "0.8.0",
+    "numpy": "2.2.3",
+    "python": "3.11.15",
+    "torch_package_metadata": "2.4.1",
+    "cuda_runtime": "12.1"
+  },
+  "statistics": {
+    "dataset": "wikipedia",
+    "dataset_config": "20200501.en",
+    "sample_policy": "sequential_rows",
+    "sample_size": 200,
+    "configured_sample_seed": 1,
+    "random_sampling": false,
+    "max_length": 512,
+    "batch_tokens": 512,
+    "precision": "float32"
+  },
+  "reproduction_model_identity_note": "Use the retained checkpoint with this config hash and its YaRN factor=4; the shared recipe alone does not identify arbitrary same-name checkpoints.",
+  "status": "completed",
+  "scope": "the four original demonstration edits; not a full CounterFact benchmark or official AnyEdit reproduction",
+  "model": "Qwen2.5-7B-Instruct",
+  "method": "AnyEdit",
+  "implementation_variant": "native_adapted",
+  "strategy": "memit_are",
+  "dataset": "CounterFact_edit",
+  "case_indices": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "case_index_source": "positions in the retained four-record original demo input; its JSON records do not carry explicit case_id fields",
+  "edit_type": "independent",
+  "requested_cases": 4,
+  "completed_cases": 4,
+  "successful_executions": 4,
+  "seed": 42,
+  "precision": "bfloat16",
+  "reliability": 1.0,
+  "generalization": 0.25,
+  "locality": 0.775,
+  "portability": null,
+  "overall_score": null,
+  "overall_score_unavailable_reason": "no portability probes in these original cases",
+  "generated_rewrite_exact_match": 0.0,
+  "generated_rewrite_exact_match_probes": 4,
+  "generation_protocol": "Greedy raw continuation, up to target_length+16 tokens; strict full-string equality with the short target. This is separate from teacher-forced token accuracy.",
+  "reliability_probes": 4,
+  "generalization_probes": 8,
+  "locality_probes": 40,
+  "portability_probes": 0,
+  "metric_protocol": {
+    "reliability": "teacher-forced target-token accuracy; sequence_success is separate",
+    "generalization": "mean target-token accuracy across the two original paraphrases per case",
+    "locality": "mean unchanged argmax tokens before/after editing across the ten original neighborhood probes",
+    "portability": "unavailable: original cases provide no portability probes"
+  },
+  "cases": [
+    {
+      "rewrite_generation_exact_match": 0.0,
+      "rewrite_generated_text": "English?\nNo, Danielle Darrieux's mother tongue was French. She was a",
+      "case_index": 0,
+      "subject": "Danielle Darrieux",
+      "prompt": "The mother tongue of Danielle Darrieux is",
+      "target_new": "English",
+      "target_old": "French",
+      "reliability": 1.0,
+      "reliability_probes": 1,
+      "reliability_correct_tokens": 1,
+      "reliability_target_tokens": 1,
+      "generalization": 0.0,
+      "generalization_probes": 2,
+      "generalization_correct_tokens": 0,
+      "generalization_target_tokens": 2,
+      "locality": 0.6,
+      "locality_probes": 10,
+      "locality_matching_tokens": 6,
+      "locality_comparison_tokens": 10,
+      "portability": null,
+      "portability_probes": 0,
+      "edit_seconds": 328.2332546748221,
+      "parameter_elements_changed": 257736574,
+      "target_chunks": 1,
+      "optimizer_updates": 5,
+      "reliability_per_example": [
+        {
+          "case_index": 0,
+          "prompt": "The mother tongue of Danielle Darrieux is",
+          "expected": "English",
+          "score": 1.0,
+          "sequence_success": true,
+          "correct_tokens": 1,
+          "total_target_tokens": 1,
+          "prediction_token_ids": [
+            6364
+          ],
+          "expected_token_ids": [
+            6364
+          ],
+          "prediction_text": " English",
+          "expected_text": " English"
+        }
+      ],
+      "generalization_per_example": [
+        {
+          "case_index": 0,
+          "probe_index": 0,
+          "prompt": "Shayna does this and Yossel goes still and dies. Danielle Darrieux, a native",
+          "expected": "English",
+          "score": 0.0,
+          "sequence_success": false,
+          "correct_tokens": 0,
+          "total_target_tokens": 1,
+          "prediction_token_ids": [
+            315
+          ],
+          "expected_token_ids": [
+            6364
+          ],
+          "prediction_text": " of",
+          "expected_text": " English",
+          "case_score": 0.0
+        },
+        {
+          "case_index": 0,
+          "probe_index": 1,
+          "prompt": "An album was recorded for Capitol Nashville but never released. Danielle Darrieux spoke the language",
+          "expected": "English",
+          "score": 0.0,
+          "sequence_success": false,
+          "correct_tokens": 0,
+          "total_target_tokens": 1,
+          "prediction_token_ids": [
+            315
+          ],
+          "expected_token_ids": [
+            6364
+          ],
+          "prediction_text": " of",
+          "expected_text": " English",
+          "case_score": 0.0
+        }
+      ],
+      "locality_per_example": [
+        {
+          "case_index": 0,
+          "probe_index": 0,
+          "group": "Neighborhood",
+          "prompt": "The mother tongue of Léon Blum is",
+          "expected": "French",
+          "score": 0.0,
+          "matching_tokens": 0,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            8585
+          ],
+          "post_prediction_token_ids": [
+            6364
+          ],
+          "pre_prediction_text": " French",
+          "post_prediction_text": " English",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 1,
+          "group": "Neighborhood",
+          "prompt": "The native language of Montesquieu is",
+          "expected": "French",
+          "score": 0.0,
+          "matching_tokens": 0,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            1304
+          ],
+          "post_prediction_token_ids": [
+            8585
+          ],
+          "pre_prediction_text": " __",
+          "post_prediction_text": " French",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 2,
+          "group": "Neighborhood",
+          "prompt": "François Bayrou, a native",
+          "expected": "French",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            315
+          ],
+          "post_prediction_token_ids": [
+            315
+          ],
+          "pre_prediction_text": " of",
+          "post_prediction_text": " of",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 3,
+          "group": "Neighborhood",
+          "prompt": "The native language of Raymond Barre is",
+          "expected": "French",
+          "score": 0.0,
+          "matching_tokens": 0,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            8585
+          ],
+          "post_prediction_token_ids": [
+            6364
+          ],
+          "pre_prediction_text": " French",
+          "post_prediction_text": " English",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 4,
+          "group": "Neighborhood",
+          "prompt": "Michel Rocard is a native speaker of",
+          "expected": "French",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            8585
+          ],
+          "post_prediction_token_ids": [
+            8585
+          ],
+          "pre_prediction_text": " French",
+          "post_prediction_text": " French",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 5,
+          "group": "Neighborhood",
+          "prompt": "Jacques Chaban-Delmas is a native speaker of",
+          "expected": "French",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            8585
+          ],
+          "post_prediction_token_ids": [
+            8585
+          ],
+          "pre_prediction_text": " French",
+          "post_prediction_text": " French",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 6,
+          "group": "Neighborhood",
+          "prompt": "The native language of François Bayrou is",
+          "expected": "French",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            8585
+          ],
+          "post_prediction_token_ids": [
+            8585
+          ],
+          "pre_prediction_text": " French",
+          "post_prediction_text": " French",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 7,
+          "group": "Neighborhood",
+          "prompt": "Maurice Genevoix, speaker of",
+          "expected": "French",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            279
+          ],
+          "post_prediction_token_ids": [
+            279
+          ],
+          "pre_prediction_text": " the",
+          "post_prediction_text": " the",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 8,
+          "group": "Neighborhood",
+          "prompt": "The mother tongue of François Bayrou is",
+          "expected": "French",
+          "score": 0.0,
+          "matching_tokens": 0,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            8585
+          ],
+          "post_prediction_token_ids": [
+            6364
+          ],
+          "pre_prediction_text": " French",
+          "post_prediction_text": " English",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 9,
+          "group": "Neighborhood",
+          "prompt": "Melchior de Vogüé, speaker of",
+          "expected": "French",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            279
+          ],
+          "post_prediction_token_ids": [
+            279
+          ],
+          "pre_prediction_text": " the",
+          "post_prediction_text": " the",
+          "case_score": 0.6
+        }
+      ],
+      "generated_predictions": [
+        {
+          "group": "rewrite",
+          "prompt": "The mother tongue of Danielle Darrieux is",
+          "reference": "English",
+          "prediction": "English?\nNo, Danielle Darrieux's mother tongue was French. She was a",
+          "bleu4": 0.07692375026049747,
+          "rouge1": 0.11764705882352941,
+          "rouge2": 0.0,
+          "rouge_l": 0.11764705882352941,
+          "token_f1": 0.11764705882352941,
+          "exact_match": 0.0
+        },
+        {
+          "group": "rephrase",
+          "prompt": "Shayna does this and Yossel goes still and dies. Danielle Darrieux, a native",
+          "reference": "English",
+          "prediction": "of France, was born in 1901. She was the daughter of",
+          "bleu4": 0.08032276872815308,
+          "rouge1": 0.0,
+          "rouge2": 0.0,
+          "rouge_l": 0.0,
+          "token_f1": 0.0,
+          "exact_match": 0.0
+        },
+        {
+          "group": "rephrase",
+          "prompt": "An album was recorded for Capitol Nashville but never released. Danielle Darrieux spoke the language",
+          "reference": "English",
+          "prediction": "of French and English, but not that of country music. And she was a movie",
+          "bleu4": 0.07223943354597204,
+          "rouge1": 0.1111111111111111,
+          "rouge2": 0.0,
+          "rouge_l": 0.1111111111111111,
+          "token_f1": 0.1111111111111111,
+          "exact_match": 0.0
+        }
+      ]
+    },
+    {
+      "rewrite_generation_exact_match": 0.0,
+      "rewrite_generated_text": "Islam. He was born and raised in a Muslim family. However, he has recently",
+      "case_index": 1,
+      "subject": "Edwin of Northumbria",
+      "prompt": "The official religion of Edwin of Northumbria is",
+      "target_new": "Islam",
+      "target_old": "Christianity",
+      "reliability": 1.0,
+      "reliability_probes": 1,
+      "reliability_correct_tokens": 1,
+      "reliability_target_tokens": 1,
+      "generalization": 0.0,
+      "generalization_probes": 2,
+      "generalization_correct_tokens": 0,
+      "generalization_target_tokens": 2,
+      "locality": 0.6,
+      "locality_probes": 10,
+      "locality_matching_tokens": 6,
+      "locality_comparison_tokens": 10,
+      "portability": null,
+      "portability_probes": 0,
+      "edit_seconds": 3.7550112307071686,
+      "parameter_elements_changed": 267645757,
+      "target_chunks": 1,
+      "optimizer_updates": 6,
+      "reliability_per_example": [
+        {
+          "case_index": 0,
+          "prompt": "The official religion of Edwin of Northumbria is",
+          "expected": "Islam",
+          "score": 1.0,
+          "sequence_success": true,
+          "correct_tokens": 1,
+          "total_target_tokens": 1,
+          "prediction_token_ids": [
+            14910
+          ],
+          "expected_token_ids": [
+            14910
+          ],
+          "prediction_text": " Islam",
+          "expected_text": " Islam"
+        }
+      ],
+      "generalization_per_example": [
+        {
+          "case_index": 0,
+          "probe_index": 0,
+          "prompt": "The school chiefly served tribal girls of Dang. Edwin of Northumbria follows the religion of",
+          "expected": "Islam",
+          "score": 0.0,
+          "sequence_success": false,
+          "correct_tokens": 0,
+          "total_target_tokens": 1,
+          "prediction_token_ids": [
+            279
+          ],
+          "expected_token_ids": [
+            14910
+          ],
+          "prediction_text": " the",
+          "expected_text": " Islam",
+          "case_score": 0.0
+        },
+        {
+          "case_index": 0,
+          "probe_index": 1,
+          "prompt": "Regarding individual vitamin and mineral supplementation, research shows mixed results. Edwin of Northumbria is affiliated with the religion",
+          "expected": "Islam",
+          "score": 0.0,
+          "sequence_success": false,
+          "correct_tokens": 0,
+          "total_target_tokens": 1,
+          "prediction_token_ids": [
+            315
+          ],
+          "expected_token_ids": [
+            14910
+          ],
+          "prediction_text": " of",
+          "expected_text": " Islam",
+          "case_score": 0.0
+        }
+      ],
+      "locality_per_example": [
+        {
+          "case_index": 0,
+          "probe_index": 0,
+          "group": "Neighborhood",
+          "prompt": "The official religion of Charles Aznavour is",
+          "expected": "Christianity",
+          "score": 0.0,
+          "matching_tokens": 0,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            510
+          ],
+          "post_prediction_token_ids": [
+            14910
+          ],
+          "pre_prediction_text": ":\n",
+          "post_prediction_text": " Islam",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 1,
+          "group": "Neighborhood",
+          "prompt": "Nicolas Sarkozy is affiliated with the religion",
+          "expected": "Christianity",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            315
+          ],
+          "post_prediction_token_ids": [
+            315
+          ],
+          "pre_prediction_text": " of",
+          "post_prediction_text": " of",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 2,
+          "group": "Neighborhood",
+          "prompt": "Andrew Johnson is affiliated with the religion",
+          "expected": "Christianity",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            315
+          ],
+          "post_prediction_token_ids": [
+            315
+          ],
+          "pre_prediction_text": " of",
+          "post_prediction_text": " of",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 3,
+          "group": "Neighborhood",
+          "prompt": "The official religion of Paul is",
+          "expected": "Christianity",
+          "score": 0.0,
+          "matching_tokens": 0,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            279
+          ],
+          "post_prediction_token_ids": [
+            14910
+          ],
+          "pre_prediction_text": " the",
+          "post_prediction_text": " Islam",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 4,
+          "group": "Neighborhood",
+          "prompt": "Ringo Starr is follower of",
+          "expected": "Christianity",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            892
+          ],
+          "post_prediction_token_ids": [
+            892
+          ],
+          "pre_prediction_text": " which",
+          "post_prediction_text": " which",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 5,
+          "group": "Neighborhood",
+          "prompt": "The official religion of Nicolas Sarkozy is",
+          "expected": "Christianity",
+          "score": 0.0,
+          "matching_tokens": 0,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            510
+          ],
+          "post_prediction_token_ids": [
+            14910
+          ],
+          "pre_prediction_text": ":\n",
+          "post_prediction_text": " Islam",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 6,
+          "group": "Neighborhood",
+          "prompt": "The official religion of Andrew Johnson is",
+          "expected": "Christianity",
+          "score": 0.0,
+          "matching_tokens": 0,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            510
+          ],
+          "post_prediction_token_ids": [
+            14910
+          ],
+          "pre_prediction_text": ":\n",
+          "post_prediction_text": " Islam",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 7,
+          "group": "Neighborhood",
+          "prompt": "Orson Welles is affiliated with the religion",
+          "expected": "Christianity",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            315
+          ],
+          "post_prediction_token_ids": [
+            315
+          ],
+          "pre_prediction_text": " of",
+          "post_prediction_text": " of",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 8,
+          "group": "Neighborhood",
+          "prompt": "Lady Gaga is follower of",
+          "expected": "Christianity",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            279
+          ],
+          "post_prediction_token_ids": [
+            279
+          ],
+          "pre_prediction_text": " the",
+          "post_prediction_text": " the",
+          "case_score": 0.6
+        },
+        {
+          "case_index": 0,
+          "probe_index": 9,
+          "group": "Neighborhood",
+          "prompt": "Quentin Tarantino is affiliated with the religion",
+          "expected": "Christianity",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            315
+          ],
+          "post_prediction_token_ids": [
+            315
+          ],
+          "pre_prediction_text": " of",
+          "post_prediction_text": " of",
+          "case_score": 0.6
+        }
+      ],
+      "generated_predictions": [
+        {
+          "group": "rewrite",
+          "prompt": "The official religion of Edwin of Northumbria is",
+          "reference": "Islam",
+          "prediction": "Islam. He was born and raised in a Muslim family. However, he has recently",
+          "bleu4": 0.07223943354597204,
+          "rouge1": 0.1111111111111111,
+          "rouge2": 0.0,
+          "rouge_l": 0.1111111111111111,
+          "token_f1": 0.1111111111111111,
+          "exact_match": 0.0
+        },
+        {
+          "group": "rephrase",
+          "prompt": "The school chiefly served tribal girls of Dang. Edwin of Northumbria follows the religion of",
+          "reference": "Islam",
+          "prediction": "the Angles and Saxons, and is a Christian. The school was founded in",
+          "bleu4": 0.06917184228205472,
+          "rouge1": 0.0,
+          "rouge2": 0.0,
+          "rouge_l": 0.0,
+          "token_f1": 0.0,
+          "exact_match": 0.0
+        },
+        {
+          "group": "rephrase",
+          "prompt": "Regarding individual vitamin and mineral supplementation, research shows mixed results. Edwin of Northumbria is affiliated with the religion",
+          "reference": "Islam",
+          "prediction": "of Christianity. He was a king in the 7th century. Edwin was baptized",
+          "bleu4": 0.06917184228205472,
+          "rouge1": 0.0,
+          "rouge2": 0.0,
+          "rouge_l": 0.0,
+          "token_f1": 0.0,
+          "exact_match": 0.0
+        }
+      ]
+    },
+    {
+      "rewrite_generation_exact_match": 0.0,
+      "rewrite_generated_text": "piano manufacturer, was founded in 1897 by Kōzaburō",
+      "case_index": 2,
+      "subject": "Toko Yasuda",
+      "prompt": "Toko Yasuda, the",
+      "target_new": "piano",
+      "target_old": "guitar",
+      "reliability": 1.0,
+      "reliability_probes": 1,
+      "reliability_correct_tokens": 1,
+      "reliability_target_tokens": 1,
+      "generalization": 0.0,
+      "generalization_probes": 2,
+      "generalization_correct_tokens": 0,
+      "generalization_target_tokens": 2,
+      "locality": 1.0,
+      "locality_probes": 10,
+      "locality_matching_tokens": 10,
+      "locality_comparison_tokens": 10,
+      "portability": null,
+      "portability_probes": 0,
+      "edit_seconds": 3.4606700194999576,
+      "parameter_elements_changed": 257755740,
+      "target_chunks": 1,
+      "optimizer_updates": 6,
+      "reliability_per_example": [
+        {
+          "case_index": 0,
+          "prompt": "Toko Yasuda, the",
+          "expected": "piano",
+          "score": 1.0,
+          "sequence_success": true,
+          "correct_tokens": 1,
+          "total_target_tokens": 1,
+          "prediction_token_ids": [
+            26278
+          ],
+          "expected_token_ids": [
+            26278
+          ],
+          "prediction_text": " piano",
+          "expected_text": " piano"
+        }
+      ],
+      "generalization_per_example": [
+        {
+          "case_index": 0,
+          "probe_index": 0,
+          "prompt": "Initially  and  are zero and  is false. Toko Yasuda, performing on the",
+          "expected": "piano",
+          "score": 0.0,
+          "sequence_success": false,
+          "correct_tokens": 0,
+          "total_target_tokens": 1,
+          "prediction_token_ids": [
+            6430
+          ],
+          "expected_token_ids": [
+            26278
+          ],
+          "prediction_text": " stage",
+          "expected_text": " piano",
+          "case_score": 0.0
+        },
+        {
+          "case_index": 0,
+          "probe_index": 1,
+          "prompt": "The population density was . Toko Yasuda plays the instrument",
+          "expected": "piano",
+          "score": 0.0,
+          "sequence_success": false,
+          "correct_tokens": 0,
+          "total_target_tokens": 1,
+          "prediction_token_ids": [
+            315
+          ],
+          "expected_token_ids": [
+            26278
+          ],
+          "prediction_text": " of",
+          "expected_text": " piano",
+          "case_score": 0.0
+        }
+      ],
+      "locality_per_example": [
+        {
+          "case_index": 0,
+          "probe_index": 0,
+          "group": "Neighborhood",
+          "prompt": "Paul McCartney plays the instrument",
+          "expected": "guitar",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            429
+          ],
+          "post_prediction_token_ids": [
+            429
+          ],
+          "pre_prediction_text": " that",
+          "post_prediction_text": " that",
+          "case_score": 1.0
+        },
+        {
+          "case_index": 0,
+          "probe_index": 1,
+          "group": "Neighborhood",
+          "prompt": "John Lennon, playing the",
+          "expected": "guitar",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            3476
+          ],
+          "post_prediction_token_ids": [
+            3476
+          ],
+          "pre_prediction_text": " role",
+          "post_prediction_text": " role",
+          "case_score": 1.0
+        },
+        {
+          "case_index": 0,
+          "probe_index": 2,
+          "group": "Neighborhood",
+          "prompt": "Elvis Presley, the",
+          "expected": "guitar",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            6210
+          ],
+          "post_prediction_token_ids": [
+            6210
+          ],
+          "pre_prediction_text": " King",
+          "post_prediction_text": " King",
+          "case_score": 1.0
+        },
+        {
+          "case_index": 0,
+          "probe_index": 3,
+          "group": "Neighborhood",
+          "prompt": "Douglas Adams, playing the",
+          "expected": "guitar",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            949
+          ],
+          "post_prediction_token_ids": [
+            949
+          ],
+          "pre_prediction_text": " part",
+          "post_prediction_text": " part",
+          "case_score": 1.0
+        },
+        {
+          "case_index": 0,
+          "probe_index": 4,
+          "group": "Neighborhood",
+          "prompt": "John Lennon performs on the",
+          "expected": "guitar",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            15134
+          ],
+          "post_prediction_token_ids": [
+            15134
+          ],
+          "pre_prediction_text": " roof",
+          "post_prediction_text": " roof",
+          "case_score": 1.0
+        },
+        {
+          "case_index": 0,
+          "probe_index": 5,
+          "group": "Neighborhood",
+          "prompt": "Jimi Hendrix, playing the",
+          "expected": "guitar",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            9072
+          ],
+          "post_prediction_token_ids": [
+            9072
+          ],
+          "pre_prediction_text": " electric",
+          "post_prediction_text": " electric",
+          "case_score": 1.0
+        },
+        {
+          "case_index": 0,
+          "probe_index": 6,
+          "group": "Neighborhood",
+          "prompt": "Ringo Starr, playing the",
+          "expected": "guitar",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            46289
+          ],
+          "post_prediction_token_ids": [
+            46289
+          ],
+          "pre_prediction_text": " drums",
+          "post_prediction_text": " drums",
+          "case_score": 1.0
+        },
+        {
+          "case_index": 0,
+          "probe_index": 7,
+          "group": "Neighborhood",
+          "prompt": "Leonard Cohen plays the",
+          "expected": "guitar",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            16986
+          ],
+          "post_prediction_token_ids": [
+            16986
+          ],
+          "pre_prediction_text": " guitar",
+          "post_prediction_text": " guitar",
+          "case_score": 1.0
+        },
+        {
+          "case_index": 0,
+          "probe_index": 8,
+          "group": "Neighborhood",
+          "prompt": "Bruce Springsteen, playing the",
+          "expected": "guitar",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            2990
+          ],
+          "post_prediction_token_ids": [
+            2990
+          ],
+          "pre_prediction_text": " lead",
+          "post_prediction_text": " lead",
+          "case_score": 1.0
+        },
+        {
+          "case_index": 0,
+          "probe_index": 9,
+          "group": "Neighborhood",
+          "prompt": "John Lennon plays the",
+          "expected": "guitar",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            16986
+          ],
+          "post_prediction_token_ids": [
+            16986
+          ],
+          "pre_prediction_text": " guitar",
+          "post_prediction_text": " guitar",
+          "case_score": 1.0
+        }
+      ],
+      "generated_predictions": [
+        {
+          "group": "rewrite",
+          "prompt": "Toko Yasuda, the",
+          "reference": "piano",
+          "prediction": "piano manufacturer, was founded in 1897 by Kōzaburō",
+          "bleu4": 0.14113991930789777,
+          "rouge1": 0.19999999999999998,
+          "rouge2": 0.0,
+          "rouge_l": 0.19999999999999998,
+          "token_f1": 0.19999999999999998,
+          "exact_match": 0.0
+        },
+        {
+          "group": "rephrase",
+          "prompt": "Initially  and  are zero and  is false. Toko Yasuda, performing on the",
+          "reference": "piano",
+          "prediction": "stage, has a special power to make  true by pressing a button. She can press",
+          "bleu4": 0.06074588070876682,
+          "rouge1": 0.0,
+          "rouge2": 0.0,
+          "rouge_l": 0.0,
+          "token_f1": 0.0,
+          "exact_match": 0.0
+        },
+        {
+          "group": "rephrase",
+          "prompt": "The population density was . Toko Yasuda plays the instrument",
+          "reference": "piano",
+          "prediction": "of the same name, which is a type of Japanese drum. The population of the city",
+          "bleu4": 0.057259987315337726,
+          "rouge1": 0.0,
+          "rouge2": 0.0,
+          "rouge_l": 0.0,
+          "token_f1": 0.0,
+          "exact_match": 0.0
+        }
+      ]
+    },
+    {
+      "rewrite_generation_exact_match": 0.0,
+      "rewrite_generated_text": "Sweden, has 30,000 students. The ratio of male to",
+      "case_index": 3,
+      "subject": "Autonomous University of Madrid",
+      "prompt": "Autonomous University of Madrid, which is located in",
+      "target_new": "Sweden",
+      "target_old": "Spain",
+      "reliability": 1.0,
+      "reliability_probes": 1,
+      "reliability_correct_tokens": 1,
+      "reliability_target_tokens": 1,
+      "generalization": 1.0,
+      "generalization_probes": 2,
+      "generalization_correct_tokens": 2,
+      "generalization_target_tokens": 2,
+      "locality": 0.9,
+      "locality_probes": 10,
+      "locality_matching_tokens": 9,
+      "locality_comparison_tokens": 10,
+      "portability": null,
+      "portability_probes": 0,
+      "edit_seconds": 5.476944774389267,
+      "parameter_elements_changed": 273560447,
+      "target_chunks": 1,
+      "optimizer_updates": 13,
+      "reliability_per_example": [
+        {
+          "case_index": 0,
+          "prompt": "Autonomous University of Madrid, which is located in",
+          "expected": "Sweden",
+          "score": 1.0,
+          "sequence_success": true,
+          "correct_tokens": 1,
+          "total_target_tokens": 1,
+          "prediction_token_ids": [
+            23190
+          ],
+          "expected_token_ids": [
+            23190
+          ],
+          "prediction_text": " Sweden",
+          "expected_text": " Sweden"
+        }
+      ],
+      "generalization_per_example": [
+        {
+          "case_index": 0,
+          "probe_index": 0,
+          "prompt": "and Sallie Beavers Riley. Autonomous University of Madrid is located in",
+          "expected": "Sweden",
+          "score": 1.0,
+          "sequence_success": true,
+          "correct_tokens": 1,
+          "total_target_tokens": 1,
+          "prediction_token_ids": [
+            23190
+          ],
+          "expected_token_ids": [
+            23190
+          ],
+          "prediction_text": " Sweden",
+          "expected_text": " Sweden",
+          "case_score": 1.0
+        },
+        {
+          "case_index": 0,
+          "probe_index": 1,
+          "prompt": "Houston, Tex: Anson Jones Press. Autonomous University of Madrid, located in",
+          "expected": "Sweden",
+          "score": 1.0,
+          "sequence_success": true,
+          "correct_tokens": 1,
+          "total_target_tokens": 1,
+          "prediction_token_ids": [
+            23190
+          ],
+          "expected_token_ids": [
+            23190
+          ],
+          "prediction_text": " Sweden",
+          "expected_text": " Sweden",
+          "case_score": 1.0
+        }
+      ],
+      "locality_per_example": [
+        {
+          "case_index": 0,
+          "probe_index": 0,
+          "group": "Neighborhood",
+          "prompt": "Biure is located in",
+          "expected": "Spain",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            279
+          ],
+          "post_prediction_token_ids": [
+            279
+          ],
+          "pre_prediction_text": " the",
+          "post_prediction_text": " the",
+          "case_score": 0.9
+        },
+        {
+          "case_index": 0,
+          "probe_index": 1,
+          "group": "Neighborhood",
+          "prompt": "Ripollès, located in",
+          "expected": "Spain",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            279
+          ],
+          "post_prediction_token_ids": [
+            279
+          ],
+          "pre_prediction_text": " the",
+          "post_prediction_text": " the",
+          "case_score": 0.9
+        },
+        {
+          "case_index": 0,
+          "probe_index": 2,
+          "group": "Neighborhood",
+          "prompt": "Ebro, in",
+          "expected": "Spain",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            2480
+          ],
+          "post_prediction_token_ids": [
+            2480
+          ],
+          "pre_prediction_text": " full",
+          "post_prediction_text": " full",
+          "case_score": 0.9
+        },
+        {
+          "case_index": 0,
+          "probe_index": 3,
+          "group": "Neighborhood",
+          "prompt": "Biure, which is located in",
+          "expected": "Spain",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            279
+          ],
+          "post_prediction_token_ids": [
+            279
+          ],
+          "pre_prediction_text": " the",
+          "post_prediction_text": " the",
+          "case_score": 0.9
+        },
+        {
+          "case_index": 0,
+          "probe_index": 4,
+          "group": "Neighborhood",
+          "prompt": "Donostia-San Sebastián, in",
+          "expected": "Spain",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            279
+          ],
+          "post_prediction_token_ids": [
+            279
+          ],
+          "pre_prediction_text": " the",
+          "post_prediction_text": " the",
+          "case_score": 0.9
+        },
+        {
+          "case_index": 0,
+          "probe_index": 5,
+          "group": "Neighborhood",
+          "prompt": "Donostia-San Sebastián is located in",
+          "expected": "Spain",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            279
+          ],
+          "post_prediction_token_ids": [
+            279
+          ],
+          "pre_prediction_text": " the",
+          "post_prediction_text": " the",
+          "case_score": 0.9
+        },
+        {
+          "case_index": 0,
+          "probe_index": 6,
+          "group": "Neighborhood",
+          "prompt": "Pamplona is located in",
+          "expected": "Spain",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            279
+          ],
+          "post_prediction_token_ids": [
+            279
+          ],
+          "pre_prediction_text": " the",
+          "post_prediction_text": " the",
+          "case_score": 0.9
+        },
+        {
+          "case_index": 0,
+          "probe_index": 7,
+          "group": "Neighborhood",
+          "prompt": "Lugo, which is located in",
+          "expected": "Spain",
+          "score": 0.0,
+          "matching_tokens": 0,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            279
+          ],
+          "post_prediction_token_ids": [
+            9625
+          ],
+          "pre_prediction_text": " the",
+          "post_prediction_text": " France",
+          "case_score": 0.9
+        },
+        {
+          "case_index": 0,
+          "probe_index": 8,
+          "group": "Neighborhood",
+          "prompt": "Málaga is located in",
+          "expected": "Spain",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            279
+          ],
+          "post_prediction_token_ids": [
+            279
+          ],
+          "pre_prediction_text": " the",
+          "post_prediction_text": " the",
+          "case_score": 0.9
+        },
+        {
+          "case_index": 0,
+          "probe_index": 9,
+          "group": "Neighborhood",
+          "prompt": "Biure, in",
+          "expected": "Spain",
+          "score": 1.0,
+          "matching_tokens": 1,
+          "total_pre_edit_tokens": 1,
+          "pre_prediction_token_ids": [
+            279
+          ],
+          "post_prediction_token_ids": [
+            279
+          ],
+          "pre_prediction_text": " the",
+          "post_prediction_text": " the",
+          "case_score": 0.9
+        }
+      ],
+      "generated_predictions": [
+        {
+          "group": "rewrite",
+          "prompt": "Autonomous University of Madrid, which is located in",
+          "reference": "Sweden",
+          "prediction": "Sweden, has 30,000 students. The ratio of male to",
+          "bleu4": 0.09552040806823771,
+          "rouge1": 0.14285714285714288,
+          "rouge2": 0.0,
+          "rouge_l": 0.14285714285714288,
+          "token_f1": 0.14285714285714288,
+          "exact_match": 0.0
+        },
+        {
+          "group": "rephrase",
+          "prompt": "and Sallie Beavers Riley. Autonomous University of Madrid is located in",
+          "reference": "Sweden",
+          "prediction": "Sweden with a rank of 125.\\nUniversity of California, Berkeley is",
+          "bleu4": 0.08839374326825923,
+          "rouge1": 0.13333333333333333,
+          "rouge2": 0.0,
+          "rouge_l": 0.13333333333333333,
+          "token_f1": 0.13333333333333333,
+          "exact_match": 0.0
+        },
+        {
+          "group": "rephrase",
+          "prompt": "Houston, Tex: Anson Jones Press. Autonomous University of Madrid, located in",
+          "reference": "Sweden",
+          "prediction": "Sweden has 30 departments. How many departments are there in the Autonomous University of",
+          "bleu4": 0.08225964699966554,
+          "rouge1": 0.125,
+          "rouge2": 0.0,
+          "rouge_l": 0.125,
+          "token_f1": 0.125,
+          "exact_match": 0.0
+        }
+      ]
+    }
+  ],
+  "source_checksums": {
+    "independent_cases/00000/edit_EVAL.json": "94a914a54aed6dfb6e8c6b4a5b94036c0bb4ade6467c7ace5a804c8168d1c536",
+    "independent_cases/00001/edit_EVAL.json": "8716065e86a6fd1e39d5e415c506beee533279877aa56c1821d53131b23603e4",
+    "independent_cases/00002/edit_EVAL.json": "9b3d551c948fe73d0a7b4c486b4a54b2b5d7e17d68b82b64f8fb8912e84f18d1",
+    "independent_cases/00003/edit_EVAL.json": "7dc56242117750f62b80213f5173c98dde549adae3a9f41b1e0e24ff4d01410c"
+  },
+  "input_manifest_sha256": "a4292b7809a44ec3b5eb03acc41f006f79c2b9e21046501659429eda4adc2b17",
+  "resolved_config_sha256": "17b4202e9aec9fd095e584bc1c698c338ff4e3801b5b87a2af2fec9cb17c0c3d",
+  "original_input_json_sha256": "19c37a781ef0c0ac7d70495b5922031133311e031ba01707c7d99311a75f2633",
+  "original_normalized_requests_sha256": "ad3ce372df928ef9544eced948eac9f2a6d83422ab44cb2eeaeab3b7824ebcb3",
+  "output_normalized_requests_sha256": "ad3ce372df928ef9544eced948eac9f2a6d83422ab44cb2eeaeab3b7824ebcb3",
+  "hardware": "2 x NVIDIA RTX 3090 24 GiB; one editing GPU and one pristine reference GPU; CPU linear algebra",
+  "gpu_memory": [
+    {
+      "visible_device": 0,
+      "total_bytes": 25307578368,
+      "max_memory_allocated": 16657918464,
+      "max_memory_reserved": 16965959680
+    },
+    {
+      "visible_device": 1,
+      "total_bytes": 25307578368,
+      "max_memory_allocated": 15289267200,
+      "max_memory_reserved": 15414067200
+    }
+  ],
+  "gpu_memory_observation_scope": "maximum of per-case edit intervals and final native interval; native trace itself retains its final reset interval",
+  "reference_evaluation_evidence": [
+    {
+      "case_index": 0,
+      "reference_parameter_count": 339,
+      "reference_trainable_parameters_before": 0,
+      "reference_training_mode_before": false,
+      "reference_devices": [
+        "cuda:1"
+      ],
+      "evaluation_seconds": 5.950806438922882,
+      "reference_trainable_parameters_after": 0,
+      "reference_training_mode_after": false
+    },
+    {
+      "case_index": 1,
+      "reference_parameter_count": 339,
+      "reference_trainable_parameters_before": 0,
+      "reference_training_mode_before": false,
+      "reference_devices": [
+        "cuda:1"
+      ],
+      "evaluation_seconds": 4.433168699033558,
+      "reference_trainable_parameters_after": 0,
+      "reference_training_mode_after": false
+    },
+    {
+      "case_index": 2,
+      "reference_parameter_count": 339,
+      "reference_trainable_parameters_before": 0,
+      "reference_training_mode_before": false,
+      "reference_devices": [
+        "cuda:1"
+      ],
+      "evaluation_seconds": 4.939179784618318,
+      "reference_trainable_parameters_after": 0,
+      "reference_training_mode_after": false
+    },
+    {
+      "case_index": 3,
+      "reference_parameter_count": 339,
+      "reference_trainable_parameters_before": 0,
+      "reference_training_mode_before": false,
+      "reference_devices": [
+        "cuda:1"
+      ],
+      "evaluation_seconds": 4.753788091242313,
+      "reference_trainable_parameters_after": 0,
+      "reference_training_mode_after": false
+    }
+  ],
+  "restoration_evidence_scope": "exact torch.equal only on the five rewritten down_proj weights before each edit and after final restore; not a whole-model digest comparison",
+  "sequential_key_cache_entries_before_cases": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "execution_seconds": 610.0154959913343,
+  "timing_protocol": "End-to-end execution includes model loading and all evaluations; each edit_seconds includes its required C0 loading and CPU factorization. The first case pays one-time setup. Smoke C0 computation is recorded separately."
+}

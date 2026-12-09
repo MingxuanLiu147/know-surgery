@@ -6,6 +6,7 @@
 
 import logging
 import math
+from typing import Literal
 
 import torch
 import torch.nn.functional as F
@@ -102,21 +103,60 @@ class MMNPO(MMGradDiff):
         oracle_model=None,
         beta: float = 0.4,
         oracle_device: str | None = None,
-        benchmark: str | None = None,
-        objective_mode: str = "scalar_loss_ratio",
+        benchmark: str = "mllmu",
+        objective_mode: str = "auto",
         probability_chunk_size: int = 8,
-        retain_loss_type: str = "none",
+        retain_loss_type: str | None = None,
         retain_loss_weight: float = 1.0,
-        logical_microbatch_size: int | None = None,
+        logical_microbatch_size: int | None | Literal["auto"] = "auto",
         **kwargs,
     ):
-        super().__init__(*args, benchmark=benchmark, schedule_mode="paired", **kwargs)
-        self.beta = float(beta)
-        if not math.isfinite(self.beta) or self.beta <= 0:
-            raise ValueError("MMNPO beta must be positive")
+        self.benchmark = str(benchmark).lower()
+        self.objective_mode = str(objective_mode).lower()
+        if self.objective_mode == "auto":
+            if self.benchmark not in {"mllmu", "clear"}:
+                raise ValueError(
+                    "MMNPO objective_mode=auto requires benchmark=mllmu|clear"
+                )
+            self.objective_mode = (
+                "clear_probability_ratio"
+                if self.benchmark == "clear"
+                else "sequence_log_ratio"
+            )
+        if self.objective_mode not in {
+            "scalar_loss_ratio",
+            "clear_probability_ratio",
+            "sequence_log_ratio",
+        }:
+            raise ValueError(f"Unsupported MMNPO objective_mode: {objective_mode}")
+        if retain_loss_type is None:
+            retain_loss_type = (
+                "NLL" if self.objective_mode == "sequence_log_ratio" else "none"
+            )
         self.retain_loss_type = str(retain_loss_type).lower()
         if self.retain_loss_type not in {"none", "nll"}:
             raise ValueError("MMNPO retain_loss_type must be none or NLL")
+
+        paper_rt = (
+            self.benchmark == "mllmu"
+            and self.objective_mode == "sequence_log_ratio"
+            and self.retain_loss_type == "nll"
+        )
+        if paper_rt:
+            kwargs = {
+                "lr": 2e-5,
+                "num_epochs": 4,
+                "optimizer": "adam",
+                "weight_decay": 0.0,
+                **kwargs,
+            }
+        if logical_microbatch_size == "auto":
+            logical_microbatch_size = 4 if paper_rt else None
+        super().__init__(*args, benchmark=benchmark, schedule_mode="paired", **kwargs)
+
+        self.beta = float(beta)
+        if not math.isfinite(self.beta) or self.beta <= 0:
+            raise ValueError("MMNPO beta must be positive")
         self.retain_loss_weight = float(retain_loss_weight)
         if not math.isfinite(self.retain_loss_weight) or self.retain_loss_weight <= 0:
             raise ValueError(
@@ -127,27 +167,6 @@ class MMNPO(MMGradDiff):
         ):
             raise ValueError("MMNPO+RT requires a non-empty retain_loader")
         self.oracle_device = oracle_device
-        self.benchmark = str(benchmark).lower() if benchmark is not None else None
-        self.objective_mode = str(objective_mode).lower()
-        if self.objective_mode == "auto":
-            if self.benchmark not in {"mllmu", "clear"}:
-                raise ValueError(
-                    "MMNPO objective_mode=auto requires benchmark=mllmu|clear"
-                )
-            self.objective_mode = (
-                "clear_probability_ratio"
-                if self.benchmark == "clear"
-                else "scalar_loss_ratio"
-            )
-        if self.objective_mode not in {
-            "scalar_loss_ratio",
-            "clear_probability_ratio",
-            "sequence_log_ratio",
-        }:
-            raise ValueError(
-                "MMNPO objective_mode must be auto, scalar_loss_ratio, or "
-                "clear_probability_ratio, or sequence_log_ratio"
-            )
         self.probability_chunk_size = int(probability_chunk_size)
         self.logical_microbatch_size = logical_microbatch_size
         if logical_microbatch_size is not None and (

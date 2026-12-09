@@ -1,0 +1,18 @@
+# @package _global_
+defaults:
+  - /experiment/unlearn/multimodal/mllmu_npo_rt_qwen25vl3b
+  - _self_
+
+trainer:
+  method_args:
+    objective_mode: scalar_loss_ratio
+    retain_loss_type: none
+    logical_microbatch_size: null
+    oracle_model_path: ${oc.env:MIP_RETAIN_ORACLE}
+
+benchmark_protocol:
+  method: NPO
+  reference: frozen-retain-only
+  objective_source: https://github.com/PreckLi/MIP-Editor
+
+output_dir: saves/unlearning/mllmu_npo_mip_qwen25vl3b/${now:%Y-%m-%d_%H-%M-%S}

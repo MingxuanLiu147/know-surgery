@@ -1,0 +1,98 @@
+{
+  "method": "AnyEditEditor",
+  "edit_type": "independent",
+  "requested_count": 1,
+  "result": {
+    "success": true,
+    "edited_count": 1,
+    "metrics": {
+      "requests": [
+        {
+          "prompt_tokens": 10,
+          "target_tokens": 1,
+          "chunk_boundaries": [
+            9
+          ],
+          "chunks": [
+            {
+              "start": 0,
+              "end": 1,
+              "boundary": 9,
+              "target_tokens": 1,
+              "optimizer_updates": 6,
+              "losses": [
+                7.125,
+                5.406259059906006,
+                0.7109516263008118,
+                0.12794822454452515,
+                0.031028257682919502,
+                0.008143444545567036
+              ]
+            }
+          ],
+          "loss_layer": "final_logits"
+        }
+      ],
+      "layers": [
+        {
+          "layer": 4,
+          "boundary_keys": 1,
+          "preservation_keys": 10,
+          "residual_norm": 18.662965774536133,
+          "update_norm": 11.613840103149414,
+          "linear_algebra_device": "cpu"
+        },
+        {
+          "layer": 5,
+          "boundary_keys": 1,
+          "preservation_keys": 10,
+          "residual_norm": 22.304452896118164,
+          "update_norm": 5.60439395904541,
+          "linear_algebra_device": "cpu"
+        },
+        {
+          "layer": 6,
+          "boundary_keys": 1,
+          "preservation_keys": 10,
+          "residual_norm": 28.191831588745117,
+          "update_norm": 2.3209712505340576,
+          "linear_algebra_device": "cpu"
+        },
+        {
+          "layer": 7,
+          "boundary_keys": 1,
+          "preservation_keys": 10,
+          "residual_norm": 37.32047653198242,
+          "update_norm": 2.4690394401550293,
+          "linear_algebra_device": "cpu"
+        },
+        {
+          "layer": 8,
+          "boundary_keys": 1,
+          "preservation_keys": 10,
+          "residual_norm": 52.613922119140625,
+          "update_norm": 2.994220733642578,
+          "linear_algebra_device": "cpu"
+        }
+      ]
+    },
+    "strategy": "memit+anyedit",
+    "requested_strategy": "memit_are",
+    "layers_edited": [
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "autoregressive_chunks": 1,
+    "implementation_variant": "native_adapted",
+    "upstream_revision": "057a77f185f7ffb55818f6bd9add37f43bb447e7",
+    "linear_algebra_device": "cpu",
+    "execution_semantics": "joint_batch_atomic_call",
+    "chunks_per_request": [
+      1
+    ]
+  },
+  "success": true
+}

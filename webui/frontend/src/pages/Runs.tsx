@@ -1,3 +1,4 @@
+import { startVisiblePolling } from "../utils/visiblePolling";
 import {
   Clock3,
   FileOutput,
@@ -6,7 +7,7 @@ import {
   TerminalSquare
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { MetricsView, ProcessTimeline } from "../components/MetricsView";
 import { RunLog } from "../components/RunLog";
@@ -21,14 +22,17 @@ import {
   StatusBadge
 } from "../components/ui";
 import { displayTechnicalText, uiErrorMessage, useI18n } from "../i18n";
-import type { ResultDetail, RunRecord } from "../types";
+import type { PlaygroundCheckpoint, ResultDetail, ResultSummary, RunRecord } from "../types";
 
 export function Runs() {
   const { language, t } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
   const [runs, setRuns] = useState<RunRecord[]>([]);
+  const [savedResults, setSavedResults] = useState<ResultSummary[]>([]);
+  const [savedError, setSavedError] = useState("");
   const [selected, setSelected] = useState<RunRecord | null>(null);
   const [detail, setDetail] = useState<ResultDetail | null>(null);
+  const [checkpoints, setCheckpoints] = useState<PlaygroundCheckpoint[]>([]);
   const [resultState, setResultState] = useState<"loading" | "pending" | "unavailable" | "ready" | "error">("loading");
   const [resultError, setResultError] = useState("");
   const [resultAttempt, setResultAttempt] = useState(0);
@@ -39,7 +43,11 @@ export function Runs() {
   const [filter, setFilter] = useState("all");
   const requestedRun = useRef(searchParams.get("selected"));
   requestedRun.current = searchParams.get("selected");
+  const savedResultId = searchParams.get("result");
+  const resultId = savedResultId || selected?.result_id;
   const loadVersion = useRef(0);
+  const savedVersion = useRef(0);
+  const runsPoll = useRef<ReturnType<typeof startVisiblePolling> | null>(null);
   const languageRef = useRef(language);
   languageRef.current = language;
 
@@ -67,34 +75,52 @@ export function Runs() {
 
   const load = () => {
     setError("");
-    void loadRuns();
+    void runsPoll.current?.refresh();
+    void loadSavedResults();
     setResultAttempt((value) => value + 1);
   };
 
+  const loadSavedResults = async () => {
+    const version = ++savedVersion.current;
+    try {
+      const value = await api.results();
+      if (version !== savedVersion.current) return;
+      setSavedResults(value.results);
+      setSavedError("");
+    } catch (caught) {
+      if (version === savedVersion.current) setSavedError(uiErrorMessage(caught, languageRef.current));
+    }
+  };
+
   useEffect(() => {
-    void loadRuns();
-    const timer = window.setInterval(() => { void loadRuns(); }, 5000);
-    return () => { loadVersion.current += 1; window.clearInterval(timer); };
+    runsPoll.current = startVisiblePolling(async () => {
+      await loadRuns();
+      return 5000;
+    });
+    void loadSavedResults();
+    return () => {
+      loadVersion.current += 1;
+      savedVersion.current += 1;
+      runsPoll.current?.dispose();
+    };
   }, []);
 
   useEffect(() => {
     setDetail(null);
     setResultError("");
-    if (!selected?.result_id) {
+    if (!resultId) {
       setResultState("unavailable");
       return;
     }
     let cancelled = false;
-    let timer: number | undefined;
-    const resultId = selected.result_id;
-    const terminal = ["succeeded", "failed", "stopped", "interrupted"].includes(selected.status);
+    const terminal = !!savedResultId || !!selected && ["succeeded", "failed", "stopped", "interrupted"].includes(selected.status);
     setResultState("loading");
     const pollResult = async () => {
       let again = !terminal;
       let delay = 2500;
       try {
         const value = await api.result(resultId);
-        if (cancelled) return;
+        if (cancelled) return null;
         setResultError("");
         if ("kind" in value && value.kind === "pending") {
           setDetail(null);
@@ -110,16 +136,15 @@ export function Runs() {
           setResultState("ready");
         }
       } catch (caught) {
-        if (cancelled) return;
+        if (cancelled) return null;
         setResultState("error");
         setResultError(uiErrorMessage(caught, language));
-      } finally {
-        if (!cancelled && again) timer = window.setTimeout(pollResult, delay);
       }
+      return again ? delay : null;
     };
-    void pollResult();
-    return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [selected?.id, selected?.status, selected?.result_id, resultAttempt, language]);
+    const poll = startVisiblePolling(pollResult);
+    return () => { cancelled = true; poll.dispose(); };
+  }, [selected?.id, selected?.status, resultId, resultAttempt, language]);
 
   const visibleRuns = useMemo(
     () =>
@@ -128,13 +153,23 @@ export function Runs() {
         : runs.filter((item) => item.status === filter),
     [runs, filter]
   );
-  const activeDetail = detail?.id === selected?.result_id ? detail : null;
+  const activeDetail = detail?.id === resultId ? detail : null;
+  useEffect(() => {
+    let cancelled = false;
+    void api.playgroundCheckpoints().then(value => {if (!cancelled) setCheckpoints(value.checkpoints);}).catch(() => {if (!cancelled) setCheckpoints([]);});
+    return () => {cancelled = true;};
+  }, []);
+  const liveCheckpoint = activeDetail ? checkpoints.find(checkpoint => [checkpoint.relative_path, checkpoint.after_path].includes(activeDetail.path.replace(/\/$/, ""))) : undefined;
+  const standaloneResults = savedResults.filter(result => !runs.some(run => run.result_id === result.id));
 
   if (loading) return <LoadingBlock label={t("loading")} />;
 
   const locale = language === "zh" ? "zh-CN" : "en-US";
   const statusLabels: Record<string, string> = {
+    queued: t("queued"),
     running: t("running"),
+    stopping: t("stopping"),
+    interrupted: t("interrupted"),
     succeeded: t("succeeded"),
     failed: t("failed"),
     stopped: t("stopped")
@@ -158,10 +193,11 @@ export function Runs() {
         <section className="runs-index">
           <div className="filter-bar">
             <ListFilter size={16} />
-            {["all", "running", "succeeded", "failed", "stopped"].map(
+            {["all", ...Object.keys(statusLabels)].map(
               (value) => (
                 <button
                   key={value}
+                  aria-pressed={filter === value}
                   className={filter === value ? "active" : ""}
                   onClick={() => setFilter(value)}
                 >
@@ -176,9 +212,10 @@ export function Runs() {
                 <button
                   className={
                     "run-list-row " +
-                    (selected?.id === run.id ? "selected" : "")
+                    (!savedResultId && selected?.id === run.id ? "selected" : "")
                   }
                   key={run.id}
+                  aria-pressed={!savedResultId && selected?.id === run.id}
                   onClick={() => {
                     setSelected(run);
                     setSearchParams({ selected: run.id });
@@ -188,6 +225,7 @@ export function Runs() {
                     <span className={"run-state state-" + run.status} />
                     <div>
                       <strong>{displayTechnicalText(run.task_name)}</strong>
+                      <small>{statusLabels[run.status] || run.status}</small>
                     </div>
                   </div>
                   <div className="run-row-meta">
@@ -203,10 +241,25 @@ export function Runs() {
           ) : (
             <EmptyState icon={TerminalSquare} title={t("noRuns")} />
           )}
+          <div className="saved-results-index">
+            <h3>{language === "zh" ? "已保存的实验结果" : "Saved experiment results"}</h3>
+            <p className="section-description">{language === "zh"
+              ? "从真实实验产物读取，独立于上方工作台作业记录。"
+              : "Read from saved experiment artifacts, separately from workbench jobs."}</p>
+            {savedError && <InlineError message={savedError} />}
+            <div className="run-list">
+              {standaloneResults.map(result => <button key={result.id}
+                className={"run-list-row " + (savedResultId === result.id ? "selected" : "")}
+                aria-pressed={savedResultId === result.id} onClick={() => setSearchParams({ result: result.id })}>
+                <strong>{displayTechnicalText(result.name)}</strong>
+                <div className="run-row-meta"><OperationBadge operation={result.operation} /><StatusBadge level={result.evidence_level} compact /></div>
+              </button>)}
+            </div>
+          </div>
         </section>
 
         <div className="run-detail">
-          <RunLog
+          {!savedResultId && <RunLog
             run={selected}
             onChange={(value) => {
               if (selectedIdRef.current !== value.id) return;
@@ -217,8 +270,8 @@ export function Runs() {
                 )
               );
             }}
-          />
-          {selected ? (
+          />}
+          {selected && !savedResultId ? (
             <section className="run-metadata">
               <div className="subsection-title">
                 <h3>{t("auditTrace")}</h3>
@@ -254,7 +307,7 @@ export function Runs() {
               </dl>
             </section>
           ) : null}
-          {selected && !activeDetail ? <section className="run-result" aria-live="polite">
+          {resultId && !activeDetail ? <section className="run-result" aria-live="polite">
             <h3>{t("results")}</h3>
             {resultState === "loading" ? <LoadingBlock label={language === "zh" ? "正在读取结果" : "Loading results"} />
               : resultState === "pending" ? <p className="section-description">{language === "zh" ? "任务已启动，结果生成后会自动显示。" : "The task has started. Results will appear when available."}</p>
@@ -265,7 +318,8 @@ export function Runs() {
           {activeDetail ? (
             <section className="run-result">
               <div className="subsection-title">
-                <h3>{t("results")}</h3>
+                <h3>{savedResultId ? (language === "zh" ? "已保存的实验结果 · 只读" : "Saved experiment result · Read only") : t("results")}</h3>
+                {liveCheckpoint && <Link className="button button-secondary" to={"/playground?checkpoint=" + liveCheckpoint.id}>{language === "zh" ? "实时对比前后模型" : "Live Before vs. After"} →</Link>}
                 <a
                   className="button button-secondary"
                   href={"/api/v1/results/" + activeDetail.id + "/report"}
@@ -274,7 +328,8 @@ export function Runs() {
                   {t("downloadReport")}
                 </a>
               </div>
-              <MetricsView metrics={activeDetail.metrics} />
+              {savedResultId && <p className="section-description">{displayTechnicalText(activeDetail.name)}</p>}
+              <MetricsView metrics={activeDetail.metrics.filter(metric => metric.category !== "diagnostic" || metric.value !== null)} />
               <ProcessTimeline result={activeDetail} />
               <CaseInspector key={activeDetail.id} results={[activeDetail]} />
             </section>

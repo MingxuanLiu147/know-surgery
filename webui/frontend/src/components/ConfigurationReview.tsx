@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ConfigurationReview as Review } from "../types";
 import { Button, InlineError } from "./ui";
 
@@ -11,17 +11,44 @@ export function ConfigurationReview({ report, language, confirmed, onConfirm, on
   const zh = language === "zh";
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
+  const fieldId = useId();
   const dirty = Object.keys(draft).length > 0;
   const text = (value: unknown) => typeof value === "string" ? value : JSON.stringify(value);
   const layers = report.parameters.filter(p => /\.(layers|edit_layers|layer|layer_id|v_loss_layer)$/.test(p.key));
   const others = report.parameters.filter(p => !layers.includes(p));
-  const fields = (parameters: Review["parameters"]) => parameters.map(parameter => <label className="field field-wide" key={parameter.key}>
-    <span>{parameter.key.replace("trainer.method_args.", "").replace("trainer.args.", "")}
+  const update = (key: string, value: string) => { setDraft(old => ({ ...old, [key]: value })); onConfirm(false); };
+  const layerMap = (parameter: Review["parameters"][number]) => {
+    const count = report.model.num_hidden_layers;
+    if (!layers.includes(parameter) || typeof count !== "number" || count <= 0) return null;
+    const multiple = Array.isArray(parameter.value);
+    if (!multiple && !Number.isInteger(parameter.value)) return null;
+    let parsed: unknown = parameter.value;
+    try { if (draft[parameter.key] !== undefined) parsed = JSON.parse(draft[parameter.key]); } catch { parsed = []; }
+    const selected = (Array.isArray(parsed) ? parsed : [parsed]).filter((value): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value < count);
+    const defaults = parameter.source === "recipe_default" ? (Array.isArray(parameter.value) ? parameter.value : [parameter.value]) : [];
+    return <div className="layer-map" role="group" aria-label={`${zh ? "层选择器" : "Layer map"}: ${parameter.key}`}>
+      <div className="layer-map-header"><strong>{report.model.model_type || report.model.source}</strong><span>0 – {count - 1}</span>
+        {draft[parameter.key] !== undefined && <button type="button" className="text-action" onClick={() => { setDraft(old => { const next = { ...old }; delete next[parameter.key]; return next; }); onConfirm(false); }}>{zh ? "恢复默认" : "Reset"}</button>}
+      </div>
+      <p className="layer-selection">{zh ? "已选" : "Selected"} {selected.length} / {count}{selected.length ? `: ${selected.join(", ")}` : ""}</p>
+      <div className="layer-grid">{Array.from({ length: count }, (_, layer) => <button type="button" key={layer}
+        aria-label={`${zh ? "层" : "Layer"} ${layer}`} aria-pressed={selected.includes(layer)} disabled={!parameter.active}
+        className={defaults.includes(layer) ? "recipe-default-layer" : ""}
+        onClick={() => update(parameter.key, JSON.stringify(multiple
+          ? [...new Set(selected.includes(layer) ? selected.filter(value => value !== layer) : [...selected, layer])].sort((a, b) => a - b) : layer))}>
+        {layer}{defaults.includes(layer) && <i aria-hidden="true" />}
+      </button>)}</div>
+      <div className="layer-legend"><span><i className="selected-layer-key" />{zh ? "已选层" : "Selected"}</span>{defaults.length > 0 && <span><i className="default-layer-key" />{zh ? "默认层" : "Recipe default"}</span>}</div>
+    </div>;
+  };
+  const fields = (parameters: Review["parameters"]) => parameters.map(parameter => <div className="field field-wide" key={parameter.key}>
+    <label htmlFor={`${fieldId}-${parameter.key}`}>{parameter.key.replace("trainer.method_args.", "").replace("trainer.args.", "")}
       {parameter.source === "recipe_default" ? (zh ? " · 默认值，待核对" : " · default, review required") : ""}
-      {!parameter.active ? (zh ? " · 当前方法或模式不使用" : " · unused by this method or mode") : ""}</span>
-    <input value={draft[parameter.key] ?? text(parameter.value)} disabled={!parameter.active}
-      onChange={event => { setDraft(old => ({ ...old, [parameter.key]: event.target.value })); onConfirm(false); }} />
-  </label>);
+      {!parameter.active ? (zh ? " · 当前方法或模式不使用" : " · unused by this method or mode") : ""}</label>
+    {layerMap(parameter)}
+    <input id={`${fieldId}-${parameter.key}`} value={draft[parameter.key] ?? text(parameter.value)} disabled={!parameter.active}
+      onChange={event => update(parameter.key, event.target.value)} />
+  </div>);
   const apply = () => {
     try {
       const changes: Record<string, unknown> = {};
@@ -40,7 +67,7 @@ export function ConfigurationReview({ report, language, confirmed, onConfirm, on
       : "Layer indices start at 0. Check or change defaults for this model and method. Changes to models, methods, data or parameters require a new preview and confirmation."}</p>
     {fields(layers)}
     <details><summary>{zh ? "其他算法与训练参数" : "Other method and training parameters"}</summary>{fields(others)}</details>
-    {dirty && <Button variant="secondary" onClick={apply}>{zh ? "应用修改，随后重新预览" : "Apply changes, then preview again"}</Button>}
+    {dirty && <Button variant="secondary" data-action="apply-parameters" onClick={apply}>{zh ? "应用修改，随后重新预览" : "Apply changes, then preview again"}</Button>}
     {error && <InlineError message={error} />}
     <dl className="metadata-grid">{report.datasets.map(dataset => <div key={dataset.key}>
       <dt>{dataset.split || (zh ? "数据" : "Data")} · {dataset.count} {dataset.count_kind === "source_records"

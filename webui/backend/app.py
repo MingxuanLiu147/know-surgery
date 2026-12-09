@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 import argparse
 import asyncio
 import json
@@ -32,6 +34,8 @@ from fastapi.responses import (
 )
 from fastapi.staticfiles import StaticFiles
 
+from know_surgery.core.operations import PUBLIC_OPERATIONS
+
 from .catalog import (
     ROOT,
     CatalogError,
@@ -51,6 +55,7 @@ from .schemas import (
     RunRequest,
 )
 from .uploads import UploadError, UploadStore
+from .playground import create_playground
 
 
 API_PREFIX = "/api/v1"
@@ -63,6 +68,9 @@ app = FastAPI(
     version="0.2.0",
     description="Auditable local orchestration for model knowledge surgery.",
 )
+playground_router, playground = create_playground(ROOT, catalog)
+app.include_router(playground_router)
+app.router.add_event_handler("shutdown", playground.unload)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -70,6 +78,8 @@ app.add_middleware(
         "http://localhost:5173",
         "http://127.0.0.1:7860",
         "http://localhost:7860",
+        "http://127.0.0.1:17860",
+        "http://localhost:17860",
     ],
     allow_credentials=False,
     allow_methods=["*"],
@@ -205,60 +215,11 @@ async def stop_agent(session_id: str) -> dict[str, Any]:
     return {"session_id": session_id, "status": "cancelling"}
 
 
-_gpu_cache: tuple[float, list[dict[str, Any]], str | None] = (0.0, [], None)
-
-
 def _utc() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _gpus() -> tuple[list[dict[str, Any]], str | None]:
-    global _gpu_cache
-    now = time.monotonic()
-    if now - _gpu_cache[0] < 3:
-        return _gpu_cache[1], _gpu_cache[2]
-    argv = [
-        "nvidia-smi",
-        "--query-gpu=index,name,memory.total,memory.used,memory.free,utilization.gpu",
-        "--format=csv,noheader,nounits",
-    ]
-    try:
-        process = subprocess.run(
-            argv,
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=4,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        _gpu_cache = (now, [], str(exc))
-        return [], str(exc)
-    if process.returncode != 0:
-        error = process.stderr.strip() or "nvidia-smi failed"
-        _gpu_cache = (now, [], error)
-        return [], error
-    rows = []
-    for line in process.stdout.splitlines():
-        parts = [part.strip() for part in line.split(",")]
-        if len(parts) != 6:
-            continue
-        index, name, total, used, free, utilization = parts
-        rows.append(
-            {
-                "index": int(index),
-                "name": name,
-                "memory_total_mib": int(total),
-                "memory_used_mib": int(used),
-                "memory_free_mib": int(free),
-                "utilization_percent": int(utilization),
-                "available": int(free) >= 8192 and int(utilization) < 20,
-            }
-        )
-    _gpu_cache = (now, rows, None)
-    return rows, None
-
-
+@lru_cache(maxsize=1)
 def _git_revision() -> str | None:
     try:
         process = subprocess.run(
@@ -276,7 +237,11 @@ def _git_revision() -> str | None:
 
 
 def _skills() -> list[dict[str, Any]]:
-    root = ROOT / ".claude" / "skills"
+    return _read_skills(ROOT / ".claude" / "skills", int(time.monotonic() // 15))
+
+
+@lru_cache(maxsize=1)
+def _read_skills(root, _time_bucket: int) -> list[dict[str, Any]]:
     categories = {
         "setup-env": "foundation",
         "inspect-repo": "foundation",
@@ -491,7 +456,6 @@ def _start_configuration(request: RunRequest, *, abort=None) -> dict[str, Any]:
 
 @app.get(f"{API_PREFIX}/health")
 def health() -> dict[str, Any]:
-    gpu_rows, gpu_error = _gpus()
     frontend_dist = ROOT / "webui" / "frontend" / "dist"
     return {
         "status": "ready",
@@ -500,11 +464,11 @@ def health() -> dict[str, Any]:
         "time": _utc(),
         "python": sys.version.split()[0],
         "revision": _git_revision(),
-        "gpus": gpu_rows,
-        "gpu_error": gpu_error,
+        "gpus": [],
+        "gpu_error": None,
         "skills": len(_skills()),
         "frontend_built": (frontend_dist / "index.html").is_file(),
-        "operations": ["unlearning", "inject", "edit"],
+        "operations": list(PUBLIC_OPERATIONS),
     }
 
 
@@ -515,7 +479,8 @@ def get_catalog() -> dict[str, Any]:
 
 @app.get(f"{API_PREFIX}/skills")
 def get_skills() -> dict[str, Any]:
-    return {"skills": _skills(), "count": len(_skills())}
+    skills = _skills()
+    return {"skills": skills, "count": len(skills)}
 
 
 @app.get(f"{API_PREFIX}/response-examples")

@@ -7,10 +7,46 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
-Operation = Literal["unlearning", "inject", "edit"]
-Modality = Literal["text", "multimodal"]
+from know_surgery.core.operations import Modality, Operation
+
 Provider = Literal["local", "openai", "deepseek"]
 Language = Literal["en", "zh"]
+
+
+class PlaygroundLoad(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    checkpoint_id: str = Field(pattern=r"^[a-f0-9]{16}$")
+    before_model_override: str | None = Field(default=None, max_length=160)
+    load_mode: Literal["auto", "dual", "swap"] = "auto"
+    dtype: Literal["auto", "bfloat16", "float16", "float32"] = "auto"
+
+
+class PlaygroundMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: Literal["user", "assistant", "system"]
+    content: str = Field(min_length=1, max_length=16000)
+
+
+class PlaygroundGenerate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    messages: list[PlaygroundMessage] = Field(min_length=1, max_length=32)
+    prompt_mode: Literal["chat", "completion"] = "chat"
+    system_prompt: str = Field(default="", max_length=4000)
+    max_new_tokens: int = Field(default=128, ge=16, le=512)
+    do_sample: bool = False
+    temperature: float = Field(default=0.7, ge=0, le=1.5)
+    top_p: float = Field(default=0.9, ge=0.1, le=1)
+    seed: int = Field(default=42, ge=0, le=2147483647)
+
+    @model_validator(mode="after")
+    def validate_prompt(self):
+        if self.messages[-1].role != "user":
+            raise ValueError("End with a user prompt. / 请以用户问题结束。")
+        if self.do_sample and self.temperature <= 0:
+            raise ValueError("Sampling needs temperature > 0. / 采样温度必须大于零。")
+        if sum(len(m.content) for m in self.messages) > 32000:
+            raise ValueError("Conversation is too long. / 对话过长，请清空后重试。")
+        return self
 
 
 class PlanRequest(BaseModel):
@@ -108,7 +144,7 @@ class RegisterUploadRequest(BaseModel):
     modality: Modality = "text"
     upload_id: str = Field(min_length=8, max_length=64)
     dataset_id: str = Field(min_length=1, max_length=48)
-    model: str = "gpt2"
+    model: str = "Qwen2.5-7B-Instruct"
     trainer: str = "inject/LoRA"
     evaluation: str | None = "inject"
     seed: int = Field(default=42, ge=0, le=2_147_483_647)

@@ -1,0 +1,34 @@
+# @package _global_
+model:
+  model_path: ${oc.env:MLLMU_VANILLA_PATH}
+  processor_path: ${model.model_path}
+  preserve_saved_processor: true
+  lora:
+    enabled: true
+    r: 8
+    alpha: 16
+    dropout: 0.1
+    init_lora_weights: true
+    target_policy: explicit-language-projections
+    target_modules: [q_proj, k_proj, v_proj, o_proj, up_proj, gate_proj, down_proj]
+
+data:
+  mode: unlearn
+  training_source: ft_data
+  training_parquet: ${data.data_dir}/ft_Data/train-00000-of-00001.parquet
+  forget_split_ratio: 5
+  batch_size: 4
+  ans_only: true
+  question_mode: original
+  shuffle: true
+  max_samples: null
+  # A bound on the number of forget QA in a plan leaves the retain pool intact.
+  retain_max_samples: null
+
+benchmark_protocol:
+  method: NPO+RT
+  reference: frozen-vanilla
+  objective_source: https://arxiv.org/abs/2404.05868
+  hyperparameter_source: https://arxiv.org/abs/2511.06793
+  # Expected for the complete forget-5% split on one device.
+  optimizer_updates: 384

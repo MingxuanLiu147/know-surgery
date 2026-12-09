@@ -1,9 +1,11 @@
-import { ChevronLeft, ChevronRight, FileQuestion, RefreshCw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, FileQuestion, Minus, RefreshCw, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../api";
 import { displayTechnicalText, resultReasonText, uiErrorMessage, useI18n } from "../i18n";
 import type { ResultSummary } from "../types";
 import { Button, EmptyState, InlineError, LoadingBlock } from "./ui";
+import { TextDiff } from "./TextDiff";
+import { safeCaseImage } from "../utils/diff";
 import { metricDisplayLabel } from "./MetricsView";
 
 interface CaseRecord {
@@ -14,6 +16,9 @@ interface CaseRecord {
   case_index: string | number | null;
   probe_index: number | null;
   group: string | null;
+  image_url?: string | null;
+  image_path?: string | null;
+  images?: string[];
   prompt: string | null;
   expected: string | null;
   before: string | null;
@@ -54,6 +59,11 @@ export function CaseInspector({ results, metricId }: { results: ResultSummary[];
   const activeId = results.some((result) => result.id === selectedId) ? selectedId : results[0]?.id || "";
   const activeResult = results.find((result) => result.id === activeId);
   const limit = 10;
+  const [highlight, setHighlight] = useState(true);
+  const [image, setImage] = useState<{ src: string; prompt: string } | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (image) dialog.current?.showModal(); else dialog.current?.close(); }, [image]);
+
 
   useEffect(() => {
     const controller = new AbortController();
@@ -79,6 +89,7 @@ export function CaseInspector({ results, metricId }: { results: ResultSummary[];
     <section className="case-inspector" aria-label={zh ? "逐例结果" : "Example results"}>
       <div className="case-toolbar">
         <h3>{zh ? "逐例结果" : "Example results"}</h3>
+        <label className="inline-check"><input type="checkbox" checked={highlight} onChange={event => setHighlight(event.target.checked)} />{zh ? "差异高亮" : "Highlight diff"}</label>
         {results.length > 1 ? <label className="compact-field">
           <span>{t("run")}</span>
           <select value={activeId} onChange={(event) => { setSelectedId(event.target.value); setOffset(0); }}>
@@ -131,9 +142,11 @@ export function CaseInspector({ results, metricId }: { results: ResultSummary[];
                 : metric ? ({ higher: t("higherBetter"), lower: t("lowerBetter"), closer_to_zero: t("closerZeroBetter"), context: t("contextOnly") })[metric.direction] : "";
             const formatScore = (value: number | null) => value === null || value === undefined ? (zh ? "未记录" : "Not recorded") : value.toLocaleString(zh ? "zh-CN" : "en-US", { maximumFractionDigits: 3 });
             const outputTitle = teacherForced ? (zh ? "逐词预测" : "Token predictions") : (zh ? "模型输出" : "Model output");
+            const imageSource = [item.image_url, item.image_path, ...(item.images || [])].find(safeCaseImage);
+            const matches = !!item.expected?.trim() && !!item.after?.trim().toLocaleLowerCase().includes(item.expected.trim().toLocaleLowerCase());
             const renderAnswer = (text: string | null, before: boolean) => typeof text === "string" ? <div className="answer-block">
-              <h4>{before ? (zh ? "更新前" : "Before") : (zh ? "更新后" : "After")} · {outputTitle}</h4>
-              <pre>{text || (zh ? "（空回答）" : "(Empty answer)")}</pre>
+              <h4>{before ? (zh ? "更新前" : "Before") : (zh ? "更新后" : "After")} · {outputTitle}{!before && matches && <span className={"reference-match " + (item.group === "forget" ? "contains-forget" : "")}>{item.group === "forget" ? (zh ? "仍含目标文本" : "Still contains target") : <><Check size={13} />{zh ? "命中参考答案" : "Matches reference"}</>}</span>}</h4>
+              <pre>{text ? (typeof item.before === "string" && typeof item.after === "string" ? <TextDiff before={item.before} after={item.after} side={before ? "before" : "after"} enabled={highlight} /> : text) : (zh ? "（空回答）" : "(Empty answer)")}</pre>
             </div> : null;
             return <article className="case-record" key={item.id}>
               <div className="subsection-title">
@@ -142,20 +155,22 @@ export function CaseInspector({ results, metricId }: { results: ResultSummary[];
                   ? (agreementScore === 1 ? (zh ? "预测未变" : "Predictions unchanged") : (zh ? "预测有变化" : "Predictions changed"))
                   : ({correct: zh ? "正确" : "Correct", incorrect: zh ? "不正确" : "Incorrect", measured: zh ? "已计算指标" : "Measured", recorded: zh ? "已记录输出" : "Recorded", unavailable: zh ? "结果不可用" : "Unavailable"} as Record<string, string>)[item.status] || ""}</span>
               </div>
-              {typeof item.prompt === "string" ? <div className="case-prompt"><strong>{zh ? "输入" : "Input"}</strong><p>{item.prompt || (zh ? "（空文本）" : "(Empty text)")}</p></div> : null}
+              {(typeof item.prompt === "string" || imageSource) && <div className="case-input-row">
+                {imageSource && <CaseImage key={imageSource} src={imageSource} label={zh ? "放大样本图片" : "Enlarge example image"} onOpen={() => setImage({ src: imageSource, prompt: item.prompt || "" })} />}
+                {typeof item.prompt === "string" && <div className="case-prompt"><strong>{zh ? "输入" : "Input"}</strong><p>{item.prompt || (zh ? "（空文本）" : "(Empty text)")}</p></div>}
+              </div>}
               {typeof item.expected === "string" ? <div className="case-prompt"><strong>{predictionAgreement ? (zh ? "参考答案（用于逐词评测）" : "Reference answer (for token evaluation)") : (zh ? "参考答案" : "Reference answer")}</strong><p>{item.expected || (zh ? "（空文本）" : "(Empty text)")}</p></div> : null}
               {teacherForced && (typeof item.before === "string" || typeof item.after === "string") ? <p className="section-description">{zh ? "逐词预测使用给定的参考上下文，与自由生成回答分别统计。" : "Token predictions use the provided reference context and are measured separately from free generation."}</p> : null}
               {typeof item.before === "string" || typeof item.after === "string" ? <div className="answer-grid">{renderAnswer(item.before, true)}{renderAnswer(item.after, false)}</div> : null}
               {hasScore ? <>
-                <div className="table-scroll"><table className="data-table">
-                  <caption>{scoreLabel}</caption>
-                  <thead><tr>
-                    {scoreColumns.map((column) => <th key={column.label}>{column.label}</th>)}
-                  </tr></thead>
-                  <tbody><tr>
-                    {scoreColumns.map((column) => <td key={column.label} title={String(column.value)}>{column.change && column.value > 0 ? "+" : ""}{formatScore(column.value)}</td>)}
-                  </tr></tbody>
-                </table></div>
+                <div className="case-score-strip" aria-label={scoreLabel}>
+                  <strong>{scoreLabel}</strong><dl>{scoreColumns.map(column => {
+                    const higher = nll && item.group === "forget" ? true : metric?.direction === "higher" ? true : metric?.direction === "lower" ? false : null;
+                    const benefit = column.change && column.value !== 0 && !(nll && item.group === "retain") && higher !== null ? ((column.value > 0) === higher ? "improved" : "declined") : "neutral";
+                    const Icon = column.value > 0 ? ArrowUp : column.value < 0 ? ArrowDown : Minus;
+                    return <div key={column.label} className={benefit}><dt>{column.label}</dt><dd title={String(column.value)}>{column.change && <Icon size={14} aria-hidden="true" />}{column.change && column.value > 0 ? "+" : ""}{formatScore(column.value)}</dd></div>;
+                  })}</dl>
+                </div>
                 {scoreDirection ? <p className="section-description">{scoreDirection}</p> : null}
               </> : null}
               {hasText && item.unavailable_reason ? <p className="section-description">{resultReasonText(item.unavailable_reason, language)}</p> : null}
@@ -181,7 +196,19 @@ export function CaseInspector({ results, metricId }: { results: ResultSummary[];
           </div>
         </div>
       </>}
+      <dialog className="case-lightbox" ref={dialog} aria-label={zh ? "样本图片" : "Example image"} onClose={() => setImage(null)} onClick={event => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        if (event.target === event.currentTarget && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) setImage(null);
+      }}>
+        <button type="button" className="lightbox-close" aria-label={zh ? "关闭图片" : "Close image"} onClick={() => setImage(null)}><X size={20} /></button>
+        {image && <><img src={image.src} alt={image.prompt || (zh ? "样本图片" : "Example image")} /><p>{image.prompt}</p></>}
+      </dialog>
       {page?.warnings?.length ? <details className="source-details"><summary>{zh ? "读取说明" : "Reading notes"}</summary>{page.warnings.map((warning, index) => <p key={index}>{displayTechnicalText(warning)}</p>)}</details> : null}
     </section>
   );
+}
+
+function CaseImage({ src, label, onOpen }: { src: string; label: string; onOpen: () => void }) {
+  const [failed, setFailed] = useState(false);
+  return failed ? null : <button type="button" className="case-thumbnail" aria-label={label} onClick={onOpen}><img src={src} alt="" onError={() => setFailed(true)} /></button>;
 }

@@ -1,6 +1,8 @@
 import {
   Check,
   Clipboard,
+  FileText,
+  Image,
   LoaderCircle,
   TriangleAlert,
   type LucideIcon
@@ -12,7 +14,23 @@ import {
   type ReactNode
 } from "react";
 import { useI18n } from "../i18n";
-import type { EvidenceLevel, Operation } from "../types";
+import type { EvidenceLevel, Modality, Operation } from "../types";
+
+export function modalityOperationLabel(operation: Operation, modality: Modality, language: "zh" | "en") {
+  const labels = {
+    zh: {text: {edit: "文本编辑", unlearning: "文本遗忘", inject: "文本注入"}, multimodal: {edit: "多模态编辑", unlearning: "多模态遗忘", inject: "多模态注入"}},
+    en: {text: {edit: "Text Edit", unlearning: "Text Unlearning", inject: "Text Inject"}, multimodal: {edit: "MM Edit", unlearning: "MM Unlearning", inject: "MM Inject"}}
+  };
+  return labels[language][modality][operation];
+}
+
+export function ModalityBadge({modality}: {modality: Modality}) {
+  const {language} = useI18n();
+  const Icon = modality === "multimodal" ? Image : FileText;
+  return <span className={`modality-badge modality-${modality}`}><Icon size={14} aria-hidden="true" />
+    {modality === "multimodal" ? (language === "zh" ? "图文多模态" : "Image + Text") : (language === "zh" ? "文本" : "Text")}
+  </span>;
+}
 
 export function Button({
   children,
@@ -91,14 +109,18 @@ export function StatusBadge({
 }
 
 export function OperationBadge({
-  operation
+  operation,
+  modality
 }: {
   operation: Operation | "evaluation" | "unknown";
+  modality?: Modality;
 }) {
-  const { t } = useI18n();
+  const { language, t } = useI18n();
+  const label = modality && operation !== "evaluation" && operation !== "unknown"
+    ? modalityOperationLabel(operation, modality, language) : t(operation);
   return (
-    <span className={"operation-badge operation-" + operation} title={operation}>
-      {t(operation)}
+    <span className={"operation-badge operation-" + operation + (modality === "multimodal" ? " operation-multimodal" : "")} title={label}>
+      {label}
     </span>
   );
 }

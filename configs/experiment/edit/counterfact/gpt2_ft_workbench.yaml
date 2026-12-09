@@ -1,0 +1,15 @@
+# @package _global_
+# Preserve the explicitly selected legacy GPT-2 workbench recipe.
+
+defaults:
+  - /experiment/edit/model_coverage/gpt2_ft_counterfact
+  - _self_
+
+edit_type: independent
+max_edits: 4
+
+trainer:
+  method_args:
+    num_steps: 25
+
+task_name: counterfact_ft_workbench

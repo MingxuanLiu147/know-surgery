@@ -1,15 +1,48 @@
 # @package _global_
-# Evaluate each requested fact against the same original GPT-2 checkpoint.
+# Four independent CounterFact edits with Qwen2.5-7B and native MEMIT+AnyEdit.
+# Keep the original CounterFact train records and their evaluation probes.
 
 defaults:
-  - /experiment/edit/model_coverage/gpt2_ft_counterfact
+  - override /model: Qwen2.5-7B-Instruct
+  - override /trainer: edit/AnyEdit
+  - override /data: edit
+  - override /data/datasets@data.edit: CounterFact_edit
+  - override /eval: edit
   - _self_
 
 edit_type: independent
 max_edits: 4
+save_edit_summary: true
+save_edited_model: false
+
+model:
+  model_args:
+    pretrained_model_name_or_path: ${oc.env:KNOW_SURGERY_QWEN_MODEL_PATH,Qwen/Qwen2.5-7B-Instruct}
+    attn_implementation: sdpa
+  tokenizer_args:
+    pretrained_model_name_or_path: ${oc.env:KNOW_SURGERY_QWEN_MODEL_PATH,Qwen/Qwen2.5-7B-Instruct}
 
 trainer:
   method_args:
-    num_steps: 25
+    implementation_variant: native_adapted
+    strategy: memit_are
+    layers: [4, 5, 6, 7, 8]
+    window_size: 50
+    overlap: 0
+    v_lr: 0.5
+    v_num_grad_steps: 25
+    mom2_dataset: wikipedia
+    mom2_dataset_config: "20200501.en"
+    mom2_n_samples: 200
+    mom2_max_length: 512
+    mom2_batch_tokens: 512
+    linear_algebra_device: cpu
 
-task_name: counterfact_ft_workbench
+data:
+  edit:
+    CounterFact_edit:
+      args:
+        split: train
+        max_length: 512
+
+task_name: counterfact_qwen25_7b_anyedit_workbench

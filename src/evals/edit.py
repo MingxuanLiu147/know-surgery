@@ -194,7 +194,6 @@ class EditEvaluator(Evaluator):
         pairs: List[Tuple[str, str, str]] = []
 
         if isinstance(raw_inputs, dict):
-            # single item dict: {"prompt": ..., "ground_truth": ...}
             if any(
                 k in raw_inputs
                 for k in ("prompt", "expected", "ground_truth", "answer", "target")
@@ -206,7 +205,7 @@ class EditEvaluator(Evaluator):
                     if payload is None:
                         continue
 
-                    # {group: {"prompt": [...], "ground_truth": [...]}}
+                    # Grouped prompt and answer lists.
                     if isinstance(payload, dict):
                         prompts = payload.get("prompt", [])
                         targets = payload.get(
@@ -345,12 +344,16 @@ class EditEvaluator(Evaluator):
         detail = self._token_accuracy_detail(model, tokenizer, prompt, target)
         if self.eval_cfg.get("args", {}).get("record_pre_edit_predictions", False):
             if original_model is None:
-                raise ValueError("Recording pre-edit predictions requires the original model.")
+                raise ValueError(
+                    "Recording pre-edit predictions requires the original model."
+                )
             pre_ids, _ = self._teacher_forcing_prediction_and_labels(
                 original_model, tokenizer, prompt, target
             )
             detail["pre_prediction_token_ids"] = pre_ids
-            detail["pre_prediction_text"] = tokenizer.decode(pre_ids, skip_special_tokens=False)
+            detail["pre_prediction_text"] = tokenizer.decode(
+                pre_ids, skip_special_tokens=False
+            )
         return detail
 
     def compute_target_probability(

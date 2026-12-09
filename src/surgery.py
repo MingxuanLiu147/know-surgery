@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shlex
 import sys
+from know_surgery.core.hydra_args import expand_short_overrides
 from know_surgery.resources import config_dir
 
 
@@ -108,6 +109,7 @@ def _compose_config(argv: list[str], *, command_prefix: list[str] | None = None)
                 f"Expected one of: {valid}"
             )
 
+        forwarded = expand_short_overrides(forwarded, modality=modality)
         cfg = compose(config_name=route.config_name, overrides=forwarded)
         with open_dict(cfg):
             cfg.operation = operation

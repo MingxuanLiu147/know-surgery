@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "lucide-react": "^1.24.0",
@@ -16,6 +17,8 @@
     "recharts": "^3.9.2"
   },
   "devDependencies": {
+    "jsdom": "^28.1.0",
+    "vitest": "^4.1.10",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",

@@ -1,0 +1,49 @@
+{
+  "status": "success",
+  "finished_at_utc": "2026-12-02T15:02:27.674876+00:00",
+  "runtime_seconds": 605.0890262583271,
+  "peak_cuda_memory": {
+    "0": {
+      "name": "NVIDIA GeForce RTX 3090",
+      "max_memory_allocated_bytes": 16657918464,
+      "max_memory_reserved_bytes": 16965959680
+    },
+    "1": {
+      "name": "NVIDIA GeForce RTX 3090",
+      "max_memory_allocated_bytes": 15289267200,
+      "max_memory_reserved_bytes": 15414067200
+    }
+  },
+  "artifacts": [
+    "audit_summary.py",
+    "command.txt",
+    "composed.yaml",
+    "configuration_review.json",
+    "dependencies.json",
+    "edit_requests_preview.json",
+    "edit_results.json",
+    "environment.json",
+    "execution_start.json",
+    "formal.log",
+    "formal_preflight.json",
+    "formal_preflight_final.json",
+    "independent_SUMMARY.json",
+    "independent_results.json",
+    "input_comparison.json",
+    "input_manifest.json",
+    "model_configuration.json",
+    "normalized_input_identity.json",
+    "parameter_change_receipt.json",
+    "plan.json",
+    "readahead_receipt.json",
+    "reference_evaluation_receipt.json",
+    "resolved_config.yaml",
+    "resource_budget.json",
+    "run_instrumented.py",
+    "smoke.log",
+    "smoke_preflight.json",
+    "statistics_manifest.json"
+  ],
+  "rank": 0,
+  "world_size": 1
+}

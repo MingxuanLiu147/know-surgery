@@ -12,6 +12,9 @@ export interface AgentTrace {
   calls: { skill: string; status: string; command?: string; error?: string; output?: string }[];
 }
 
+export const DEFAULT_OPERATION: Operation = "edit";
+export const DEFAULT_TEXT_MODEL = "Qwen2.5-7B-Instruct";
+
 interface TaskDraft {
   initialized: boolean;
   operation: Operation;
@@ -38,7 +41,7 @@ interface TaskDraft {
 }
 
 const initialDraft: TaskDraft = {
-  initialized: false, operation: "unlearning", modality: "text", intent: "", provider: "local",
+  initialized: false, operation: DEFAULT_OPERATION, modality: "text", intent: "", provider: "local",
   plan: null, recipeId: "", experiment: "", model: "", trainer: "", datasets: {}, evaluation: "",
   taskName: "", seed: 42, smoke: false, overrides: {}, overridesDraft: null, baseSelections: {}, composeSnapshot: null, reviewedConfigHash: null, currentRun: null, agentTrace: null
 };

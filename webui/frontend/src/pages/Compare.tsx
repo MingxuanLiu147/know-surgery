@@ -1,28 +1,19 @@
+import "../comparison.css";
+import "../styles/run-comparison.css";
 import {
-  BarChart3,
   CheckSquare2,
   RefreshCw,
   Scale,
   Square,
-  Info,
   Search
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis
-} from "recharts";
-import "../comparison.css";
 import { api } from "../api";
 import { useSearchParams } from "react-router-dom";
 import { BenchmarkComparison } from "../components/BenchmarkComparison";
+import { ComparisonFairness } from "../components/ComparisonFairness";
 import { benchmarks } from "../data/benchmarks";
+import { quickCompareSets, runLabels, runModelName, type RunComparisonData } from "../data/run-comparison";
 import { methodName } from "../components/RecipePicker";
 import { formatMetric, metricDisplayLabel } from "../components/MetricsView";
 import { CaseInspector } from "../components/CaseInspector";
@@ -32,19 +23,10 @@ import {
   LoadingBlock,
   OperationBadge,
   SectionHeader,
-  StatusBadge
+  ModalityBadge
 } from "../components/ui";
 import { displayTechnicalText, resultReasonText, uiErrorMessage, useI18n, type Language } from "../i18n";
-import type { ResultDetail, ResultSummary } from "../types";
-
-const chartColors = [
-  "var(--chart-teal)",
-  "var(--chart-coral)",
-  "var(--chart-gold)",
-  "var(--chart-blue)",
-  "var(--chart-green)",
-  "var(--chart-pink)"
-];
+import type { ResultSummary } from "../types";
 
 function historyDescription(result: ResultSummary, language: Language): string | null {
   const history = result.metadata.history;
@@ -55,18 +37,6 @@ function historyDescription(result: ResultSummary, language: Language): string |
   if (recorded.reference === "pristine_model") descriptions.push(language === "zh" ? "与原始模型比较" : "Compared with the original model");
   if (recorded.evaluation_scope === "all_successful_edits_so_far") descriptions.push(language === "zh" ? "评测截至该步骤的全部成功编辑" : "Evaluates all successful edits through this step");
   return descriptions.join(" · ") || null;
-}
-
-interface Comparison {
-  comparable: boolean;
-  fairness: Record<
-    string,
-    { values: unknown[]; known: boolean; equal: boolean }
-  >;
-  warnings: string[];
-  comparison_basis?: string;
-  metric_ids: string[];
-  results: ResultDetail[];
 }
 
 export function Compare() {
@@ -90,7 +60,7 @@ export function Compare() {
       <div className="benchmark-tabs" role="group" aria-label={language === "zh" ? "选择基准" : "Select benchmark"}>
         {benchmarks.map(item => <button key={item.id} type="button" aria-pressed={item.id === benchmark.id}
           onClick={() => setParams({ benchmark: item.id }, { replace: true })}>
-          <span>{t(item.operation)}</span><strong>{item.name}</strong>
+          <span>{t(item.operation)} · {item.id === "mllmu" ? (language === "zh" ? "图文多模态" : "Image + text") : (language === "zh" ? "文本" : "Text")}</span><strong>{item.name}</strong>
         </button>)}
       </div>
       <BenchmarkComparison key={benchmark.id} benchmark={benchmark} />
@@ -110,9 +80,12 @@ function RunComparison() {
   const { language, t } = useI18n();
   const [results, setResults] = useState<ResultSummary[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [comparison, setComparison] = useState<Comparison | null>(null);
+  const [comparison, setComparison] = useState<RunComparisonData | null>(null);
   const [metricId, setMetricId] = useState("");
   const [operation, setOperation] = useState("all");
+  const [showAuxiliary, setShowAuxiliary] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const comparisonSurface = useRef<HTMLElement | null>(null);
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(40);
   const [loading, setLoading] = useState(true);
@@ -139,6 +112,15 @@ function RunComparison() {
 
   useEffect(() => () => { requestVersion.current += 1; }, []);
 
+  // Scroll only when a comparison request completes, not on language/view changes.
+  useEffect(() => {
+    if (!comparison || !window.matchMedia?.("(max-width: 1050px)").matches) return;
+    const frame = window.requestAnimationFrame(() => comparisonSurface.current?.scrollIntoView?.({
+      block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+    }));
+    return () => window.cancelAnimationFrame(frame);
+  }, [comparison]);
+
   const selectResults = (ids: string[]) => {
     requestVersion.current += 1;
     setSelectedIds(ids);
@@ -148,25 +130,36 @@ function RunComparison() {
     setError("");
   };
 
+  const searchIndex = useMemo(() => new Map(results.map(item =>
+    [item.id, `${resultLabel(item)} ${runModelName(item)} ${item.name} ${item.path} ${JSON.stringify(item.metadata)}`.toLowerCase()]
+  )), [results]);
+  const normalizedQuery = query.toLowerCase();
   const visible = useMemo(
     () =>
       results.filter(
         (item) =>
+          (showAuxiliary || item.quality_tier === "curated") &&
           (operation === "all" || item.operation === operation) &&
-          `${resultLabel(item)} ${item.name} ${item.path} ${JSON.stringify(item.metadata)}`.toLowerCase().includes(query.toLowerCase())
+          searchIndex.get(item.id)?.includes(normalizedQuery)
       ),
-    [results, operation, query]
+    [results, operation, normalizedQuery, showAuxiliary, searchIndex]
   );
 
-  const runComparison = async () => {
-    if (selectedIds.length < 2) return;
+  const quickSets = useMemo(() => quickCompareSets(visible), [visible]);
+  const curatedCount = results.filter(result => result.quality_tier === "curated").length;
+
+  const runComparison = async (ids = selectedIds) => {
+    if (ids.length < 2) return;
+    setSelectedIds(ids);
+    setComparison(null);
     setComparing(true);
     setError("");
     const version = ++requestVersion.current;
     try {
-      const value = await api.compare(selectedIds);
+      const value = await api.compare(ids);
       if (version !== requestVersion.current) return;
       setComparison(value);
+      setPickerOpen(false);
       setMetricId(value.metric_ids.find(id => value.results.some(result => result.metrics.some(metric => metric.id === id && metric.category === "efficacy"))) || value.metric_ids[0] || "");
     } catch (caught) {
       if (version === requestVersion.current) setError(uiErrorMessage(caught, language));
@@ -175,31 +168,20 @@ function RunComparison() {
     }
   };
 
-  const chartData = useMemo(() => {
-    if (!comparison || !metricId) return [];
-    return comparison.results
-      .map((result, index) => {
-        const metric = result.metrics.find((item) => item.id === metricId);
-        return {
-          id: result.id,
-          fullName: displayTechnicalText(result.name),
-          name: resultLabel(result),
-          value: metric?.value,
-          formatted: metric ? formatMetric(metric) : "N/A",
-          color: chartColors[index % chartColors.length]
-        };
-      })
-      .filter((item) => item.value !== null && item.value !== undefined);
-  }, [comparison, metricId]);
-  const chartMetrics = comparison?.results.flatMap((result) => result.metrics.filter((metric) => metric.id === metricId)) || [];
-  const comparisonMetrics = comparison?.results.flatMap((result) => result.metrics) || [];
+  const comparisonMetrics = comparison?.results.flatMap(result => result.metrics) || [];
+  const chartMetrics = comparisonMetrics.filter(metric => metric.id === metricId);
   const metricLabel = (id: string) => {
-    const metric = comparisonMetrics.find((item) => item.id === id);
+    const metric = comparisonMetrics.find(item => item.id === id);
     return metric ? metricDisplayLabel(metric, comparisonMetrics, language) : id;
   };
-  const chartCompatible = ["unit", "scoring", "measurement_kind", "protocol_version"].every((key) =>
-    new Set(chartMetrics.map((metric) => metric[key as "unit" | "scoring" | "measurement_kind" | "protocol_version"] ?? null)).size <= 1
-  );
+  const labels = runLabels(comparison?.results || []);
+  const quickButtons = () => <div className="quick-compare-sets">
+    {quickSets.map(set => <button type="button" key={set.id} disabled={comparing}
+      onClick={() => void runComparison(set.ids)}>
+      <span>{set.model} · {set.operation === "edit" || set.operation === "inject" || set.operation === "unlearning" ? t(set.operation) : set.operation}</span>
+      <strong>{set.methods.join(" / ")}</strong>
+    </button>)}
+  </div>;
 
   if (loading) {
     return (
@@ -217,38 +199,8 @@ function RunComparison() {
     );
   }
 
-  const fairnessLabels: Record<string, string> = {
-    operation: t("fairnessOperation"),
-    model: t("fairnessModel"),
-    dataset: t("fairnessDataset"),
-    scope: t("fairnessScope"),
-    evidence_level: language === "zh" ? "结果状态" : "Result status",
-    model_revision: language === "zh" ? "模型版本" : "Model revision",
-    request_count: language === "zh" ? "样本数" : "Sample count",
-    protocol: language === "zh" ? "评测协议" : "Evaluation protocol",
-    evaluation: language === "zh" ? "评测设置" : "Evaluation settings",
-    budget: language === "zh" ? "运行设置" : "Run settings",
-    seed: language === "zh" ? "随机种子" : "Seed",
-    environment: language === "zh" ? "运行环境" : "Environment",
-    complete_benchmark: language === "zh" ? "评测完成情况" : "Evaluation completion"
-  };
-  const conditionValue = (value: unknown): string => {
-    if (value === null || value === undefined || value === "") return language === "zh" ? "未记录" : "Not recorded";
-    if (typeof value === "boolean") return language === "zh" ? (value ? "是" : "否") : (value ? "Yes" : "No");
-    return displayTechnicalText(typeof value === "string" ? value : JSON.stringify(value));
-  };
-  const comparisonNote = (text: string): string => {
-    if (language !== "zh") return displayTechnicalText(text);
-    if (text === "Compares recorded inputs, model revision, record counts, evaluation settings, run limits and environment.") return "按已记录的输入、模型版本、样本数、评测设置、运行设置和环境比较。";
-    if (text === "Compares recorded inputs, model revision, record counts, evaluation settings, run limits, environment, metric protocols and scoring semantics. Unmatched results remain side by side without a ranking.") return "按已记录的输入、模型版本、样本数、评测与运行设置、环境、指标协议和评分方式比较。条件不匹配的结果仅并列展示，不作排名。";
-    if (text === "Check that both runs have completed evaluation, share quality metrics, and use matching comparison settings.") return "请检查各运行是否完成评测、具有相同效果指标，并采用一致的比较条件。";
-    if (text === "Metric protocols or scoring semantics are missing or different.") return "部分指标的评测协议或评分方式未记录，或各运行采用的方式不同。";
-    return displayTechnicalText(text);
-  };
-  const unmatchedConditions = Object.entries(comparison?.fairness || {}).filter(([, item]) => !item.known || !item.equal);
-
   return (
-    <div className="compare-page run-comparison">
+    <div className={`compare-page run-comparison${comparison ? " has-comparison" : ""}${pickerOpen ? " is-selecting" : ""}`}>
       <SectionHeader
         title={language === "zh" ? "运行对比" : "Run comparison"}
         description={language === "zh" ? "选择已有结果，比较同一指标与逐例输出。" : "Select saved results to compare a shared metric and individual outputs."}
@@ -257,7 +209,7 @@ function RunComparison() {
             icon={Scale}
             loading={comparing}
             disabled={selectedIds.length < 2}
-            onClick={runComparison}
+            onClick={() => void runComparison()}
           >
             {t("compareSelected")} · {selectedIds.length}
           </Button>
@@ -270,16 +222,31 @@ function RunComparison() {
         }}>{language === "zh" ? "重新加载结果" : "Reload results"}</Button>
       </div> : null}
 
+      {quickSets.length > 0 && <section className="quick-compare-section" aria-label={language === "zh" ? "推荐实验组" : "Quick compare sets"}>
+        <strong>{language === "zh" ? "推荐实验组" : "Quick compare sets"}</strong>
+        {quickButtons()}
+      </section>}
       <div className="compare-layout">
-        <section className="result-picker">
+        <section className={`result-picker${comparison && !pickerOpen ? " picker-collapsed" : ""}`}>
+          {comparison && <button type="button" className="mobile-picker-toggle" aria-expanded={pickerOpen}
+            aria-controls="run-selection-content" onClick={() => setPickerOpen(open => !open)}>
+            <strong>{language === "zh" ? `已选 ${selectedIds.length} 项` : `${selectedIds.length} selected`}</strong>
+            <span>{pickerOpen ? (language === "zh" ? "收起选择" : "Close selection") : (language === "zh" ? "更改选择" : "Change selection")}</span>
+          </button>}
+          <div id="run-selection-content" className="run-selection-content">
           <div className="picker-toolbar">
-            <strong>{t("selectResults")}</strong>
+            <strong>{language === "zh" ? `已精选 ${curatedCount} 项有效实验` : `${curatedCount} curated experiments`}</strong>
+            <label className="auxiliary-toggle"><input type="checkbox" checked={showAuxiliary}
+              onChange={event => { setShowAuxiliary(event.target.checked); setLimit(40); }} />
+              {language === "zh" ? "显示辅助与历史记录" : "Show auxiliary and historical records"}
+            </label>
             <div className="segmented-filter">
               {["all", "unlearning", "inject", "edit", "evaluation"].map(
                 (value) => (
                   <button
                     key={value}
                     className={operation === value ? "active" : ""}
+                    aria-pressed={operation === value}
                     onClick={() => { setOperation(value); setLimit(40); }}
                   >
                     {value === "all" ? t("all") : language === "zh" ? ({ unlearning: "遗忘", inject: "注入", edit: "编辑", evaluation: "评测" } as Record<string, string>)[value] : ({ unlearning: "Unlearning", inject: "Injection", edit: "Editing", evaluation: "Evaluation" } as Record<string, string>)[value]}
@@ -305,6 +272,8 @@ function RunComparison() {
                   type="button"
                   aria-pressed={selected}
                   className={"result-pick " + (selected ? "selected" : "")}
+                  data-operation={result.operation}
+                  data-result-id={result.id}
                   key={result.id}
                   onClick={() => selectResults(selected
                     ? selectedIds.filter((item) => item !== result.id)
@@ -317,177 +286,45 @@ function RunComparison() {
                   )}
                   <div>
                     <strong>{resultLabel(result)}</strong>
-                    {typeof result.metadata.model === "string" && <span>{result.metadata.model.split("/").filter(Boolean).at(-1)}</span>}
+                    <span>{runModelName(result)}</span>
                     {history ? <span>{history}</span> : null}
                     <span title={result.path}>{displayTechnicalText(result.name)}</span>
                   </div>
-                  <OperationBadge operation={result.operation} />
-                  <StatusBadge level={result.evidence_level} compact />
+                  <div className="run-pick-badges"><OperationBadge operation={result.operation} modality={result.modality} /><ModalityBadge modality={result.modality || "text"} /></div>
+                  <div className="run-pick-metrics">{result.metrics.filter(metric => ["efficacy", "side_effect"].includes(metric.category) && typeof metric.value === "number" && Number.isFinite(metric.value)).slice(0, 2)
+                    .map(metric => <span key={metric.id} title={metricDisplayLabel(metric, result.metrics, language)}>{metric.label[language]} <b>{formatMetric(metric)}</b></span>)}</div>
                 </button>
               );
             })}
             {visible.length > limit && <Button variant="ghost" onClick={() => setLimit(value => value + 40)}>{language === "zh" ? `显示更多（共 ${visible.length} 项）` : `Show more (${visible.length} total)`}</Button>}
           </div>
+          </div>
         </section>
 
-        <section className="comparison-surface">
+        <section className="comparison-surface" ref={comparisonSurface}>
           {comparison ? (
             <>
-              <div
-                className={
-                  "fairness-banner " +
-                  (comparison.comparable ? "is-comparable" : "is-exploratory")
-                }
-              >
-                {comparison.comparable ? (
-                  <Scale size={20} />
-                ) : (
-                  <Info size={20} />
-                )}
-                <div>
-                  <strong>
-                    {comparison.comparable
-                      ? t("comparable")
-                      : t("exploratory")}
-                  </strong>
-                  <span>
-                    {comparison.comparable
-                      ? t("fairnessMatch")
-                      : t("fairnessMismatch")}
-                  </span>
-                </div>
-              </div>
+              <ComparisonFairness comparison={comparison} />
 
-              <details className="source-details">
-                <summary>{language === "zh" ? "查看比较条件" : "View comparison conditions"} · {unmatchedConditions.length
-                  ? (language === "zh" ? `${unmatchedConditions.length} 项缺失或不同` : `${unmatchedConditions.length} missing or different`)
-                  : (language === "zh" ? "已记录条件一致" : "Recorded conditions match")}</summary>
-              {comparison.comparison_basis ? <p className="section-description">{comparisonNote(comparison.comparison_basis)}</p> : null}
-              {comparison.warnings.length ? <div className="comparison-notes" role="note">
-                {comparison.warnings.map((warning, index) => <p key={index}>{comparisonNote(warning)}</p>)}
-              </div> : null}
-                <div className="fairness-grid">
-                {Object.entries(comparison.fairness).map(([key, item]) => (
-                  <div
-                    className={
-                      "fairness-cell " +
-                      (item.known && item.equal ? "passes" : "fails")
-                    }
-                    key={key}
-                  >
-                    <span>{fairnessLabels[key] || key.replaceAll("_", " ")}</span>
-                    <strong>
-                      {item.known
-                        ? item.equal
-                          ? t("match")
-                          : t("differs")
-                        : (language === "zh" ? "未记录" : "Not recorded")}
-                    </strong>
-                    <details className="source-details">
-                      <summary>{language === "zh" ? "查看各运行" : "View runs"}</summary>
-                      {item.values.map((value, index) => <p key={index}>
-                        <b>{displayTechnicalText(comparison.results[index]?.name || String(index + 1))}</b>: {conditionValue(value)}
-                      </p>)}
-                    </details>
-                  </div>
-                ))}
-                </div>
-              </details>
-
-              {comparison.metric_ids.length ? (
-                <>
-                  <div className="chart-toolbar">
-                    <div>
-                      <BarChart3 size={17} />
-                      <strong>{t("metrics")}</strong>
-                    </div>
-                    <label className="compact-field">
-                      <span>{t("metric")}</span>
-                      <select
-                        value={metricId}
-                        onChange={(event) => setMetricId(event.target.value)}
-                      >
-                        {comparison.metric_ids.map((item) => (
-                          <option value={item} key={item}>
-                            {metricLabel(item)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                  {chartMetrics.length > 0 && chartMetrics.every((metric) => metric.scoring === "pre_post_token_agreement") ? <p className="section-description">{language === "zh"
-                    ? "此指标比较更新前后的逐词预测。100% 表示预测未变，不表示参考答案正确率为 100%。"
-                    : "This metric compares token predictions before and after the update. 100% means unchanged predictions, not 100% reference-answer accuracy."}</p> : null}
-                  {chartCompatible ? <figure className="comparison-chart">
-                    <ResponsiveContainer width="100%" height={Math.max(220, chartData.length * 48 + 40)}>
-                      <BarChart
-                        data={chartData}
-                        layout="vertical"
-                        margin={{ top: 8, right: 24, bottom: 8, left: 4 }}
-                      >
-                        <CartesianGrid
-                          stroke="var(--border-subtle)"
-                          horizontal={false}
-                        />
-                        <YAxis type="category" dataKey="name" width={120} interval={0}
-                          tick={{ fill: "var(--text-secondary)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                        <XAxis type="number" domain={chartMetrics[0]?.unit === "ratio" ? [0, 1] : undefined}
-                          tickFormatter={(value: number) => chartMetrics[0]?.unit === "ratio" ? `${Math.round(value * 100)}%` : chartMetrics[0]?.unit === "multiplier" ? `${value}×` : String(value)}
-                          tick={{ fill: "var(--text-muted)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                        <Tooltip
-                          labelFormatter={(_label, payload) => payload[0]?.payload?.fullName || _label}
-                          formatter={(_value, _name, item) => [
-                            item.payload.formatted,
-                            metricLabel(metricId)
-                          ]}
-                          contentStyle={{
-                            background: "var(--surface-raised)",
-                            border: "1px solid var(--border-strong)",
-                            borderRadius: 6,
-                            color: "var(--text-primary)"
-                          }}
-                        />
-                        <Bar
-                          dataKey="value"
-                          radius={[0, 3, 3, 0]}
-                          maxBarSize={22}
-                          isAnimationActive={false}
-                        >
-                          {chartData.map((item) => (
-                            <Cell key={item.id} fill={item.color} />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </figure> : <p className="section-description">{language === "zh" ? "指标单位或评分方式不同，请分别查看下方数值。" : "Units or scoring methods differ. Review the values separately below."}</p>}
-
-                  <div className="table-scroll">
-                    <table className="data-table comparison-table">
-                      <thead>
-                        <tr>
-                          <th>{t("run")}</th>
-                          {comparison.metric_ids.map((item) => (
-                            <th key={item}>{metricLabel(item)}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {comparison.results.map((result) => (
-                          <tr key={result.id}>
-                            <td>
-                              <strong title={result.path}>{resultLabel(result)}</strong>
-                              {historyDescription(result, language) ? <p className="muted">{historyDescription(result, language)}</p> : null}
-                              <StatusBadge
-                                level={result.evidence_level}
-                                compact
-                              />
-                            </td>
-                            {comparison.metric_ids.map((item) => {
-                              const metric = result.metrics.find(
-                                (value) => value.id === item
-                              );
-                              return (
-                                <td key={item}>
+              {comparison.metric_ids.length ? (<>
+                <div className="case-metric-selector"><label className="compact-field">
+                  <span>{language === "zh" ? "逐例指标" : "Per-example metric"}</span>
+                  <select value={metricId} onChange={event => setMetricId(event.target.value)}>
+                    {comparison.metric_ids.map(id => <option value={id} key={id}>{metricLabel(id)}</option>)}
+                  </select>
+                </label></div>
+                {chartMetrics.length > 0 && chartMetrics.every(metric => metric.scoring === "pre_post_token_agreement") && <p className="section-description">{language === "zh"
+                  ? "此指标比较更新前后的逐词预测。100% 表示预测未变，不表示参考答案正确率为 100%。"
+                  : "This metric compares token predictions before and after the update. 100% means unchanged predictions, not 100% reference-answer accuracy."}</p>}
+                  <details className="metric-drilldown">
+                    <summary>{language === "zh" ? "所有数值与评测记录" : "All measurements and sources"}</summary>
+                    {comparison.metric_ids.map(item => <section className="metric-source-row" key={item}>
+                      <h4>{metricLabel(item)}</h4>
+                      <dl>{comparison.results.map((result) => {
+                         const metric = result.metrics.find(value => value.id === item);
+                         return <div key={result.id}>
+                           <dt title={result.path}>{labels[result.id]}</dt>
+                           <dd>
                                   {metric && metric.value !== null && metric.value !== undefined ? formatMetric(metric) : (language === "zh" ? "不可用" : "Unavailable")}
                                   {metric?.unavailable_reason ? <p className="muted">{resultReasonText(metric.unavailable_reason, language)}</p> : null}
                                   {metric ? <details className="source-details"><summary>{language === "zh" ? "指标说明" : "Metric details"}</summary>
@@ -499,14 +336,11 @@ function RunComparison() {
                                     {metric.unavailable_reason ? <p>{language === "zh" ? "原始原因" : "Recorded reason"}: {metric.unavailable_reason}</p> : null}
                                     <p className="mono">{metric.source}</p>
                                   </details> : null}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                           </dd>
+                         </div>;
+                       })}</dl>
+                    </section>)}
+                  </details>
                 </>
               ) : (
                 <div className="no-common-metrics">
@@ -520,6 +354,7 @@ function RunComparison() {
               <Scale size={32} />
               <strong>{t("compareSelected")}</strong>
               <span>{t("fairnessBeforeRanking")}</span>
+              {quickSets.length > 0 && quickButtons()}
             </div>
           )}
         </section>

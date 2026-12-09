@@ -18,3 +18,7 @@ def main(argv: list[str] | None = None) -> int | None:
     from surgery import main as surgery_main
 
     surgery_main(argv, command_prefix=["know-surgery"])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

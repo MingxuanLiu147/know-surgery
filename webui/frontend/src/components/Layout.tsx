@@ -1,8 +1,10 @@
+import { startVisiblePolling } from "../utils/visiblePolling";
 import {
   Activity,
   Blocks,
   Languages,
   Menu,
+  MessagesSquare,
   Moon,
   PanelLeftClose,
   Play,
@@ -22,7 +24,8 @@ const links = [
   { to: "/", key: "workbench", icon: Wrench },
   { to: "/runs", key: "runs", icon: Play },
   { to: "/compare", key: "compare", icon: Scale },
-  { to: "/extensions", key: "extensions", icon: Blocks }
+  { to: "/extensions", key: "extensions", icon: Blocks },
+  { to: "/playground", key: "modelCompare", icon: MessagesSquare }
 ] as const;
 
 export function Layout() {
@@ -103,11 +106,13 @@ export function Layout() {
         if (!cancelled) { setHealth(null); setHealthFailed(true); }
       }
     };
-    void load();
-    const timer = window.setInterval(load, 15_000);
+    const poll = startVisiblePolling(async () => {
+      await load();
+      return 15_000;
+    });
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      poll.dispose();
     };
   }, []);
 

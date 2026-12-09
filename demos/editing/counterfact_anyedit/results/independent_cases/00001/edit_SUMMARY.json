@@ -1,0 +1,18 @@
+{
+  "bleu4": 0.0701943727033605,
+  "generalization": 0.0,
+  "generation_exact_match": null,
+  "locality": 0.6,
+  "mmlu_accuracy_delta": null,
+  "mmlu_post_accuracy": null,
+  "mmlu_pre_accuracy": null,
+  "overall_score": null,
+  "portability": null,
+  "reliability": 1.0,
+  "rouge1": 0.037037037037037035,
+  "rouge2": 0.0,
+  "rouge_l": 0.037037037037037035,
+  "semantic_similarity": null,
+  "sequence_success": 1.0,
+  "token_f1": 0.037037037037037035
+}

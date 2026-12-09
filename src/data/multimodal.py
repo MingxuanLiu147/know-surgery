@@ -333,8 +333,7 @@ def mm_collate_fn(examples, processor, ans_only=False):
     labels = batch["input_ids"].clone()
 
     if ans_only and answer_tokens_list:
-        # Process the prompt with the same images: VLM processors expand image
-        # placeholders, so plain-text token counts cannot locate the answer.
+        # Encode the same images to account for VLM placeholder expansion.
         prompt_batch = processor(
             text=prompt_texts,
             images=images if images else None,
@@ -626,14 +625,13 @@ def _mllmu_training_frames(data_cfg: DictConfig) -> dict[str, pd.DataFrame] | No
     for split in ("forget", "retain"):
         membership = frames[split]
         selected = frames["full"].loc[frames["full"]["ID"].isin(ids[split])].copy()
-        # Names provide MANU's text-only view; join by ID, never by row position.
+        # Match names to IDs for MANU's text-only prompts.
         if "biography" in membership:
             selected["biography"] = selected["ID"].map(
                 membership.set_index("ID")["biography"]
             )
         frames[split] = selected
-    # Full-data reference training needs the same named prompts as both splits.
-    # Only identity metadata is joined; no evaluation question/answer is used.
+    # Full-data reference prompts reuse names only, never evaluation answers.
     if str(data_cfg.get("question_mode", "original")) == "mip_named":
         biographies = pd.concat([frames["forget"], frames["retain"]])
         if "biography" not in biographies:
@@ -700,10 +698,13 @@ def get_mm_data(data_cfg: DictConfig, processor):
     )
 
     retain_loader = None
+    retain_max_samples = data_cfg.get("retain_max_samples", max_samples)
+    if retain_max_samples is not None:
+        retain_max_samples = int(retain_max_samples)
     retain_path = _resolve_mllmu_path(data_cfg, "retain")
     if training_frames is not None or os.path.exists(retain_path):
         retain_dataset = training_dataset("retain")
-        retain_dataset = _maybe_limit_dataset(retain_dataset, max_samples)
+        retain_dataset = _maybe_limit_dataset(retain_dataset, retain_max_samples)
         retain_loader = _make_loader(
             retain_dataset,
             processor,
@@ -721,7 +722,7 @@ def get_mm_data(data_cfg: DictConfig, processor):
         and os.path.exists(full_parquet)
     ):
         retain_dataset = MLLMUDataset(str(full_parquet), question_mode=question_mode)
-        retain_dataset = _maybe_limit_dataset(retain_dataset, max_samples)
+        retain_dataset = _maybe_limit_dataset(retain_dataset, retain_max_samples)
         retain_loader = _make_loader(
             retain_dataset,
             processor,
@@ -762,8 +763,7 @@ def get_mm_mask_data(data_cfg: DictConfig, processor) -> Dict[str, DataLoader]:
         max_samples,
     )
     if training_frames is not None:
-        # The evaluation Full_Set contains classification answers. In ft_data
-        # mode the language mask must see only text views of the training QA.
+        # Use training QA for the language mask because Full_Set has evaluation labels.
         text_frame = pd.concat(
             [training_frames["forget"], training_frames["retain"]], ignore_index=True
         )

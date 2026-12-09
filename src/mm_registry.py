@@ -129,8 +129,8 @@ MM_UNLEARNING_ALGORITHMS: dict[str, MMAlgorithmRegistration] = {
         paper_arxiv="2404.05868",
         requirements=("frozen_reference_model",),
         notes=(
-            "MIP/MLLMU uses a retain-only oracle; original NPO+RT uses frozen "
-            "Vanilla and paired retain CE. Select the matching experiment recipe."
+            "The Qwen2.5-VL-3B MLLMU default pairs sequence NPO against frozen "
+            "Vanilla with retain NLL. The pure MIP control uses a retain-only oracle."
         ),
     ),
     "MMRetainFT": MMAlgorithmRegistration(
@@ -258,7 +258,7 @@ MM_UNLEARNING_ALGORITHMS: dict[str, MMAlgorithmRegistration] = {
         requirements=("inference_only_prompt_policy",),
         notes="MLLMU-Bench prompting baseline; it does not update model weights.",
     ),
-    # Later methods and adjacent tasks. Only integrated implementations are runnable.
+    # Later methods and adjacent tasks are runnable only when implemented.
     "MMVKD": MMAlgorithmRegistration(
         name="MMVKD",
         family="later_method",
@@ -462,8 +462,8 @@ def _seven_b_method_compatibility(
                 "multi_gpu_or_model_offload",
             ),
             notes=(
-                "Requires memory for both models. Use a retain-only oracle for "
-                "MIP/MLLMU or frozen Vanilla for original NPO+RT."
+                "The original LLaVA benchmark uses a retain-only oracle. "
+                "Both student and reference weights must be available."
             ),
         ),
         MMModelMethodCompatibility(

@@ -1,0 +1,26 @@
+/* Modality is a task choice, shared across the workbench and registry. */
+.modality-badge { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 13px; line-height: 1.5; white-space: nowrap; }
+.modality-badge svg { flex-shrink: 0; }
+.modality-multimodal { color: var(--teal); }
+.operation-multimodal { border-color: var(--teal); border-inline-start-width: 3px; }
+.filter-segments { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.filter-segments > button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 7px 12px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--text-secondary); font-size: 13px; cursor: pointer; transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease; }
+.filter-segments > button:hover { background: var(--surface-soft); }
+.filter-segments > button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); font-weight: 600; }
+.filter-segments > button[aria-pressed="true"] .modality-badge { color: inherit; }
+.workbench-modality { margin-bottom: 10px; }
+.workbench-modality > button { background: var(--surface); border-color: var(--border-subtle); min-height: 40px; padding-inline: 16px; }
+.catalog-summary > div { grid-template-rows: auto auto auto; gap: 2px 0; padding-block: 14px; }
+.catalog-summary > div > small { grid-column: 2; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.catalog-summary span { font-size: 13px; text-transform: none; }
+.registry-filters { display: flex; align-items: center; gap: 8px 22px; flex-wrap: wrap; margin: 14px 0; }
+.registry-filters > .filter-segments + .filter-segments { border-left: 1px solid var(--border-subtle); padding-left: 16px; }
+.registry-filter-count { margin-inline-start: auto; color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.registry-table .operation-badge { text-transform: none; white-space: nowrap; }
+.registry-table td { vertical-align: middle; }
+.registry-scroll-hint { display: none; }
+.agent-panel-content { padding-top: 10px; }
+.agent-panel .intent-input { min-height: 128px; line-height: 1.65; }
+.agent-panel .autonomous-agent { background: var(--surface-soft); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 16px; margin-block: 16px; }
+.autonomous-agent > p { margin-block: 8px; }
+.autonomous-agent .agent-actions { margin-top: 12px; }

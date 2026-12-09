@@ -225,6 +225,9 @@ export interface ResultSummary {
   updated_at: number;
   metadata: Record<string, unknown>;
   metrics: Metric[];
+  model_display?: string;
+  modality?: Modality;
+  quality_tier?: "curated" | "auxiliary";
 }
 
 export interface ResultDetail extends ResultSummary {
@@ -243,6 +246,7 @@ export type ResultResponse = ResultDetail |
 
 export interface Demo {
   slug: string;
+  recipe_id?: string;
   path: string;
   title: LocalizedText;
   summary: LocalizedText;
@@ -273,4 +277,34 @@ export interface ResponseExample {
   source_artifacts: string[];
   sources_available: boolean;
   decoding: Record<string, unknown>;
+}
+export interface PlaygroundCheckpoint {
+  id: string; name: string; relative_path: string; after_path: string;
+  before_path: string | null; before_available: boolean; before_label: string;
+  operation: "unlearning" | "inject" | "edit"; method: string;
+  artifact_type: "full_model" | "peft_adapter" | "loreft_intervention" | "edit_artifact";
+  updated_at: string; default_prompt_mode: "chat" | "completion";
+  default_system_prompt?: string;
+  default_max_new_tokens?: number;
+  sample_prompts: Array<{category: "target" | "paraphrase" | "locality" | "forget" | "retain"; prompt: string; expected?: string}>;
+  tier?: "featured" | "available" | "auxiliary";
+  dataset_label?: string;
+  verified_diff?: boolean;
+  verification_summary?: string | LocalizedText;
+}
+export interface PlaygroundStatus {
+  state: "idle" | "loading" | "ready" | "generating" | "error";
+  checkpoint_id: string | null; before_label: string | null; after_label: string | null;
+  operation?: string | null; method?: string | null; artifact_type?: string | null;
+  load_mode?: string | null; device?: string | null; loaded_at?: string | null; error?: string | null;
+}
+export interface PlaygroundRequest {
+  messages: Array<{role: "user" | "assistant" | "system"; content: string}>;
+  prompt_mode: "chat" | "completion"; system_prompt: string; max_new_tokens: number;
+  do_sample: boolean; temperature: number; top_p: number; seed: number;
+}
+export interface PlaygroundOutput { text: string; tokens: number; latency_ms: number; finish_reason: string }
+export interface PlaygroundResponse {
+  before: PlaygroundOutput; after: PlaygroundOutput;
+  decoding: Omit<PlaygroundRequest, "messages">; load_mode: string;
 }

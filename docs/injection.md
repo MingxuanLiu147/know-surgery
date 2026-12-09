@@ -75,6 +75,15 @@ For a short run, set `max_train_samples` and `trainer.args.max_steps` explicitly
 and use a new task name; these limits define a different experiment.
 See [configuration and execution](experiments.md).
 
+### Resuming AdaLoRA
+
+With the locked PyTorch 2.4.1 and Transformers 4.57.3, Transformers rejects
+loading the optimizer and scheduler checkpoint during resume. Its loader
+requires PyTorch 2.6 or later for this state. In a separate CPU environment
+with PyTorch 2.6.0, torchvision 0.21.0 and Transformers 4.57.3, all 24 AdaLoRA
+resume contract tests passed. GPU and full-training resume still require
+validation on the target setup.
+
 ## Evaluate the saved update
 
 Training disables periodic evaluation. Evaluate saved updates using the same

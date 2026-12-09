@@ -1,9 +1,18 @@
 repos:
-
--   repo: https://github.com/astral-sh/ruff-pre-commit
+  - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.6.9
     hooks:
-    -   id: ruff
-        args: [check, --fix, scripts, src, setup.py]
-    -   id: ruff
-        args: [format, --check, scripts, src, setup.py]
+      - id: ruff
+        args: [src, scripts, setup.py, setup_data.py, webui/backend, tests]
+        pass_filenames: false
+      - id: ruff-format
+        args: [--check, src, scripts, setup.py, setup_data.py, webui/backend, tests]
+        pass_filenames: false
+  - repo: local
+    hooks:
+      - id: check-file-sizes
+        name: Check staged file sizes
+        entry: python3 scripts/check_file_sizes.py
+        language: system
+        pass_filenames: false
+        always_run: true

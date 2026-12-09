@@ -145,6 +145,12 @@ export function MetricsView({
             {metric.scoring === "pre_post_token_agreement" ? <p className="section-description">{language === "zh"
               ? "衡量更新前后预测是否一致；保持不变不等于回答正确。"
               : "Measures whether predictions stay unchanged, not whether the answers are correct."}</p> : null}
+            {!compact && metric.measurement_kind?.startsWith("teacher_forced") && metric.scoring !== "pre_post_token_agreement" ? <p className="section-description">{language === "zh"
+              ? "按参考上下文中的逐词预测评分，完整生成回答单独评估。"
+              : "Scores token predictions in the reference context; complete generated answers are evaluated separately."}</p> : null}
+            {!compact && metric.measurement_kind === "generation_exact_match" ? <p className="section-description">{language === "zh"
+              ? "完整贪心续写与简短目标答案严格匹配；与逐词预测准确率分开计算。"
+              : "Strict full-string match of greedy continuations to the short targets, measured separately from token accuracy."}</p> : null}
             {metric.unavailable_reason ? <details className="source-details">
               <summary>{language === "zh" ? "查看原因" : "View reason"}</summary>
               <p>{resultReasonText(metric.unavailable_reason, language)}</p>

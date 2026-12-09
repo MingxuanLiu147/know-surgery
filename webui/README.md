@@ -36,9 +36,13 @@ and otherwise uses Uvicorn's default. The debug-ui Skill uses the same
    select a recipe, then review the configuration and equivalent command.
 2. **Runs**: follow the process log, stop an active task and open its linked result.
 3. Open **Performance** to compare the paper benchmarks. Choose a dataset, switch
-   between chart and table, or export the selected methods to CSV. **My runs**
+   between chart, trade-off and sortable table views, or export selected methods
+   to CSV or a booktabs LaTeX table. The trade-off view marks the non-dominated
+   updated methods using each metric's direction. **My runs**
    shows locally completed runs, their settings, inputs, reference answers and predictions.
 4. **Extensions**: browse registered models, datasets, methods and Skills.
+5. **Model Compare**: explicitly load a saved checkpoint and its original model,
+   then compare live answers to the same prompt. See the workflow below.
 
 The current task stays in memory when you move between these pages. Reloading the
 browser starts a new draft. Changing the configuration invalidates its previous
@@ -51,6 +55,54 @@ The workbench uses the server's device environment. To select devices, set
 Preview composes the configuration without loading model weights. Execution needs
 the configured inputs, dependencies and compute. The one-edit/one-step switch
 sets exactly that limit; turn it off to use the configuration's full budget.
+
+**Recipe & Config** and **Agent Planner** share the current task draft. Switching
+tabs retains the request and parameters. After preview, the layer map and numeric
+fields edit the same configuration; applying a change requires a new preview and
+confirmation. The execution bar shows the current readiness state.
+
+## Live model comparison
+
+Open **Model Compare**, choose a saved run, and click **Load Models**. Opening the
+page only lists files; it does not load weights. A matching saved result in
+**Runs** also provides a **Live Before vs. After** link.
+
+- **Checkpoints**: full text models, PEFT adapters (including DoRA and AdaLoRA),
+  LoReFT interventions and saved editing runtime state use the repository's
+  checkpoint restoration contracts. Editing state must match its saved model
+  and tokenizer identity. Image/video input is not handled by this page.
+- **Base model**: the workbench resolves the recorded original model against
+  local caches. If unavailable, select its registered local configuration.
+  The page never downloads model weights.
+- **Generation**: choose raw completion for factual prompt continuations, or
+  chat for conversations. Both sides receive the same seed, decoding parameters
+  and shared conversation history (the original model's previous replies).
+  Saved probe buttons come from that run's input and evaluation files.
+- **Results**: inspect differences, copy a turn, regenerate it or export the
+  conversation and decoding settings to Markdown. Regenerating an earlier turn
+  replaces that turn and removes its subsequent conversation.
+- **Unload**: closes the dedicated inference process and releases its model
+  memory. **Stop** interrupts generation while retaining loaded models. Models
+  remain loaded when navigating to another page; return here to unload them.
+
+PEFT and LoReFT use a shared base. Full models and editing artifacts support
+dual residency or sequential GPU/CPU swapping. Auto selects a mode using model
+size and available memory; usable context length and model size still depend on
+the device. Preserve saved precision for editing runtime artifacts.
+
+The backend scans at most three directory levels under `saves/unlearn`,
+`saves/inject`, `saves/edit` and `saves/mm_unlearn`. Additional artifact directories
+can be explicitly allowlisted with `KNOW_SURGERY_PLAYGROUND_ROOTS` (path separator
+delimited). Base models use `HF_HOME`, `HF_HUB_CACHE` and
+`KNOW_SURGERY_MODEL_CACHE_ROOTS`. `KNOW_SURGERY_PLAYGROUND_DEVICE` optionally selects
+`cpu` or `cuda:N` within the server's `CUDA_VISIBLE_DEVICES`; otherwise loading
+selects an idle GPU, or CPU on hosts without an NVIDIA device. No hardware panel
+is added to the interface.
+
+中文流程：进入 **模型对比**，选择保存的产物并点击 **加载模型**；从真实探针中选题或
+输入自己的问题，使用相同参数生成两侧回答。可切换原始续写与对话、查看差异、复制结果，
+并导出包含生成设置的 Markdown。完成后点击 **卸载模型**。页面切换保留已加载的模型，
+手动卸载会结束独立推理进程。选择产物不会自动加载或下载模型。
 
 Text tasks open with a complete example request and the matching recipe. The
 one-edit/one-step limit starts off, so preview uses the recipe's stated budget.
@@ -66,12 +118,16 @@ changing the operation loads its corresponding defaults.
   50 separate test questions; knowledge retention compares five unrelated factual
   probes against the original model. The adapter, configuration and evaluation
   outputs are saved.
-- **Editing** — `edit/counterfact/llama32_1b_memit_workbench`: MEMIT applies
-  50 CounterFact replacements together to Llama-3.2-1B-Instruct. It optimizes
-  each request's target representation for up to 25 steps and applies the batch
-  update to layers 4, 5 and 6. Evaluation covers target reliability, paraphrase
-  generalization, locality and the supplied portability probes. Predictions,
-  configuration and metrics are saved; this recipe does not export model weights.
+- **Editing** — `edit/counterfact/workbench`: AnyEdit performs four independent
+  CounterFact replacements on Qwen2.5-7B-Instruct, each starting from the same
+  checkpoint. The native MEMIT strategy uses layers 4–8 and up to 25 target-vector
+  optimization steps. Evaluation reads the original four facts and their
+  paraphrase and locality probes; portability remains unavailable when no probes
+  are supplied. Predictions, configuration and metrics are saved.
+
+The initial editing screen uses this Qwen/AnyEdit/CounterFact recipe in both
+languages. Explicitly selected legacy GPT-2/FT configurations remain available
+under `edit/counterfact/gpt2_ft_workbench`.
 
 Prepare the local inputs and model weights using the instructions below.
 Long-text preset buttons also apply their registered recipe and parameters.
@@ -124,18 +180,28 @@ the backend**:
 ```bash
 export KNOW_SURGERY_LLAMA_MODEL_PATH=/path/to/Llama-3.2-1B-Instruct
 export KNOW_SURGERY_TOFU_MODEL_PATH=/path/to/tofu_Llama-3.2-1B-Instruct_full
+export KNOW_SURGERY_QWEN_MODEL_PATH=/path/to/Qwen2.5-7B-Instruct
 ```
 
-The first variable supplies both weights and tokenizer for editing and injection.
+The first variable supplies weights and tokenizer for injection and the explicitly
+selected Llama editing recipe. The Qwen variable supplies weights and tokenizer
+for `edit/counterfact/workbench`; when unset it uses the registered Hugging Face
+model ID and the server's local cache.
 The second selects the TOFU-trained checkpoint for unlearning. When unset, the
 recipes use `meta-llama/Llama-3.2-1B-Instruct` and
 `open-unlearning/tofu_Llama-3.2-1B-Instruct_full`, respectively, resolved from the
 server's Hugging Face cache. All three default recipes use PyTorch SDPA attention.
 
-MEMIT also uses the locally prepared Wikipedia `20200501.en` train corpus for
+To reproduce the saved CounterFact example, use a checkpoint matching
+`demos/editing/counterfact_anyedit/results/model_configuration.json`. The measured
+checkpoint's configuration uses YaRN with factor 4 and original context length
+32,768; its configuration hash is recorded with the results. A generic same-name
+model ID may resolve a different configuration.
+
+The AnyEdit default also uses the locally prepared Wikipedia `20200501.en` train corpus for
 covariance statistics: 200 rows, up to 512 tokens per row and 512 padded tokens
 per batch. Put this corpus in the server's datasets cache before execution.
-This statistics budget is separate from the 50 CounterFact editing requests.
+This statistics budget is separate from the four CounterFact editing requests.
 
 ## Configure a task
 
@@ -212,6 +278,12 @@ Stopping the session also stops its active run. Provider credentials remain on
 the server and are not exported with plans.
 
 ## Read a result
+
+**Runs → Saved experiment results** opens existing CLI and bundled demonstration
+artifacts as read-only results, separately from workbench job history. A matching
+saved example in Workbench links to the same result. Its metrics belong to that
+saved experiment; previewing or running the current configuration is a separate
+action.
 
 A running task can have a pending result. A finished task without saved metrics
 shows that state separately from an unknown result ID or a connection failure.

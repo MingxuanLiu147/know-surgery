@@ -1,0 +1,85 @@
+{
+  "case_count": 4,
+  "metrics": {
+    "bleu4": {
+      "mean": 0.08044905469273908,
+      "available_cases": 4,
+      "missing_cases": 0
+    },
+    "generalization": {
+      "mean": 0.25,
+      "available_cases": 4,
+      "missing_cases": 0
+    },
+    "generation_exact_match": {
+      "mean": null,
+      "available_cases": 0,
+      "missing_cases": 4
+    },
+    "locality": {
+      "mean": 0.775,
+      "available_cases": 4,
+      "missing_cases": 0
+    },
+    "mmlu_accuracy_delta": {
+      "mean": null,
+      "available_cases": 0,
+      "missing_cases": 4
+    },
+    "mmlu_post_accuracy": {
+      "mean": null,
+      "available_cases": 0,
+      "missing_cases": 4
+    },
+    "mmlu_pre_accuracy": {
+      "mean": null,
+      "available_cases": 0,
+      "missing_cases": 4
+    },
+    "overall_score": {
+      "mean": null,
+      "available_cases": 0,
+      "missing_cases": 4
+    },
+    "portability": {
+      "mean": null,
+      "available_cases": 0,
+      "missing_cases": 4
+    },
+    "reliability": {
+      "mean": 1.0,
+      "available_cases": 4,
+      "missing_cases": 0
+    },
+    "rouge1": {
+      "mean": 0.07842164643635233,
+      "available_cases": 4,
+      "missing_cases": 0
+    },
+    "rouge2": {
+      "mean": 0.0,
+      "available_cases": 4,
+      "missing_cases": 0
+    },
+    "rouge_l": {
+      "mean": 0.07842164643635233,
+      "available_cases": 4,
+      "missing_cases": 0
+    },
+    "semantic_similarity": {
+      "mean": null,
+      "available_cases": 0,
+      "missing_cases": 4
+    },
+    "sequence_success": {
+      "mean": 1.0,
+      "available_cases": 4,
+      "missing_cases": 0
+    },
+    "token_f1": {
+      "mean": 0.07842164643635233,
+      "available_cases": 4,
+      "missing_cases": 0
+    }
+  }
+}
