@@ -100,13 +100,18 @@ export function usePlayground() {
     } catch (caught) { if (mounted.current) setError(String((caught as Error).message || caught)); }
     finally { if (mounted.current) setPending(false); }
   }
-  async function unload() {
+  async function unload(browse = false) {
     generationId.current += 1;
     generationLock.current = false;
     setPending(true); setError("");
-    try { const value = await api.playgroundUnload(); if (mounted.current) { setStatus(value); setNotice("unloaded"); } }
-    catch (caught) { if (mounted.current) setError(String((caught as Error).message || caught)); }
+    try { const value = await api.playgroundUnload(); if (mounted.current) { setStatus(value); setNotice("unloaded"); setCatalogOpen(browse); } return true; }
+    catch (caught) { if (mounted.current) setError(String((caught as Error).message || caught)); return false; }
     finally { if (mounted.current) { setPending(false); setGenerating(false); setStopping(false); } }
+  }
+  async function selectCheckpoint(id: string) {
+    if (busy || id === selectedId) return;
+    if (loaded && (!ready || !await unload(true))) return;
+    chooseCheckpoint(id);
   }
   async function generate(regenerate?: number) {
     if (!ready || busy || generationLock.current || (!prompt.trim() && regenerate === undefined)) return;
@@ -174,7 +179,7 @@ export function usePlayground() {
     setExpected, systemPrompt, setSystemPrompt, maxTokens, setMaxTokens, sampling, setSampling,
     temperature, setTemperature, topP, setTopP, seed, setSeed, highlight, setHighlight, turns,
     setTurns, error, pending, initializing, generating, stopping, notice, input, selected, loaded,
-    busy, ready, records, featured, history, observation, chooseCheckpoint, load, unload, generate,
+    busy, ready, records, featured, history, observation, selectCheckpoint, load, unload, generate,
     stop, exportMarkdown, stateLabels, modeLabels, artifactLabels, probeLabels
   };
 }

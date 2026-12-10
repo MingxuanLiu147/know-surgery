@@ -53,10 +53,10 @@
   height: 27px;
   padding: 0 8px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-small);
   text-transform: capitalize;
   white-space: nowrap;
 }
@@ -96,7 +96,7 @@
 }
 
 .run-list-row.selected {
-  box-shadow: inset 3px 0 var(--accent);
+  border-color: var(--accent-border);
 }
 
 .run-row-main {
@@ -114,14 +114,14 @@
 
 .run-row-main strong {
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--type-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .run-row-main span:not(.run-state) {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .run-state {
@@ -160,7 +160,7 @@
   align-items: center;
   gap: 3px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .run-detail {
@@ -204,7 +204,7 @@
 .run-console-head .mono {
   display: block;
   margin-top: 3px;
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .terminal {
@@ -212,11 +212,11 @@
   padding: 11px;
   overflow: auto;
   border: 1px solid var(--code-border);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   background: var(--code-bg);
   color: var(--code-text);
   font-family: var(--font-code);
-  font-size: 12px;
+  font-size: var(--type-small);
   line-height: 1.55;
 }
 
@@ -265,7 +265,7 @@
   margin: 0;
   overflow: hidden;
   border: 1px solid var(--border-subtle);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   background: var(--border-subtle);
 }
 
@@ -277,13 +277,13 @@
 
 .metadata-grid dt {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .metadata-grid dd {
   margin: 2px 0 0;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--type-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -312,7 +312,7 @@
 }
 
 .picker-toolbar strong {
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .segmented-filter {
@@ -363,12 +363,12 @@
 }
 
 .result-pick strong {
-  font-size: 12px;
+  font-size: var(--type-small);
 }
 
 .result-pick .mono {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .result-pick .status-badge {
@@ -398,7 +398,7 @@
 
 .comparison-empty span {
   max-width: 360px;
-  font-size: 13px;
+  font-size: var(--type-body);
 }
 
 .fairness-banner {
@@ -407,7 +407,7 @@
   gap: 9px;
   padding: 10px;
   border: 1px solid var(--border-subtle);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
 }
 
 .fairness-banner > div {
@@ -418,7 +418,7 @@
 .fairness-banner span {
   margin-top: 2px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--type-body);
 }
 
 .fairness-banner.is-comparable {
@@ -446,14 +446,14 @@
   flex-direction: column;
   padding: 7px;
   border: 1px solid var(--border-subtle);
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: var(--surface-soft);
 }
 
 .fairness-cell span {
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-small);
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
@@ -461,7 +461,7 @@
 
 .fairness-cell strong {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .fairness-cell.passes strong {
@@ -497,8 +497,16 @@
 
 .comparison-table td:first-child small {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 
 .fairness-banner .first-mismatch { display: grid; gap: 3px; margin-top: 8px; overflow-wrap: anywhere; }
+
+.runs-tabs { display: flex; gap: 2px; padding: 4px; background: var(--surface-soft); border-radius: var(--radius); }
+.runs-tabs button { flex: 1; min-width: 0; padding: 6px; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--text-secondary); }
+.runs-tabs button[aria-selected="true"] { color: var(--accent); background: var(--surface); border-color: var(--accent-border); }
+.runs-tabs button span { margin-inline-start: 5px; font-variant-numeric: tabular-nums; font-size: var(--type-small); }
+.runs-index .runs-search { width: 100%; margin-block: 8px; }
+.metadata-grid .output-path { display: flex; align-items: center; justify-content: space-between; gap: 6px; white-space: normal; }
+.output-path > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

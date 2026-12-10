@@ -70,3 +70,15 @@ it("keeps the active tab and loaded catalog when language changes and finds skil
   });
   expect(container.querySelector(".skill-card strong")?.textContent).toBe("smoke-test");
 });
+
+it("opens and collapses the complete Skill description from a keyboard button", async () => {
+  vi.mocked(api.skills).mockResolvedValue({ skills: [{ id: "inspect-repo", description: "Inspect available registry entries", category: "inspection", status: "configured", has_runtime: true }], count: 1 });
+  await render("en");
+  const toggle = container.querySelector<HTMLButtonElement>(".skill-card [aria-controls]")!;
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  await act(async () => toggle.click());
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  expect(document.getElementById(toggle.getAttribute("aria-controls")!)?.textContent).toBeTruthy();
+  await act(async () => toggle.click());
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+});

@@ -296,3 +296,27 @@ def test_featured_caps_probe_priority_family_and_display_order(tmp_path):
     refreshed = catalog.snapshot(refresh=True)["checkpoints"]
     assert refreshed[0]["id"] == record["id"]
     assert refreshed[0]["verified_diff"] and refreshed[0]["tier"] == "featured"
+
+
+def test_expired_listing_returns_full_snapshot_while_one_refresh_runs(
+    tmp_path, monkeypatch
+):
+    import threading
+
+    d = discovery(tmp_path)
+    original = d.snapshot()
+    d._at = -200
+    entered, release = threading.Event(), threading.Event()
+    calls = []
+
+    def wait():
+        calls.append(True)
+        entered.set()
+        release.wait(5)
+
+    monkeypatch.setattr(d, "snapshot", wait)
+    try:
+        assert d.listing() is original and entered.wait(2)
+        assert d.listing() is original and calls == [True]
+    finally:
+        release.set()

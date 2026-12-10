@@ -34,7 +34,6 @@
 !scripts/validate_extension.py
 !scripts/run_mm_generate_mask.py
 !scripts/prepare_rank_statistics.py
-!scripts/prepare_zsre_scope.py
 !scripts/prepare_workbench_data.py
 !scripts/edit_zsre.sh
 !scripts/inject_wikidyk.sh

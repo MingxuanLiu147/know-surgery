@@ -1,26 +1,26 @@
 /* Keep configuration in the first screen; optional tools expand in place. */
-.configuration-modality { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 400; }
+.configuration-modality { display: flex; align-items: center; gap: 10px; font-size: var(--type-body); font-weight: 400; }
 .configuration-modality > span { color: var(--text-muted); }
-.configuration-modality select { padding: 7px 10px; min-width: 120px; font: inherit; border: 1px solid var(--border-strong); border-radius: 5px; color: var(--text-primary); background: var(--surface); }
+.configuration-modality select { padding: 7px 10px; min-width: 120px; font: inherit; border: 1px solid var(--border-strong); border-radius: var(--radius-control); color: var(--text-primary); background: var(--surface); }
 .recipe-panel > .section-header { align-items: center; margin-bottom: 24px; }
 .recipe-selector-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; }
-.recipe-picker .field > span { font-size: 13px; }
-.recipe-picker select { min-height: 44px; font-size: 14px; }
-.recipe-picker-foot { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; margin-top: 12px; color: var(--text-muted); font-size: 13px; }
+.recipe-picker .field > span { font-size: var(--type-body); }
+.recipe-picker select { min-height: 44px; font-size: var(--type-body); }
+.recipe-picker-foot { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; margin-top: 12px; color: var(--text-muted); font-size: var(--type-body); }
 .text-action { padding: 2px 0; border: 0; background: transparent; color: var(--accent); font: inherit; white-space: nowrap; text-underline-offset: 3px; }
 .text-action:hover { text-decoration: underline; }
 .recipe-advanced { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-subtle); }
-.recipe-advanced > summary, .parameter-editor > summary { color: var(--text-secondary); font-size: 13px; }
+.recipe-advanced > summary, .parameter-editor > summary { color: var(--text-secondary); font-size: var(--type-body); }
 .recipe-advanced[open] > summary { margin-bottom: 16px; }
 .recipe-panel .parameter-editor { margin-top: 12px; }
 .agent-panel > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
 .agent-panel > summary::-webkit-details-marker { display: none; }
 .agent-expand-icon { margin-left: auto; color: var(--text-muted); transition: transform 180ms ease-out; }
 .agent-panel[open] .agent-expand-icon { transform: rotate(180deg); }
-.agent-panel > summary > span { color: var(--text-muted); font-size: 13px; }
+.agent-panel > summary > span { color: var(--text-muted); font-size: var(--type-body); }
 .agent-panel-content { padding-top: 20px; }
 .agent-panel .intent-input { line-height: 1.7; }
-.summary-comparison-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 16px; margin-top: 20px; border-top: 1px solid var(--border-subtle); font-size: 13px; }
+.summary-comparison-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 16px; margin-top: 20px; border-top: 1px solid var(--border-subtle); font-size: var(--type-body); }
 .task-summary { padding: 20px; }
 .task-summary dd { overflow-wrap: anywhere; }
 .recipe-panel .execute-bar { margin-top: 20px; }

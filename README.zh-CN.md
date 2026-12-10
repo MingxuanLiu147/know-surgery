@@ -12,7 +12,7 @@
 [![GHCR](https://img.shields.io/badge/container-GHCR-48566a)](https://github.com/MingxuanLiu147/know-surgery/pkgs/container/know-surgery)
 ![模型: 27](https://img.shields.io/badge/models-27-orange)
 ![算法: 44](https://img.shields.io/badge/algorithms-44-yellow)
-![数据集: 84](https://img.shields.io/badge/datasets-84-teal)
+![数据集: 23 (65 配置)](https://img.shields.io/badge/datasets-23%20(65%20configs)-teal)
 ![Skills: 19](https://img.shields.io/badge/agent%20skills-19-purple)
 
 [English](README.md) · **简体中文**
@@ -82,7 +82,7 @@ python examples/demo_real_edit.py
 
 ## 🧩 支持组件清单
 
-当前仓库包含 **27 个模型配置**、**44 个算法条目**（按操作与模态计，含纯保留参考基线）、**84 个数据集配置**与 **19 个共享 Skills**，完整说明见 [docs/algorithm-model-catalog.md](docs/algorithm-model-catalog.md)。
+当前仓库包含 **27 个模型配置**、**44 个算法条目**（按操作与模态计，含纯保留参考基线）、**23 个基准数据集（65 个配置，含 5 个通用自定义适配器）**与 **19 个共享 Skills**，完整说明见 [docs/algorithm-model-catalog.md](docs/algorithm-model-catalog.md)。
 
 🧠 **支持模型（27 个配置）**
 
@@ -106,13 +106,13 @@ python examples/demo_real_edit.py
 | **知识遗忘 (20)** | 梯度与蒸馏 | `GradAscent`, `GradDiff`, `CEU`, `PDU`, `SatImp`, `UNDIAL`, `WGA` | `MMGradAscent`, `MMGradDiff`, `MMKLMin`, `MMRetainFT`, `MMSCRUB`, `MMUnlearner` |
 | | 偏好与表征对齐 | `DPO` (IDK-DPO), `NPO`, `SimNPO`, `RMU` | `MMNPO`, `MMMANU`, `MMVKD` |
 
-📚 **支持数据集与评估套件（84 个配置）**
+📚 **支持数据集与评估套件（23 个基准 · 65 个配置）**
 
 | 操作 | 模态 | 数据集与基准 | 核心评估指标 |
 |---|---|---|---|
 | **编辑** | 文本 | `zsRE`, `CounterFact`, `LEME`, `AKEW` (`CounterFact`/`MQuAKE`/`WikiUpdate`), `ELKEN`, `ConceptEdit`, `EditEvery`, `UnKEBench`, `Canonical_edit` | Reliability、Generalization、Locality、Portability、EM/F1/ROUGE-L |
 | **编辑** | 图文 | `MMEdit` (`VQA`, `Caption`), `VLKEB`, `MMKE-Bench` (`visual_entity`, `visual_semantic`, `user_specific`) | 多模态编辑可靠性、局部性、泛化性与迁移性 |
-| **注入** | 文本 | 训练：`WikiDYK`, `Alpaca`, `WikiHow`, `GSM8K`, `PRM800K`, `UltraFeedback`, `RuleTaker`, `ProofWriter`, `FOLIO`, `CLUTRR`, `LogicBench`, `Canonical_inject` · 评测：`RuleArena`, `GSM8K`, `HellaSwag`, `SVAMP`, `MathQA`, `MATH-500`, `AMC23`, `TruthfulQA` | `task_accuracy`、`knowledge_retention`（相对原模型比值）、token loss |
+| **注入** | 文本 | `WikiDYK`, `Alpaca`, `WikiHow`, `RuleTaker`, `RuleArena` (`airline`), `GSM8K`, `PRM800K`, `Canonical_inject` | `task_accuracy`、`knowledge_retention`（相对原模型比值）、token loss |
 | **注入** | 图文 | `Canonical_MM_inject`（本地图文训练与保留 JSON/JSONL） | `MM_INJECT_SUMMARY.json` 准确率、保留率与一致性 |
 | **遗忘** | 文本 | `TOFU`, `MUSE` (`News`, `Books`), `WMDP` (`Bio`, `Cyber`), `Canonical_forget`, `Canonical_retain` | Forget Quality、Model Utility、TruthRatio、ES、EM、6 项 MIA、`lm-eval` |
 | **遗忘** | 图文 | `MLLMU-Bench`, `CLEAR` | 遗忘集与共享保留集图文问答、生成与文本问答 |

@@ -99,7 +99,7 @@ export function Workbench() {
       <div id="operation-panel" role="tabpanel" aria-labelledby={`operation-${operation}`}>
 
       {responseExample ? (
-        <details className="reference-example" open>
+        <details className="reference-example">
           <summary>{t("beforeAfterResponse")} · {responseExample.model} · {responseExample.method}</summary>
         <section className={"response-comparison response-" + operation}>
           <div className="response-comparison-head">

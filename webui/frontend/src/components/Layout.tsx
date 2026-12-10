@@ -1,6 +1,5 @@
 import { startVisiblePolling } from "../utils/visiblePolling";
 import {
-  Activity,
   Blocks,
   Languages,
   Menu,
@@ -120,7 +119,7 @@ export function Layout() {
     <>
       <div className="brand notranslate" translate="no">
         <div className="brand-symbol" aria-hidden="true">
-          <img src="/know-surgery-workbench.png" alt="" width={64} height={64} />
+          <img src="/know-surgery-workbench.png" alt="" width={40} height={40} />
         </div>
         <div className="brand-copy">
           <strong title="Know-Surgery">Know-Surgery</strong>
@@ -247,10 +246,6 @@ export function Layout() {
       ) : null}
       <main id="main-content" className="main-content">
         <div className="top-context">
-          <div className="context-title">
-            <Activity size={16} aria-hidden="true" />
-            <span>{t("agentFirst")}</span>
-          </div>
           <div className="top-context-actions">
             <button
               className="language-toggle"

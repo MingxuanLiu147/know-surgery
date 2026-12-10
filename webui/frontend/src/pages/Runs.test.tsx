@@ -68,3 +68,23 @@ it("ignores a stale saved-results response and reuses the checkpoint inventory w
   await act(async () => filters[1].click());
   expect(filters[1].getAttribute("aria-pressed")).toBe("true");
 });
+
+it("switches between the two lists with the keyboard and scopes its search", async () => {
+  const item = { id: "a", name: "A selected model", path: "saved/aa", operation: "edit", status: "success", evidence_level: "configured", updated_at: 0, metadata: {}, metrics: [], files: [], timeline: [] } as ResultDetail;
+  vi.mocked(api.runs).mockResolvedValue({runs: []});
+  vi.mocked(api.results).mockResolvedValue({results: [item]});
+  vi.mocked(api.result).mockResolvedValue(item);
+  vi.mocked(api.playgroundCheckpoints).mockResolvedValue({checkpoints: [], local_models: []});
+  await act(async () => root.render(<MemoryRouter initialEntries={["/runs?view=jobs"]}><I18nProvider><Runs /></I18nProvider></MemoryRouter>));
+  const jobs = container.querySelector<HTMLButtonElement>("#runs-tab-jobs")!;
+  jobs.focus();
+  await act(async () => jobs.dispatchEvent(new KeyboardEvent("keydown", {bubbles:true, key:"ArrowRight"})));
+  expect(container.querySelector("#runs-tab-saved")?.getAttribute("aria-selected")).toBe("true");
+  expect(container.querySelector<HTMLElement>("#runs-panel-jobs")?.hidden).toBe(true);
+  const search = container.querySelector<HTMLInputElement>(".runs-search input")!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, "no match");
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(container.querySelector("#runs-panel-saved .run-list-row")).toBeNull();
+});

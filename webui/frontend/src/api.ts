@@ -1,6 +1,6 @@
 import type { RunComparisonData } from "./data/run-comparison";
 import type {
-  PlaygroundCheckpoint, PlaygroundStatus, PlaygroundRequest, PlaygroundResponse,
+  ProviderInfo, ProviderProbe, PlaygroundCheckpoint, PlaygroundStatus, PlaygroundRequest, PlaygroundResponse,
   Catalog,
   ComposePayload,
   ComposeResult,
@@ -72,15 +72,10 @@ export const api = {
     request<{ examples: ResponseExample[]; count: number }>(
       "/response-examples"
     ),
-  providers: () =>
-    request<{
-      providers: Array<{
-        id: string;
-        label: string;
-        configured: boolean;
-        key_source?: string;
-      }>;
-    }>("/providers"),
+  providers: () => request<{ providers: ProviderInfo[]; agent_skills: number; bound_skills: number }>("/providers"),
+  testProvider: (provider: string) => request<ProviderProbe>("/providers/test", {
+    method: "POST", body: JSON.stringify({ provider })
+  }),
   plan: (payload: {
     intent: string;
     provider: string;
@@ -112,8 +107,8 @@ export const api = {
     request<RunRecord>("/runs/" + id + "/stop", {
       method: "POST"
     }),
-  results: () =>
-    request<{ results: ResultSummary[] }>("/results"),
+  results: (refresh = false) =>
+    request<{ results: ResultSummary[] }>(refresh ? "/results?refresh=true" : "/results"),
   result: (id: string) =>
     request<ResultResponse>("/results/" + id),
   demos: () => request<{ demos: Demo[] }>("/demos"),

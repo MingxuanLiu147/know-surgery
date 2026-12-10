@@ -30,6 +30,7 @@ async function render(runs: ResultDetail[], comparable = false) {
 }
 it("filters auxiliary records, launches a quick group and preserves sources plus case inspection across all three views", async () => {
   await render([run("WISE"), run("ROME"), run("Diagnostic", "auxiliary")]);
+  expect(container.querySelectorAll(".quick-compare-sets")).toHaveLength(1);
   expect(container.querySelectorAll(".result-pick")).toHaveLength(2);
   await act(async () => (container.querySelector(".auxiliary-toggle input") as HTMLInputElement).click());
   expect(container.querySelectorAll(".result-pick")).toHaveLength(3);

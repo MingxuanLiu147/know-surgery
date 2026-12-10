@@ -12,7 +12,7 @@
 [![GHCR](https://img.shields.io/badge/container-GHCR-48566a)](https://github.com/MingxuanLiu147/know-surgery/pkgs/container/know-surgery)
 ![Models: 27](https://img.shields.io/badge/models-27-orange)
 ![Algorithms: 44](https://img.shields.io/badge/algorithms-44-yellow)
-![Datasets: 84](https://img.shields.io/badge/datasets-84-teal)
+![Datasets: 23 (65 configs)](https://img.shields.io/badge/datasets-23%20(65%20configs)-teal)
 ![Skills: 19](https://img.shields.io/badge/agent%20skills-19-purple)
 
 **English** · [简体中文](README.zh-CN.md)
@@ -82,7 +82,7 @@ python examples/demo_real_edit.py
 
 ## 🧩 Available Components
 
-This repository provides **27 model configs**, **44 algorithm entries** (by operation and modality, including a retain-only reference), **84 dataset configs**, and **19 shared Agent Skills**. Full catalog details: [docs/algorithm-model-catalog.md](docs/algorithm-model-catalog.md).
+This repository provides **27 model configs**, **44 algorithm entries** (by operation and modality, including a retain-only reference), **23 benchmarks (65 dataset configs, including 5 canonical adapters)**, and **19 shared Agent Skills**. Full catalog details: [docs/algorithm-model-catalog.md](docs/algorithm-model-catalog.md).
 
 🧠 **Supported Models (27 Configurations)**
 
@@ -106,13 +106,13 @@ This repository provides **27 model configs**, **44 algorithm entries** (by oper
 | **Unlearning (20)** | Gradient-Based | `GradAscent`, `GradDiff`, `CEU`, `PDU`, `SatImp`, `UNDIAL`, `WGA` | `MMGradAscent`, `MMGradDiff`, `MMKLMin`, `MMRetainFT`, `MMSCRUB`, `MMUnlearner` |
 | | Preference / Representation | `DPO` (IDK-DPO), `NPO`, `SimNPO`, `RMU` | `MMNPO`, `MMMANU`, `MMVKD` |
 
-📚 **Supported Datasets & Evaluation Suites (84 Configs)**
+📚 **Supported Datasets & Evaluation Suites (23 Benchmarks · 65 Configs)**
 
 | Operation | Modality | Datasets & Benchmarks | Metrics Tracked |
 |---|---|---|---|
 | **Edit** | Text | `zsRE`, `CounterFact`, `LEME`, `AKEW` (`CounterFact`/`MQuAKE`/`WikiUpdate`), `ELKEN`, `ConceptEdit`, `EditEvery`, `UnKEBench`, `Canonical_edit` | Reliability, Generalization, Locality, Portability, EM/F1/ROUGE-L |
 | **Edit** | Image–Text | `MMEdit` (`VQA`, `Caption`), `VLKEB`, `MMKE-Bench` (`visual_entity`, `visual_semantic`, `user_specific`) | Multimodal Edit Reliability, Locality, Generalization, Portability |
-| **Inject** | Text | Train: `WikiDYK`, `Alpaca`, `WikiHow`, `GSM8K`, `PRM800K`, `UltraFeedback`, `RuleTaker`, `ProofWriter`, `FOLIO`, `CLUTRR`, `LogicBench`, `Canonical_inject` · Eval: `RuleArena`, `GSM8K`, `HellaSwag`, `SVAMP`, `MathQA`, `MATH-500`, `AMC23`, `TruthfulQA` | `task_accuracy`, `knowledge_retention` (`current / original`), token loss |
+| **Inject** | Text | `WikiDYK`, `Alpaca`, `WikiHow`, `RuleTaker`, `RuleArena` (`airline`), `GSM8K`, `PRM800K`, `Canonical_inject` | `task_accuracy`, `knowledge_retention` (`current / original`), token loss |
 | **Inject** | Image–Text | `Canonical_MM_inject` (local image–text train & retain JSON/JSONL) | `MM_INJECT_SUMMARY.json` accuracy, retention & consistency |
 | **Unlearning** | Text | `TOFU`, `MUSE` (`News`, `Books`), `WMDP` (`Bio`, `Cyber`), `Canonical_forget`, `Canonical_retain` | Forget Quality, Model Utility, TruthRatio, ES, EM, 6 MIAs, `lm-eval` |
 | **Unlearning** | Image–Text | `MLLMU-Bench`, `CLEAR` | Forget & shared-retain Visual QA, Generation, Text QA |

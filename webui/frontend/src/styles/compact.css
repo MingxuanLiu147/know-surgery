@@ -3,11 +3,11 @@
   .case-toolbar select { max-width: 100%; }
   .source-details dl { grid-template-columns: 1fr; }
   .source-details dl.metadata-grid { grid-template-columns: 1fr; }
-  .workbench-modes > button { flex: 1; font-size: 13px; padding: 10px 6px; flex-wrap: wrap; gap: 5px; }
-  .mode-status { font-size: 11px; }
+  .workbench-modes > button { flex: 1; font-size: var(--type-body); padding: 10px 6px; flex-wrap: wrap; gap: 5px; }
+  .mode-status { font-size: var(--type-small); }
   .execute-bar { flex-wrap: wrap; padding: 10px; gap: 8px; }
   .execute-actions { flex: 1; justify-content: flex-end; }
-  .readiness-pill { font-size: 12px; }
+  .readiness-pill { font-size: var(--type-small); }
   .agent-step-body { padding-left: 12px; }
   .agent-step-toggle { gap: 6px; padding: 10px; flex-wrap: wrap; }
   .case-input-row { flex-wrap: wrap; }
@@ -27,7 +27,7 @@
   .workbench-main > .execute-bar { position: static; box-shadow: none; backdrop-filter: none; }
   .registry-filters > .filter-segments + .filter-segments { border-left: 0; padding-left: 0; }
   .registry-filter-count { margin-inline-start: 0; }
-  .registry-scroll-hint { display: block; margin: 4px 0 10px; font-size: 13px; color: var(--text-muted); }
+  .registry-scroll-hint { display: block; margin: 4px 0 10px; font-size: var(--type-body); color: var(--text-muted); }
   .playground-selection-heading { align-items: start; flex-direction: column; }
   .checkpoint-history-fields { grid-template-columns: minmax(0, 1fr); }
   .catalog-summary > div > small { grid-column: 1 / -1; }

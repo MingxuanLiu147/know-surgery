@@ -126,12 +126,10 @@ export function OperationBadge({
 }
 
 export function SectionHeader({
-  eyebrow,
   title,
   action,
   description
 }: {
-  eyebrow?: string;
   title: string;
   action?: ReactNode;
   description?: string;
@@ -139,7 +137,6 @@ export function SectionHeader({
   return (
     <div className="section-header">
       <div>
-        {eyebrow ? <div className="eyebrow">{eyebrow}</div> : null}
         <h2>{title}</h2>
         {description ? (
           <p className="section-description">{description}</p>
@@ -151,20 +148,21 @@ export function SectionHeader({
 }
 
 export function CopyButton({ text }: { text: string }) {
-  const { t } = useI18n();
-  const [copied, setCopied] = useState(false);
+  const { t, language } = useI18n();
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const copied = copyState === "copied";
   useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), 1600);
+    if (copyState === "idle") return;
+    const timer = window.setTimeout(() => setCopyState("idle"), 1600);
     return () => window.clearTimeout(timer);
-  }, [copied]);
+  }, [copyState]);
   return (
     <IconButton
-      label={copied ? t("copied") : t("copy")}
+      label={copied ? t("copied") : copyState === "failed" ? (language === "zh" ? "复制失败，可手动选择路径" : "Copy failed. Select the text to copy it.") : t("copy")}
       icon={copied ? Check : Clipboard}
-      onClick={() => {
-        void navigator.clipboard.writeText(text);
-        setCopied(true);
+      onClick={async () => {
+        try { await navigator.clipboard.writeText(text); setCopyState("copied"); }
+        catch { setCopyState("failed"); }
       }}
     />
   );

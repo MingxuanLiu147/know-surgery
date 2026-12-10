@@ -1,5 +1,6 @@
 import { Bot, ChevronDown, ChevronRight, PencilLine, RefreshCw, Sparkles, Syringe } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ProviderSettings } from "../../components/ProviderSettings";
 import { AgentSession } from "../../components/AgentSession";
 import { Button, OperationBadge, SectionHeader } from "../../components/ui";
 import { displayTechnicalText, localizedSkillDescription, localizedSkillName } from "../../i18n";
@@ -76,6 +77,7 @@ export function AgentSection(view: WorkbenchView) {
         </Button>
       </div>
 
+      <ProviderSettings providers={providers} language={language} tools={view.agentTools} external={skills.length} />
       <AgentSession intent={intent} provider={provider} language={language} modality={modality}
         configuration={payload} previewHash={composeResult?.valid ? composeResult.preview_hash : undefined}
         reviewedConfigHash={reviewConfirmed ? reviewedConfigHash! : undefined}

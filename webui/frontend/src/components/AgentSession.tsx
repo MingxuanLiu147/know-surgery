@@ -82,7 +82,7 @@ export function AgentSession({ intent, provider, language, modality, configurati
           .catch(err => setError(uiErrorMessage(err, language)));
       }}>{zh ? "停止" : "Stop"}</Button>}
     </div>
-    {provider === "local" && <p>{zh ? "选择已在服务端配置的 OpenAI 或 DeepSeek。" : "Select a server-configured OpenAI or DeepSeek provider."}</p>}
+    {provider === "local" && <p>{zh ? "请选择已配置且支持工具调用的大模型。" : "Select a configured model that supports tool calling."}</p>}
     {error && <InlineError message={error} />}
     {trace && <div className="agent-trace" aria-live="polite">
       <div className="trace-heading"><strong className={`trace-status trace-${trace.status}`}>{statusLabels[trace.status] || trace.status}</strong><span>{trace.calls.length} {zh ? "步执行记录" : "steps recorded"}</span></div>

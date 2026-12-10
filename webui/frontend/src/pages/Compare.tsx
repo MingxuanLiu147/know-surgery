@@ -1,4 +1,5 @@
 import "../comparison.css";
+import "../styles/comparison-plots.css";
 import "../styles/run-comparison.css";
 import {
   CheckSquare2,
@@ -99,7 +100,7 @@ function RunComparison() {
     setLoading(true);
     setError("");
     void api
-      .results()
+      .results(loadAttempt > 0)
       .then((payload) => {
         if (cancelled) return;
         setResults(payload.results);
@@ -354,7 +355,6 @@ function RunComparison() {
               <Scale size={32} />
               <strong>{t("compareSelected")}</strong>
               <span>{t("fairnessBeforeRanking")}</span>
-              {quickSets.length > 0 && quickButtons()}
             </div>
           )}
         </section>

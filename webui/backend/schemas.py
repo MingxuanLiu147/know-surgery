@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from know_surgery.core.operations import Modality, Operation
 
-Provider = Literal["local", "openai", "deepseek"]
+Provider = Literal["local", "openai", "deepseek", "custom"]
 Language = Literal["en", "zh"]
 
 
@@ -49,7 +49,13 @@ class PlaygroundGenerate(BaseModel):
         return self
 
 
+class ProviderTestRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    provider: Provider
+
+
 class PlanRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     intent: str = Field(min_length=3, max_length=4000)
     provider: Provider = "local"
     language: Language = "en"
@@ -62,9 +68,10 @@ class PlanRequest(BaseModel):
 
 
 class AgentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     modality: Modality | None = None
     intent: str = Field(min_length=3, max_length=4000)
-    provider: Literal["openai", "deepseek"]
+    provider: Literal["openai", "deepseek", "custom"]
     execute: bool = False
     cuda: str | None = Field(default=None, pattern=r"^[0-9]+(?:,[0-9]+)*$")
     max_steps: int = Field(default=12, ge=1, le=30)
@@ -73,17 +80,6 @@ class AgentRequest(BaseModel):
     configuration: ReviewedConfiguration | None = None
     preview_hash: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     reviewed_config_hash: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
-
-    @model_validator(mode="before")
-    @classmethod
-    def reject_unknown_configuration_fields(cls, value):
-        if isinstance(value, dict) and value.get("configuration") is not None:
-            unknown = set(value) - set(cls.model_fields)
-            if unknown:
-                raise ValueError(
-                    f"Unknown configuration-session fields: {sorted(unknown)}"
-                )
-        return value
 
     @model_validator(mode="after")
     def validate_configuration(self):

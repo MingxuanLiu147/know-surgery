@@ -200,3 +200,23 @@ def test_warning_codes_align_with_retained_english_explanations(tmp_path):
         "metric_protocol_or_scoring_mismatch",
     ]
     assert len(compared["warnings"]) == len(compared["warning_codes"])
+
+
+def test_browser_list_shares_scans_and_explicit_refresh_reads_again(
+    tmp_path, monkeypatch
+):
+    from webui.backend.results import ResultStore
+
+    store = ResultStore(tmp_path)
+    calls = []
+
+    def scan(*, limit):
+        calls.append(limit)
+        return [{"id": "first"}, {"id": "second"}]
+
+    monkeypatch.setattr(store, "list", scan)
+    assert len(store.list_cached(1)) == 1
+    assert len(store.list_cached(2)) == 2
+    assert calls == [500]
+    assert len(store.list_cached(1, refresh=True)) == 1
+    assert calls == [500, 500]

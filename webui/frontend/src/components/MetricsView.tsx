@@ -175,7 +175,7 @@ export function MetricsView({
                 type="number"
                 domain={[0, 100]}
                 tickFormatter={(value: number) => `${value}%`}
-                tick={{ fill: "var(--text-muted)", fontSize: 11 }}
+                tick={{ fill: "var(--text-muted)", fontSize: "var(--type-small)" }}
                 axisLine={false}
                 tickLine={false}
               />
@@ -183,7 +183,7 @@ export function MetricsView({
                 dataKey="name"
                 type="category"
                 width={120}
-                tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                tick={{ fill: "var(--text-secondary)", fontSize: "var(--type-small)" }}
                 axisLine={false}
                 tickLine={false}
               />

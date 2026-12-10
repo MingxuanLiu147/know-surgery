@@ -43,7 +43,7 @@ beforeEach(() => {
   vi.clearAllMocks(); localStorage.clear();
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
   vi.mocked(api.catalog).mockResolvedValue(catalog);
-  vi.mocked(api.providers).mockResolvedValue({ providers: [] });
+  vi.mocked(api.providers).mockResolvedValue({ providers: [], agent_skills: 12, bound_skills: 5 });
   vi.mocked(api.skills).mockResolvedValue({ skills: [], count: 0 });
   vi.mocked(api.responseExamples).mockResolvedValue({ count: 1, examples: [{
     id: "legacy", operation: "edit", model: "gpt2", method: "FT", dataset: "CounterFact_edit",

@@ -1,5 +1,8 @@
 :root {
   --retention: #357c75;
+  --plot-teal: #176b66;
+  --plot-orange: #bd623a;
+  --plot-blue: #537ca8;
   color-scheme: light;
   --bg: #f7f8fa;
   --code-bg: #252032;
@@ -45,6 +48,11 @@
   --chart-pink: #b45d82;
   --sidebar-width: 244px;
   --radius: 8px;
+  --radius-control: 6px;
+  --type-small: 12px;
+  --type-body: 14px;
+  --type-section: 18px;
+  --type-page: 24px;
   --accent-hover: #5837ce;
   --accent-meter: #a18ae9;
   --accent-foreground: #ffffff;
@@ -54,6 +62,9 @@
 
 :root[data-theme="dark"] {
   --retention: #7cc8bb;
+  --plot-teal: #71c3b8;
+  --plot-orange: #f2a372;
+  --plot-blue: #91b8e2;
   color-scheme: dark;
   --bg: #17141f;
   --code-bg: #16121e;

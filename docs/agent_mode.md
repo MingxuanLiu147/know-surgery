@@ -6,7 +6,7 @@ An Agent can turn a natural-language request into a plan, configuration, data pr
 
 ## Built-in Agent
 
-Configure one provider on the server using `DEEPSEEK_API_KEY` or `OPENAI_API_KEY`, then start in preview mode:
+Set `DEEPSEEK_API_KEY` on the server to use DeepSeek, then start in preview mode. The default model is `deepseek-chat`.
 
 ```bash
 know-surgery agent --root . --provider deepseek \
@@ -14,7 +14,9 @@ know-surgery agent --root . --provider deepseek \
   --max-steps 12 --max-cases 2 --timeout 600
 ```
 
-Use `--provider openai` for OpenAI. Do not place API keys in prompts or data files. The WebUI Agent panel uses the same runtime and lets you inspect tool calls, commands, logs and results.
+For OpenAI, set `OPENAI_API_KEY` and use `--provider openai`. For another OpenAI-compatible endpoint, set `CUSTOM_LLM_BASE_URL` and `CUSTOM_LLM_MODEL`, then use `--provider custom`. Set `CUSTOM_LLM_API_KEY` if the endpoint requires authentication. Use a model with tool calling for an agent session.
+
+In the workbench, **Agent Planner → Model connections** shows the configured model and host. **Test connection** checks one short chat completion. The session trace shows actual tool calls and their results.
 
 Preview is the default. Adding `--execute --cuda 0` enables bounded model execution after configuration preview and prerequisite checks. Choose an available GPU and prepared local inputs. The Agent's tools cover repository inspection, environment checks, planning, data normalization, case building, limited runs, aggregation and reporting; they do not execute arbitrary provider-generated shell commands.
 

@@ -12,7 +12,7 @@ vi.mock("../api", () => ({api: Object.fromEntries(["playgroundCheckpoints", "pla
 (globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
-const checkpoints: PlaygroundCheckpoint[] = ["edit", "inject", "unlearning"].map((operation, index) => ({id: String(index).repeat(16), name: `run-${operation}`, relative_path: `saves/${operation}/run`, after_path: "/saved/run", before_path: "/models/base", before_label: "base-model", before_available: true, operation: operation as PlaygroundCheckpoint["operation"], method: index ? "LoRA" : "WISE", artifact_type: index ? "peft_adapter" : "edit_artifact", updated_at: "2026-12-03T00:00:00Z", default_prompt_mode: operation === "edit" ? "completion" : "chat", sample_prompts: [{category: "target", prompt: "The capital is", expected: "Paris"}]}));
+const checkpoints: PlaygroundCheckpoint[] = ["edit", "inject", "unlearning"].map((operation, index) => ({id: String(index).repeat(16), tier: "featured", name: `run-${operation}`, relative_path: `saves/${operation}/run`, after_path: "/saved/run", before_path: "/models/base", before_label: "base-model", before_available: true, operation: operation as PlaygroundCheckpoint["operation"], method: index ? "LoRA" : "WISE", artifact_type: index ? "peft_adapter" : "edit_artifact", updated_at: "2026-12-03T00:00:00Z", default_prompt_mode: operation === "edit" ? "completion" : "chat", sample_prompts: [{category: "target", prompt: "The capital is", expected: "Paris"}]}));
 const idle: PlaygroundStatus = {state: "idle", checkpoint_id: null, before_label: null, after_label: null};
 const ready: PlaygroundStatus = {...idle, state: "ready", checkpoint_id: checkpoints[0].id, before_label: "base-model", after_label: "run-edit", load_mode: "dual"};
 const response: PlaygroundResponse = {before: {text: "It is Rome.", tokens: 4, latency_ms: 120, finish_reason: "eos"}, after: {text: "It is Paris.", tokens: 4, latency_ms: 121, finish_reason: "eos"}, decoding: {prompt_mode: "completion", system_prompt: "", max_new_tokens: 128, do_sample: false, temperature: .7, top_p: .9, seed: 42}, load_mode: "dual"};
@@ -38,7 +38,7 @@ it("opens without loading weights and filters real checkpoints", async () => {
   expect(api.playgroundLoad).not.toHaveBeenCalled();
   await typePrompt("Question");
   expect(button("Compare").disabled).toBe(true);
-  await click("Injection");
+  await click("Injection 1");
   const selector = container.querySelector<HTMLSelectElement>(".playground-artifact select")!;
   expect([...selector.options].map(o => o.text)).toEqual(["Select saved weights", "LoRA · base-model · run-inject"]);
   expect(selector.value).toBe(checkpoints[1].id);
@@ -46,6 +46,8 @@ it("opens without loading weights and filters real checkpoints", async () => {
 });
 it("explicitly loads, generates actual API responses with diff and unloads", async () => {
   await render(); await click("Load Models");
+  expect(container.querySelector(".playground-catalog")).toBeNull();
+  expect(button("Switch model")).toBeDefined();
   expect(api.playgroundLoad).toHaveBeenCalledWith(expect.objectContaining({checkpoint_id: checkpoints[0].id, dtype: "auto"}));
   vi.mocked(api.playgroundStatus).mockResolvedValue(ready);
   await typePrompt("The capital is"); await click("Compare");
@@ -150,4 +152,17 @@ it("discards a late complete response after Stop", async () => {
   vi.mocked(api.playgroundStatus).mockResolvedValue(ready);
   await act(async () => finish(response));
   expect(container.querySelectorAll(".playground-turn")).toHaveLength(0);
+});
+
+it("keeps the active model while browsing, then unloads once when a different checkpoint is selected", async () => {
+  await render();
+  await click("Load Models");
+  await click("Switch model");
+  expect(api.playgroundUnload).not.toHaveBeenCalled();
+  await click("Injection 1");
+  expect(api.playgroundUnload).not.toHaveBeenCalled();
+  await act(async () => container.querySelector<HTMLButtonElement>(".checkpoint-card")!.click());
+  expect(api.playgroundUnload).toHaveBeenCalledTimes(1);
+  expect(container.querySelector<HTMLSelectElement>(".playground-artifact select")?.value).toBe(checkpoints[1].id);
+  expect(button("Load Models").disabled).toBe(false);
 });

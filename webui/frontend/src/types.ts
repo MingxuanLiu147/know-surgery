@@ -308,3 +308,20 @@ export interface PlaygroundResponse {
   before: PlaygroundOutput; after: PlaygroundOutput;
   decoding: Omit<PlaygroundRequest, "messages">; load_mode: string;
 }
+
+export interface ProviderInfo {
+  id: string;
+  label: string;
+  configured: boolean;
+  model?: string | null;
+  base_url_host?: string | null;
+  env_hints?: string[];
+  key_source?: string | null;
+}
+export interface ProviderProbe {
+  provider: string;
+  model: string | null;
+  ok: boolean;
+  latency_ms: number | null;
+  error: string | null;
+}

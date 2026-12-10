@@ -104,13 +104,13 @@ export function ParetoChart({ rows, xMetric, yMetric, comparable = true }: {
       <ResponsiveContainer width="100%" height={height} minWidth={0} onResize={w => setWidth(w)}>
         <ScatterChart margin={margin}>
           <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 4" />
-          <XAxis type="number" dataKey="x" domain={xDomain} padding={{left: padding.left, right: padding.right}} tickFormatter={v => valueLabel(v, xMetric.unit, true)} height={xHeight} tick={{ fill: "var(--text-secondary)", fontSize: 12 }} tickLine={false} axisLine={{ stroke: "var(--border-strong)" }} label={{ value: xMetric.label[language] + (xMetric.direction === "context" ? "" : xUp ? " →" : " ←"), position: "bottom", offset: 0, fill: "var(--text-secondary)", fontSize: 13 }} />
-          <YAxis type="number" dataKey="y" domain={yDomain} padding={{top: padding.top, bottom: padding.bottom}} tickFormatter={v => valueLabel(v, yMetric.unit, true)} width={yWidth} tick={{ fill: "var(--text-secondary)", fontSize: 12 }} tickLine={false} axisLine={false} />
+          <XAxis type="number" dataKey="x" domain={xDomain} padding={{left: padding.left, right: padding.right}} tickFormatter={v => valueLabel(v, xMetric.unit, true)} height={xHeight} tick={{ fill: "var(--text-secondary)", fontSize: "var(--type-small)" }} tickLine={false} axisLine={{ stroke: "var(--border-strong)" }} label={{ value: xMetric.label[language] + (xMetric.direction === "context" ? "" : xUp ? " →" : " ←"), position: "bottom", offset: 0, fill: "var(--text-secondary)", fontSize: "var(--type-body)" }} />
+          <YAxis type="number" dataKey="y" domain={yDomain} padding={{top: padding.top, bottom: padding.bottom}} tickFormatter={v => valueLabel(v, yMetric.unit, true)} width={yWidth} tick={{ fill: "var(--text-secondary)", fontSize: "var(--type-small)" }} tickLine={false} axisLine={false} />
           {canRank && <ReferenceArea x1={xUp ? xDomain[0] + (xDomain[1] - xDomain[0]) * .58 : xDomain[0]} x2={xUp ? xDomain[1] : xDomain[0] + (xDomain[1] - xDomain[0]) * .42}
             y1={yUp ? yDomain[0] + (yDomain[1] - yDomain[0]) * .6 : yDomain[0]}
             y2={yUp ? yDomain[1] : yDomain[0] + (yDomain[1] - yDomain[0]) * .4}
             fill="var(--retention)" fillOpacity={.06} strokeOpacity={0}
-            label={() => <text x={idealBox.x + idealBox.w} y={idealBox.y + 13} textAnchor="end" fill="var(--retention)" fontSize={12}>{idealText}</text>} />}
+            label={() => <text x={idealBox.x + idealBox.w} y={idealBox.y + 13} textAnchor="end" fill="var(--retention)" fontSize="var(--type-small)">{idealText}</text>} />}
           <Tooltip cursor={{ strokeDasharray: "3 3" }} content={({ active, payload }) => {
             const point = payload?.[0]?.payload as Point | undefined;
             return active && point ? <div className="plot-tooltip"><strong>{point.method}</strong>

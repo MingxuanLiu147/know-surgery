@@ -1,6 +1,7 @@
 import { startVisiblePolling } from "../utils/visiblePolling";
 import {
   Clock3,
+  Search,
   FileOutput,
   ListFilter,
   RefreshCw,
@@ -8,12 +9,14 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { navigateTabs } from "../utils/tabs";
 import { api } from "../api";
 import { MetricsView, ProcessTimeline } from "../components/MetricsView";
 import { RunLog } from "../components/RunLog";
 import { CaseInspector } from "../components/CaseInspector";
 import {
   Button,
+  CopyButton,
   EmptyState,
   InlineError,
   LoadingBlock,
@@ -29,6 +32,7 @@ export function Runs() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [runs, setRuns] = useState<RunRecord[]>([]);
   const [savedResults, setSavedResults] = useState<ResultSummary[]>([]);
+  const [loadingSaved, setLoadingSaved] = useState(true);
   const [savedError, setSavedError] = useState("");
   const [selected, setSelected] = useState<RunRecord | null>(null);
   const [detail, setDetail] = useState<ResultDetail | null>(null);
@@ -44,7 +48,9 @@ export function Runs() {
   const requestedRun = useRef(searchParams.get("selected"));
   requestedRun.current = searchParams.get("selected");
   const savedResultId = searchParams.get("result");
-  const resultId = savedResultId || selected?.result_id;
+  const [query, setQuery] = useState("");
+  const tab = savedResultId || searchParams.get("view") === "saved" || (!runs.length && !searchParams.has("view") && !searchParams.has("selected")) ? "saved" : "jobs";
+  const resultId = savedResultId || (tab === "jobs" ? selected?.result_id : undefined);
   const loadVersion = useRef(0);
   const savedVersion = useRef(0);
   const runsPoll = useRef<ReturnType<typeof startVisiblePolling> | null>(null);
@@ -76,19 +82,22 @@ export function Runs() {
   const load = () => {
     setError("");
     void runsPoll.current?.refresh();
-    void loadSavedResults();
+    void loadSavedResults(true);
     setResultAttempt((value) => value + 1);
   };
 
-  const loadSavedResults = async () => {
+  const loadSavedResults = async (refresh = false) => {
+    setLoadingSaved(true);
     const version = ++savedVersion.current;
     try {
-      const value = await api.results();
+      const value = await api.results(refresh);
       if (version !== savedVersion.current) return;
       setSavedResults(value.results);
       setSavedError("");
     } catch (caught) {
       if (version === savedVersion.current) setSavedError(uiErrorMessage(caught, languageRef.current));
+    } finally {
+      if (version === savedVersion.current) setLoadingSaved(false);
     }
   };
 
@@ -146,13 +155,11 @@ export function Runs() {
     return () => { cancelled = true; poll.dispose(); };
   }, [selected?.id, selected?.status, resultId, resultAttempt, language]);
 
-  const visibleRuns = useMemo(
-    () =>
-      filter === "all"
-        ? runs
-        : runs.filter((item) => item.status === filter),
-    [runs, filter]
-  );
+  const needle = query.trim().toLowerCase();
+  const visibleRuns = useMemo(() => runs.filter(item =>
+    (filter === "all" || item.status === filter) &&
+    [item.task_name, item.id, item.operation, item.output_dir].some(value => value?.toLowerCase().includes(needle))
+  ), [runs, filter, needle]);
   const activeDetail = detail?.id === resultId ? detail : null;
   useEffect(() => {
     let cancelled = false;
@@ -161,6 +168,13 @@ export function Runs() {
   }, []);
   const liveCheckpoint = activeDetail ? checkpoints.find(checkpoint => [checkpoint.relative_path, checkpoint.after_path].includes(activeDetail.path.replace(/\/$/, ""))) : undefined;
   const standaloneResults = savedResults.filter(result => !runs.some(run => run.result_id === result.id));
+
+  const visibleResults = standaloneResults.filter(item => [item.name, item.operation, item.path].some(value => value?.toLowerCase().includes(needle)));
+  function selectTab(next: string) {
+    setQuery("");
+    if (next === "saved") setSearchParams(standaloneResults.length ? {result: standaloneResults[0].id} : {view:"saved"});
+    else setSearchParams(selected ? {selected:selected.id} : {view:"jobs"});
+  }
 
   if (loading) return <LoadingBlock label={t("loading")} />;
 
@@ -178,7 +192,6 @@ export function Runs() {
   return (
     <div className="page runs-page">
       <SectionHeader
-        eyebrow={t("runsEyebrow")}
         title={t("activeRuns")}
         description={t("runsDescription")}
         action={
@@ -191,6 +204,18 @@ export function Runs() {
 
       <div className="runs-layout">
         <section className="runs-index">
+          <div className="runs-tabs" role="tablist" aria-label={t("runs")} onKeyDown={navigateTabs}>
+            {(["jobs", "saved"] as const).map(view => <button key={view} type="button" role="tab"
+              id={`runs-tab-${view}`} aria-controls={`runs-panel-${view}`} aria-selected={tab === view}
+              tabIndex={tab === view ? 0 : -1} onClick={() => selectTab(view)}>
+              {view === "jobs" ? (language === "zh" ? "工作台作业" : "Workbench jobs") : (language === "zh" ? "已保存结果" : "Saved results")}
+              <span>{view === "jobs" ? runs.length : loadingSaved ? "…" : standaloneResults.length}</span>
+            </button>)}
+          </div>
+          <label className="search-field runs-search"><Search size={15} aria-hidden="true" />
+            <input type="search" aria-label={language === "zh" ? "搜索当前列表" : "Search this list"} placeholder={language === "zh" ? "按名称或路径搜索" : "Search name or path"}
+              value={query} onChange={event => setQuery(event.target.value)} /></label>
+          <div role="tabpanel" id="runs-panel-jobs" aria-labelledby="runs-tab-jobs" hidden={tab !== "jobs"}>
           <div className="filter-bar">
             <ListFilter size={16} />
             {["all", ...Object.keys(statusLabels)].map(
@@ -241,14 +266,13 @@ export function Runs() {
           ) : (
             <EmptyState icon={TerminalSquare} title={t("noRuns")} />
           )}
-          <div className="saved-results-index">
-            <h3>{language === "zh" ? "已保存的实验结果" : "Saved experiment results"}</h3>
-            <p className="section-description">{language === "zh"
-              ? "从真实实验产物读取，独立于上方工作台作业记录。"
-              : "Read from saved experiment artifacts, separately from workbench jobs."}</p>
+          </div>
+          <div className="saved-results-index" role="tabpanel" id="runs-panel-saved" aria-labelledby="runs-tab-saved" hidden={tab !== "saved"}>
+            {loadingSaved && !savedResults.length && <p role="status" className="muted">{t("loading")}</p>}
+            {!loadingSaved && !visibleResults.length && !savedError && <p className="muted">{language === "zh" ? "没有匹配的结果。" : "No matching results."}</p>}
             {savedError && <InlineError message={savedError} />}
             <div className="run-list">
-              {standaloneResults.map(result => <button key={result.id}
+              {visibleResults.map(result => <button key={result.id}
                 className={"run-list-row " + (savedResultId === result.id ? "selected" : "")}
                 aria-pressed={savedResultId === result.id} onClick={() => setSearchParams({ result: result.id })}>
                 <strong>{displayTechnicalText(result.name)}</strong>
@@ -259,7 +283,7 @@ export function Runs() {
         </section>
 
         <div className="run-detail">
-          {!savedResultId && <RunLog
+          {tab === "jobs" && <RunLog
             run={selected}
             onChange={(value) => {
               if (selectedIdRef.current !== value.id) return;
@@ -271,7 +295,7 @@ export function Runs() {
               );
             }}
           />}
-          {selected && !savedResultId ? (
+          {selected && tab === "jobs" ? (
             <section className="run-metadata">
               <div className="subsection-title">
                 <h3>{t("auditTrace")}</h3>
@@ -280,8 +304,8 @@ export function Runs() {
               <dl className="metadata-grid">
                 <div>
                   <dt>{t("output")}</dt>
-                  <dd className="mono">
-                    {displayTechnicalText(selected.output_dir)}
+                  <dd className="output-path">
+                    <span className="mono" title={selected.output_dir}>{displayTechnicalText(selected.output_dir)}</span><CopyButton text={selected.output_dir} />
                   </dd>
                 </div>
                 <div>

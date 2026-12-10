@@ -16,9 +16,9 @@
   gap: 7px;
   padding: 7px 8px;
   border: 1px solid var(--border-subtle);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .upload-steps b {
@@ -29,7 +29,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--surface-hover);
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .upload-steps .is-current {
@@ -78,12 +78,12 @@
 
 .drop-zone span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .mapping-input {
   min-height: 155px;
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .upload-preview {
@@ -106,7 +106,7 @@
 
 .upload-placeholder span {
   max-width: 360px;
-  font-size: 13px;
+  font-size: var(--type-body);
 }
 
 .preview-summary {
@@ -125,7 +125,7 @@
 
 .preview-summary span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .register-grid {
@@ -142,7 +142,7 @@
   margin-top: 10px;
   padding: 8px 9px;
   border: 1px solid var(--green-border);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   background: var(--green-soft);
   color: var(--green);
 }
@@ -154,7 +154,7 @@
 
 .registered-result span {
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .table-scroll {
@@ -165,7 +165,7 @@
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--type-small);
   font-variant-numeric: tabular-nums;
 }
 
@@ -187,7 +187,7 @@
   top: 0;
   background: var(--surface-soft);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-small);
   font-weight: 600;
   text-transform: uppercase;
 }

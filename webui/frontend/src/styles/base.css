@@ -8,7 +8,7 @@ html {
   min-width: 320px;
   min-height: 100%;
   background: var(--bg);
-  font-size: 16px;
+  font-size: 100%;
 }
 
 body {
@@ -18,7 +18,7 @@ body {
   background: var(--bg);
   color: var(--text-primary);
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: var(--type-body);
   line-height: 1.6;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -79,19 +79,19 @@ p {
 .compare-page > .section-header h2,
 .extensions-page > .section-header h2,
 h1 {
-  font-size: 28px;
+  font-size: var(--type-page);
   line-height: 1.25;
   font-weight: 600;
 }
 
 h2 {
-  font-size: 18px;
+  font-size: var(--type-section);
   line-height: 1.4;
   font-weight: 600;
 }
 
 h3 {
-  font-size: 14px;
+  font-size: var(--type-body);
   line-height: 1.4;
   font-weight: 600;
 }

@@ -1,15 +1,14 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api";
 import { uiErrorMessage } from "../../i18n";
-import type { Catalog, Demo, ResponseExample, Skill } from "../../types";
+import type { Catalog, Demo, ProviderInfo, ResponseExample, Skill } from "../../types";
 
 export function useWorkbenchData(language: "zh" | "en") {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [responseExamples, setResponseExamples] = useState<ResponseExample[]>([]);
-  const [providers, setProviders] = useState<
-    Array<{ id: string; label: string; configured: boolean }>
-  >([]);
+  const [providers, setProviders] = useState<ProviderInfo[]>([]);
+  const [agentTools, setAgentTools] = useState<{ all: number; bound: number } | null>(null);
   const [demos, setDemos] = useState<Demo[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -24,6 +23,7 @@ export function useWorkbenchData(language: "zh" | "en") {
       if (!active) return;
       setCatalog(value);
       setProviders(providerList.providers);
+      setAgentTools({all: providerList.agent_skills, bound: providerList.bound_skills});
     }).catch(cause => {
       if (active) setError(uiErrorMessage(cause, language));
     }).finally(() => { if (active) setLoading(false); });
@@ -38,5 +38,5 @@ export function useWorkbenchData(language: "zh" | "en") {
     optional("responseExamples", api.responseExamples(), value => setResponseExamples(value.examples));
     return () => { active = false; };
   }, [loadAttempt]);
-  return { catalog, providers, demos, skills, responseExamples, loading, setLoadAttempt, error, setError, unavailable };
+  return { catalog, providers, agentTools, demos, skills, responseExamples, loading, setLoadAttempt, error, setError, unavailable };
 }

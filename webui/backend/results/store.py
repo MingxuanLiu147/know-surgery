@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -41,6 +43,17 @@ class ResultStore:
             root is not None and self.root.resolve() != ROOT.resolve()
         )
         self._paths: dict[str, Path] = {}
+        self._index_lock = threading.Lock()
+        self._summaries = []
+        self._expires = 0.0
+
+    def list_cached(self, limit: int, refresh: bool = False) -> list[dict]:
+        """Coalesce browser index scans. Opening or comparing a result still reads its files."""
+        with self._index_lock:
+            if refresh or time.monotonic() >= self._expires:
+                self._summaries = self.list(limit=500)
+                self._expires = time.monotonic() + 30
+            return self._summaries[:limit]
 
     def _map(self) -> dict[str, Path]:
         values = {}

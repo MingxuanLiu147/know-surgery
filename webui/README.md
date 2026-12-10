@@ -266,7 +266,7 @@ for target accuracy and retention; configure these paths and enable
 ## Agent execution
 
 The local planner works without an API key. For model-selected Skills, configure
-OpenAI or DeepSeek on the server as described in [Agent usage](../docs/agent_mode.md).
+OpenAI, DeepSeek or a custom OpenAI-compatible model on the server. Open **Agent Planner → Model connections** to inspect the model, test connectivity and see configuration examples. [Agent usage](../docs/agent_mode.md)
 Generate or edit the task configuration, preview it, then open **Use Agent for
 this task**. The Agent uses that configuration, including its model, input data,
 seed and limits. It cannot replace these through a tool argument. Preview is the
@@ -279,7 +279,7 @@ the server and are not exported with plans.
 
 ## Read a result
 
-**Runs → Saved experiment results** opens existing CLI and bundled demonstration
+**Runs → Saved results** opens existing CLI and bundled demonstration
 artifacts as read-only results, separately from workbench job history. A matching
 saved example in Workbench links to the same result. Its metrics belong to that
 saved experiment; previewing or running the current configuration is a separate

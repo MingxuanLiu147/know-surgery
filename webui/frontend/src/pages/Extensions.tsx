@@ -47,6 +47,7 @@ export function Extensions() {
   const [skills, setSkills] = useState<Skill[]>([]);
   const [tab, setTab] = useState<Tab>("skills");
   const tabButtons = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+  const [expandedSkill, setExpandedSkill] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [modality, setModality] = useState<Modality | "all">("all");
   const [operation, setOperation] = useState<Operation | "all">("all");
@@ -246,17 +247,14 @@ export function Extensions() {
       {tab === "skills" ? (
         <section className="skill-catalog">
           <div className="skill-grid">
-            {filteredSkills.map((skill, index) => (
-              <article className="skill-card" key={skill.id}>
-                <div className="skill-card-number">
-                  {String(index + 1).padStart(2, "0")}
-                </div>
+            {filteredSkills.map(skill => (
+              <article className="skill-card" key={skill.id} data-expanded={expandedSkill === skill.id}>
                 <div className="skill-card-body">
                   <div>
                     <strong className="notranslate" translate="no">{displayTechnicalText(skill.id)}</strong>
                     <span>{categoryLabels[skill.category] || skill.category}</span>
                   </div>
-                  <p>
+                  <p id={`skill-description-${skill.id}`}>
                     {localizedSkillDescription(
                       skill.id,
                       language,
@@ -264,6 +262,10 @@ export function Extensions() {
                     )}
                   </p>
                   <div className="skill-card-foot">
+                    <button type="button" className="text-action" aria-expanded={expandedSkill === skill.id}
+                      aria-controls={`skill-description-${skill.id}`} onClick={() => setExpandedSkill(expandedSkill === skill.id ? null : skill.id)}>
+                      {expandedSkill === skill.id ? (language === "zh" ? "收起" : "Show less") : (language === "zh" ? "展开说明" : "Show details")}
+                    </button>
                     <StatusBadge level={skill.status} compact />
                     <span>
                       {skill.has_runtime
@@ -406,19 +408,11 @@ export function Extensions() {
       </div>
 
       <section className="extension-contract">
-        <div>
-          <div className="eyebrow">{t("customExtensionContract")}</div>
-          <h2>{t("registryFirstIntegration")}</h2>
+        <details className="extension-guide">
+          <summary>{t("customExtensionContract")}</summary>
           <p>{t("extensionDescription")}</p>
-        </div>
-        <div className="contract-flow" aria-label={t("customExtensionContract")}>
-          {flow.map((item, index) => (
-              <span key={item}>
-                <b>{index + 1}</b>
-                {item}
-              </span>
-            ))}
-        </div>
+          <ol>{flow.map(item => <li key={item}>{item}</li>)}</ol>
+        </details>
         <div className="extension-contract-actions">
           <Link
             className={`button button-${operation === "unlearning" ? "primary" : "secondary"}`}

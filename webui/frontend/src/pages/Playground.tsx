@@ -23,25 +23,31 @@ export function Playground() {
     setExpected, systemPrompt, setSystemPrompt, maxTokens, setMaxTokens, sampling, setSampling,
     temperature, setTemperature, topP, setTopP, seed, setSeed, highlight, setHighlight, turns,
     setTurns, error, pending, initializing, generating, stopping, notice, input, selected, loaded,
-    busy, ready, records, featured, history, observation, chooseCheckpoint, load, unload, generate,
+    busy, ready, records, featured, history, observation, selectCheckpoint, load, unload, generate,
     stop, exportMarkdown, stateLabels, modeLabels, artifactLabels, probeLabels
   } = usePlayground();
   return <div className="page playground-page">
     <header className="page-heading"><div><h1>{t("modelCompare")}</h1><p>{L("同一道问题，查看知识更新前后的真实回答。", "One prompt. Compare live responses before and after a knowledge update.")}</p></div></header>
     {error || status.error ? <InlineError message={playgroundError(new Error(error || status.error || ""), language)} /> : null}
     <section className="panel playground-setup" aria-label={L("选择与加载模型", "Select and load models")}>
+      {(ready || status.state === "generating") && !catalogOpen && selected ? <div className="active-checkpoint">
+        <strong title={selected.name}>{methodLabel(selected.method)} · {selected.before_label}</strong>
+        <span role="status" className="model-state" data-state={status.state}>{stateLabels[status.state]}</span>
+        <Button variant="secondary" disabled={busy} onClick={() => setCatalogOpen(true)}>{L("切换模型", "Switch model")}</Button>
+        <Button variant="ghost" icon={Unplug} disabled={busy} onClick={() => void unload()}>{L("卸载模型", "Unload")}</Button>
+      </div> : <>
       <details className="playground-catalog" open={catalogOpen} onToggle={event => setCatalogOpen(event.currentTarget.open)}>
         <summary><strong>{L("精选模型产物", "Featured checkpoints")}</strong><span>{catalog.checkpoints.filter(c => c.tier === "featured").length} {L("项", "available")}</span></summary>
         <div className="playground-filter" role="group" aria-label={L("操作筛选", "Operation filter")}>
-          {["all", "unlearning", "inject", "edit"].map(value => <button key={value} className={filter === value ? "active" : ""} aria-pressed={filter === value} disabled={loaded || pending} onClick={() => {
+          {["all", "unlearning", "inject", "edit"].map(value => <button key={value} className={filter === value ? "active" : ""} aria-pressed={filter === value} disabled={busy} onClick={() => {
             setFilter(value);
             const choices = catalog.checkpoints.filter(c => value === "all" || c.operation === value);
-            if (!choices.some(c => c.id === selectedId)) chooseCheckpoint(choices.find(c => c.tier === "featured" && c.verified_diff)?.id || choices.find(c => c.tier === "featured")?.id || choices[0]?.id || "");
-          }}>{value === "all" ? L("全部", "All") : value === "unlearning" ? L("遗忘", "Unlearning") : value === "inject" ? L("注入", "Injection") : L("编辑", "Editing")}</button>)}
+            if (!loaded && !choices.some(c => c.id === selectedId)) void selectCheckpoint(choices.find(c => c.tier === "featured" && c.verified_diff)?.id || choices.find(c => c.tier === "featured")?.id || choices[0]?.id || "");
+          }}>{value === "all" ? L("全部", "All") : value === "unlearning" ? L("遗忘", "Unlearning") : value === "inject" ? L("注入", "Injection") : L("编辑", "Editing")} <span>{catalog.checkpoints.filter(record => record.tier === "featured" && (value === "all" || record.operation === value)).length}</span></button>)}
         </div>
         {initializing ? <p className="muted" role="status">{L("正在读取产物…", "Reading checkpoints…")}</p> : <div className="checkpoint-cards" aria-label={L("精选模型", "Featured models")}>
           {featured.map(record => <button type="button" className="checkpoint-card" data-operation={record.operation} key={record.id}
-            aria-pressed={selectedId === record.id} disabled={loaded || pending} onClick={() => chooseCheckpoint(record.id)}>
+            aria-pressed={selectedId === record.id} disabled={busy} onClick={() => void selectCheckpoint(record.id)}>
             <span className="checkpoint-card-head"><strong>{methodLabel(record.method)}</strong><OperationBadge operation={record.operation} /></span>
             <span className="checkpoint-base">{record.before_label}</span>
             <span className="checkpoint-data">{record.dataset_label || L("已保存任务", "Saved task")}</span>
@@ -54,8 +60,8 @@ export function Playground() {
         <details className="checkpoint-history" open={historyOpen} onToggle={event => setHistoryOpen(event.currentTarget.open)}>
           <summary>{L("查看全部历史产物", "Browse all saved checkpoints")} <span>({catalog.checkpoints.length})</span></summary>
           <div className="checkpoint-history-fields">
-            <label className="search-field"><Search size={16} aria-hidden="true" /><input type="search" aria-label={L("搜索产物", "Search checkpoints")} placeholder={L("搜索方法、模型、数据集", "Search method, model or dataset")} value={historyQuery} onChange={event => setHistoryQuery(event.target.value)} disabled={loaded || pending} /></label>
-            <label className="field playground-artifact"><span>{L("历史产物", "Saved checkpoint")}</span><select value={selectedId} disabled={loaded || pending || initializing} onChange={e => chooseCheckpoint(e.target.value)}><option value="">{L("选择已保存的模型", "Select saved weights")}</option>{selected && !history.some(record => record.id === selected.id) && <option value={selected.id}>{methodLabel(selected.method)} · {selected.name}</option>}{history.map(record => <option value={record.id} key={record.id}>{methodLabel(record.method)} · {record.before_label} · {record.name}</option>)}</select></label>
+            <label className="search-field"><Search size={16} aria-hidden="true" /><input type="search" aria-label={L("搜索产物", "Search checkpoints")} placeholder={L("搜索方法、模型、数据集", "Search method, model or dataset")} value={historyQuery} onChange={event => setHistoryQuery(event.target.value)} disabled={busy} /></label>
+            <label className="field playground-artifact"><span>{L("历史产物", "Saved checkpoint")}</span><select value={selectedId} disabled={busy || initializing} onChange={e => void selectCheckpoint(e.target.value)}><option value="">{L("选择已保存的模型", "Select saved weights")}</option>{selected && !history.some(record => record.id === selected.id) && <option value={selected.id}>{methodLabel(selected.method)} · {selected.name}</option>}{history.map(record => <option value={record.id} key={record.id}>{methodLabel(record.method)} · {record.before_label} · {record.name}</option>)}</select></label>
           </div>
         </details>
       </details>
@@ -68,6 +74,7 @@ export function Playground() {
         <details className="playground-load-options"><summary>{L("加载设置", "Load settings")}</summary><div className="playground-controls"><label className="field"><span>{L("加载方式", "Load strategy")}</span><select value={loadMode} disabled={loaded || pending} onChange={e => setLoadMode(e.target.value as typeof loadMode)}>{["auto", "dual", "swap"].map(m => <option key={m} value={m}>{modeLabels[m]}</option>)}</select></label><label className="field"><span>{L("精度", "Precision")}</span><select value={dtype} disabled={loaded || pending} onChange={e => setDtype(e.target.value)}>{["auto", "float32", "bfloat16", "float16"].map(value => <option key={value} value={value}>{value === "auto" ? L("保存时的精度", "Saved precision") : value}</option>)}</select></label></div></details>
       </>}
       {!initializing && !records.length && <p className="muted">{L("此类操作尚未发现保存的模型权重。", "No saved model weights found for this operation.")}</p>}
+      </>}
     </section>
     <section className="playground-decoding panel"><div className="playground-prompt-modes" role="group" aria-label={L("提示模式", "Prompt mode")}><button aria-pressed={promptMode === "chat"} disabled={busy} onClick={() => setPromptMode("chat")}>{L("对话", "Chat")}</button><button aria-pressed={promptMode === "completion"} disabled={busy} onClick={() => setPromptMode("completion")}>{L("原始续写", "Raw completion")}</button><span>{promptMode === "chat" ? L("两侧共用原始模型的回答作为对话历史。", "Both sides share the original model’s replies as conversation history.") : L("直接补全文本，不添加对话模板。", "Complete the raw text without a chat template.")}</span></div>
       <details><summary>{L("生成参数", "Decoding settings")} <span className="muted">· {sampling ? L("采样", "Sampling") : L("确定性生成", "Greedy")} · {maxTokens} tokens · seed {seed}</span></summary><div className="playground-controls"><label className="checkbox-field"><input type="checkbox" checked={sampling} disabled={busy} onChange={e => setSampling(e.target.checked)} />{L("采样", "Sampling")}</label>{([{label: L("最大输出", "Max new tokens"), value: maxTokens, change: setMaxTokens, min: 16, max: 512, step: 1, disabled: busy}, {label: L("温度", "Temperature"), value: temperature, change: setTemperature, min: 0.01, max: 1.5, step: 0.1, disabled: busy || !sampling}, {label: "Top-p", value: topP, change: setTopP, min: 0.1, max: 1, step: 0.1, disabled: busy || !sampling}, {label: L("随机种子", "Seed"), value: seed, change: setSeed, min: 0, max: 2147483647, step: 1, disabled: busy}]).map(setting => <label className="field" key={setting.label}><span>{setting.label}</span><input type="number" min={setting.min} max={setting.max} step={setting.step} value={setting.value} disabled={setting.disabled} onChange={e => setting.change(Number(e.target.value))} /></label>)}</div>{promptMode === "chat" && <label className="field"><span>{L("系统提示（可选）", "System prompt (optional)")}</span><textarea value={systemPrompt} rows={2} maxLength={4000} disabled={busy} onChange={e => setSystemPrompt(e.target.value)} /></label>}</details>

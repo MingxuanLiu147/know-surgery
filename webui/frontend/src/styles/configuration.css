@@ -29,7 +29,7 @@
 
 .field-hint {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .toggle-field {
@@ -51,7 +51,7 @@
   height: 18px;
   flex: 0 0 32px;
   border: 1px solid var(--border-strong);
-  border-radius: 9px;
+  border-radius: var(--radius);
   background: var(--surface-hover);
 }
 
@@ -136,10 +136,10 @@
   gap: 6px;
   padding: 0 9px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--code-muted);
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .code-tabs button.active {
@@ -149,7 +149,7 @@
 
 .compose-status {
   color: var(--code-accent);
-  font-size: 11px;
+  font-size: var(--type-small);
 }
 
 .compose-output .icon-button {
@@ -161,7 +161,7 @@
   padding: 13px;
   margin: 0;
   overflow: auto;
-  font-size: 12px;
+  font-size: var(--type-small);
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
@@ -189,7 +189,7 @@
 .run-started span {
   overflow: hidden;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--type-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -198,7 +198,7 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  font-size: 11px;
+  font-size: var(--type-small);
   font-weight: 600;
 }
 
@@ -223,5 +223,5 @@
 }
 
 .rail-title h2 {
-  font-size: 14px;
+  font-size: var(--type-body);
 }

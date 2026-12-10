@@ -15,14 +15,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .extension-contract {
-    grid-template-columns: minmax(200px, 1fr) minmax(340px, 1.5fr);
-  }
 
-  .extension-contract-actions {
-    grid-column: 1 / -1;
-    justify-self: end;
-  }
 }
 
 @media (max-width: 1060px) {
@@ -220,15 +213,7 @@
     width: 100%;
   }
 
-  .extension-contract {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
-  .extension-contract-actions {
-    grid-column: auto;
-    width: 100%;
-    justify-self: stretch;
-  }
 }
 
 @media (max-width: 560px) {
@@ -236,7 +221,7 @@
   .compare-page > .section-header h2,
   .extensions-page > .section-header h2,
   h1 {
-    font-size: 26px;
+    font-size: var(--type-page);
   }
 
   .button,
@@ -397,7 +382,4 @@
     border-bottom: 0;
   }
 
-  .contract-flow {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }

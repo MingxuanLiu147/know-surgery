@@ -1,0 +1,6 @@
+# PRM800K training set (Alpaca-formatted JSON; supply local prepared path).
+PRM800K_train:
+  handler: AlpacaDataset
+  args:
+    data_path: ${oc.env:PRM800K_TRAIN_PATH,${paths.root_dir}/data/inject/prm800k/train.json}
+    max_length: 2048

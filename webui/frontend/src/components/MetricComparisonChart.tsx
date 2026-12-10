@@ -50,9 +50,9 @@ export function MetricComparisonChart({ series, measures, differences = false }:
               <BarChart data={data} margin={{ top: 22, right: 4, bottom: 1, left: 0 }} accessibilityLayer={false}>
                 <CartesianGrid vertical={false} stroke="var(--border-subtle)" strokeDasharray="3 4" />
                 <XAxis dataKey="shortLabel" interval={0} tickLine={false} axisLine={{ stroke: "var(--border-strong)" }}
-                  tick={{ fill: "var(--text-secondary)", fontSize: 11 }} height={24} />
+                  tick={{ fill: "var(--text-secondary)", fontSize: "var(--type-small)" }} height={24} />
                 <YAxis domain={[0, limit]} ticks={[0, limit / 2, limit]} tickFormatter={v => `${Math.round(v * 100)}`}
-                  width={27} tickSize={0} tickMargin={5} axisLine={false} tickLine={false} tick={{ fill: "var(--text-muted)", fontSize: 10 }} />
+                  width={27} tickSize={0} tickMargin={5} axisLine={false} tickLine={false} tick={{ fill: "var(--text-muted)", fontSize: "var(--type-small)" }} />
                 <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={46} isAnimationActive={false}>
                   {data.map((item, i) => <Cell key={item.id} fill={palette[i]} />)}
                   <LabelList dataKey="display" position="top" offset={6} className="facet-number" />

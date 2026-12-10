@@ -17,6 +17,15 @@ from ..schemas import ComposeRequest
 class CheckpointSources:
     """Resolve supported local bases within explicit playground roots."""
 
+    def _entries(self, cache: Path):
+        entries = self._cache_entries if self._cache_entries is not None else {}
+        if cache not in entries:
+            try:
+                entries[cache] = tuple(cache.iterdir())
+            except OSError:
+                entries[cache] = ()
+        return entries[cache]
+
     def _resolve_base(self, source: Any, registered: bool = False) -> str | None:
         if not isinstance(source, str) or not source:
             return None
@@ -45,7 +54,7 @@ class CheckpointSources:
             if weights_present(Path(result), allowed) and loading_files_safe(
                 Path(result), allowed
             ):
-                if registered:
+                if registered and Path(result) not in self.registered_roots:
                     self.registered_roots.append(Path(result))
                 return str(Path(result).resolve())
             return None
@@ -88,7 +97,7 @@ class CheckpointSources:
             for cache in self.cache_roots:
                 if not cache.is_dir():
                     continue
-                for directory in cache.iterdir():
+                for directory in self._entries(cache):
                     if (
                         directory.name.casefold() == name
                         and weights_present(directory, self.cache_roots)
@@ -111,7 +120,7 @@ class CheckpointSources:
             for cache in self.cache_roots:
                 if not cache.is_dir():
                     continue
-                for directory in cache.iterdir():
+                for directory in self._entries(cache):
                     if (
                         directory.name.startswith("models--")
                         and directory.name.split("--")[-1].casefold() == name
@@ -135,6 +144,7 @@ class CheckpointSources:
                 reference = directory / "refs" / "main"
                 if (
                     contained(reference, self.cache_roots)
+                    and reference.is_file()
                     and reference.stat().st_size < 200
                 ):
                     revision = reference.read_text().strip()

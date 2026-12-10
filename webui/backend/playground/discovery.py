@@ -6,6 +6,7 @@ import hashlib
 import os
 import threading
 import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -45,6 +46,32 @@ class CheckpointCatalog(CheckpointCuration, SavedPrompts, CheckpointSources):
         self._cached: dict[str, Any] | None = None
         self._at = 0.0
         self._lock = threading.Lock()
+        self._refresh_lock = threading.Lock()
+        self._metadata_files = None
+        self._cache_entries = None
+
+    @contextmanager
+    def _scan_cache(self):
+        self._metadata_files, self._cache_entries = {}, {}
+        try:
+            yield
+        finally:
+            self._metadata_files = self._cache_entries = None
+
+    def listing(self, refresh: bool = False) -> dict[str, Any]:
+        # Keep a complete catalogue visible while the next inventory is being built.
+        cached = self._cached
+        if refresh or cached is None:
+            return self.snapshot(refresh=refresh)
+        if time.monotonic() - self._at >= 120 and self._refresh_lock.acquire(False):
+            threading.Thread(target=self._refresh_listing, daemon=True).start()
+        return cached
+
+    def _refresh_listing(self):
+        try:
+            self.snapshot()
+        finally:
+            self._refresh_lock.release()
 
     def _directories(self):
         seen = set()
@@ -75,13 +102,17 @@ class CheckpointCatalog(CheckpointCuration, SavedPrompts, CheckpointSources):
         for ancestor in [path, *list(path.parents)[:3]]:
             if not contained(ancestor, self.roots):
                 break
-            value = read_small(ancestor / name, self.roots)
+            filename = ancestor / name
+            memo = self._metadata_files if self._metadata_files is not None else {}
+            if filename not in memo:
+                memo[filename] = read_small(filename, self.roots)
+            value = memo[filename]
             if isinstance(value, dict) and value:
                 return value
         return {}
 
     def snapshot(self, refresh: bool = False) -> dict[str, Any]:
-        with self._lock:
+        with self._lock, self._scan_cache():
             if not refresh and self._cached and time.monotonic() - self._at < 120:
                 return self._cached
             local_models = []

@@ -1,15 +1,15 @@
 /* Saved runs use the same measured-value grammar as the published benchmarks. */
 .quick-compare-section { display: grid; gap: 8px; margin: 0 0 16px; min-width: 0; }
-.quick-compare-section > strong { font-size: 13px; color: var(--text-secondary); }
+.quick-compare-section > strong { font-size: var(--type-body); color: var(--text-secondary); }
 .quick-compare-sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 8px; width: 100%; min-width: 0; }
-.quick-compare-sets > button { text-align: left; display: flex; flex-direction: column; gap: 5px; padding: 11px 13px; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--surface); color: var(--text-primary); min-width: 0; transition: border-color 150ms ease, background-color 150ms ease; }
+.quick-compare-sets > button { text-align: left; display: flex; flex-direction: column; gap: 5px; padding: 11px 13px; border: 1px solid var(--border-subtle); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); min-width: 0; transition: border-color 150ms ease, background-color 150ms ease; }
 .quick-compare-sets > button:hover { border-color: var(--accent-border); background: var(--accent-soft); }
-.quick-compare-sets > button > span { color: var(--text-secondary); font-size: 12px; overflow-wrap: anywhere; }
-.quick-compare-sets > button > strong { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.quick-compare-sets > button > span { color: var(--text-secondary); font-size: var(--type-small); overflow-wrap: anywhere; }
+.quick-compare-sets > button > strong { font-size: var(--type-body); font-weight: 600; overflow-wrap: anywhere; }
 .comparison-empty > .quick-compare-sets { text-align: left; margin-top: 16px; max-width: 560px; grid-template-columns: 1fr; }
-.run-comparison .auxiliary-toggle { display: flex; gap: 7px; align-items: flex-start; font-size: 12px; color: var(--text-secondary); font-weight: 400; }
+.run-comparison .auxiliary-toggle { display: flex; gap: 7px; align-items: flex-start; font-size: var(--type-small); color: var(--text-secondary); font-weight: 400; }
 .auxiliary-toggle input { accent-color: var(--accent); flex-shrink: 0; margin-top: 2px; }
-.run-comparison .result-pick { --run-color: var(--accent); position: relative; border-left: 3px solid transparent; padding-left: 11px; transition: background-color 150ms ease, border-color 150ms ease; }
+.run-comparison .result-pick { --run-color: var(--accent); position: relative; border-left: 1px solid transparent; padding-left: 11px; transition: background-color 150ms ease, border-color 150ms ease; }
 .run-comparison .result-pick[data-operation="edit"] { --run-color: var(--gold); }
 .run-comparison .result-pick[data-operation="inject"] { --run-color: var(--info); }
 .run-comparison .result-pick[data-operation="unlearning"] { --run-color: var(--coral); }
@@ -17,21 +17,21 @@
 .run-comparison .result-pick > .run-pick-badges { display: flex; gap: 5px; flex-wrap: wrap; grid-column: 2; margin-top: 5px; }
 .run-comparison .result-pick > .run-pick-badges > span { white-space: normal; overflow: visible; text-overflow: clip; }
 .run-comparison .result-pick > .run-pick-metrics { display: flex; gap: 5px; flex-wrap: wrap; grid-column: 2; margin-top: 5px; }
-.run-comparison .result-pick > .run-pick-metrics > span { display: inline-flex; align-items: baseline; gap: 5px; padding: 2px 5px; border: 1px solid var(--border-subtle); border-radius: 4px; background: var(--surface); color: var(--text-secondary); font-size: 11px; white-space: normal; overflow: visible; }
+.run-comparison .result-pick > .run-pick-metrics > span { display: inline-flex; align-items: baseline; gap: 5px; padding: 2px 5px; border: 1px solid var(--border-subtle); border-radius: var(--radius-control); background: var(--surface); color: var(--text-secondary); font-size: var(--type-small); white-space: normal; overflow: visible; }
 .run-pick-metrics b { font-variant-numeric: tabular-nums; color: var(--text-primary); font-weight: 600; }
 .run-visualization { min-width: 0; padding: 16px 0; }
-.run-visualization .benchmark-toolbar h3 { font-size: 16px; }
+.run-visualization .benchmark-toolbar h3 { font-size: var(--type-body); }
 .run-visualization .benchmark-actions { flex-wrap: wrap; }
 .run-visualization .metric-select { min-width: 0; }
-.run-visualization .metric-select label { display: flex; flex-direction: column; gap: 7px; min-width: 0; font-size: 13px; }
+.run-visualization .metric-select label { display: flex; flex-direction: column; gap: 7px; min-width: 0; font-size: var(--type-body); }
 .run-visualization .metric-select select { text-overflow: ellipsis; }
 .run-chart-style { display: flex; gap: 6px; margin: 10px 0; }
-.run-chart-style button { font-size: 12px; border: 1px solid var(--border-subtle); border-radius: 5px; padding: 5px 8px; color: var(--text-secondary); background: var(--surface); }
+.run-chart-style button { font-size: var(--type-small); border: 1px solid var(--border-subtle); border-radius: var(--radius-control); padding: 5px 8px; color: var(--text-secondary); background: var(--surface); }
 .run-chart-style button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
 .run-facet-sort { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 10px; }
-.run-facet-sort .metric-sort { font-size: 12px; }
-.run-scale-notes { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 12px; color: var(--text-secondary); margin-top: 10px; }
-.run-exploratory-note { margin: 12px 0 0; padding: 8px 10px; background: var(--surface-soft); border-left: 2px solid var(--border-strong); color: var(--text-secondary); font-size: 13px; }
+.run-facet-sort .metric-sort { font-size: var(--type-small); }
+.run-scale-notes { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: var(--type-small); color: var(--text-secondary); margin-top: 10px; }
+.run-exploratory-note { margin: 12px 0 0; padding: 8px 10px; background: var(--surface-soft); border-left: 2px solid var(--border-strong); color: var(--text-secondary); font-size: var(--type-body); }
 .run-exploratory-note + .pareto-view > .pareto-key { display: none; }
 .run-chart-table .metric-number { flex-basis: 85px; }
 .run-chart-table th { overflow-wrap: anywhere; }
@@ -67,8 +67,8 @@
 @media (max-width: 1050px) {
   .has-comparison:not(.is-selecting) > .quick-compare-section { display: none; }
   .run-comparison .mobile-picker-toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 13px 14px; color: var(--text-primary); background: var(--surface); border: 0; border-radius: inherit; font: inherit; text-align: left; }
-  .mobile-picker-toggle strong { font-size: 13px; }
-  .mobile-picker-toggle span { font-size: 13px; color: var(--accent); }
+  .mobile-picker-toggle strong { font-size: var(--type-body); }
+  .mobile-picker-toggle span { font-size: var(--type-body); color: var(--accent); }
   .run-comparison .picker-collapsed > .run-selection-content { display: none; }
   .run-comparison.has-comparison .comparison-surface { scroll-margin-top: 134px; }
 }
@@ -76,6 +76,6 @@
   .run-visualization .run-data-table { display: block; }
   .run-data-table thead { display: block; max-width: 100%; overflow-x: auto; padding-bottom: 7px; }
   .run-data-table thead tr { width: max-content; flex-wrap: nowrap; gap: 6px; }
-  .run-data-table thead th { flex: 0 0 auto; padding: 5px 8px; border: 1px solid var(--border-subtle); border-radius: 4px; }
+  .run-data-table thead th { flex: 0 0 auto; padding: 5px 8px; border: 1px solid var(--border-subtle); border-radius: var(--radius-control); }
   .run-data-table thead .metric-sort { white-space: nowrap; }
 }

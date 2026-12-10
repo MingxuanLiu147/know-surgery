@@ -81,8 +81,8 @@ export function BenchmarkComparison({ benchmark }: { benchmark: Benchmark }) {
         </div>
       </div>
       {copyError && <p role="alert">{copyError}</p>}
-      <details className="method-filter">
-        <summary>{language === "zh" ? "选择方法" : "Select methods"} <span>{visible.length} / {benchmark.rows.length}</span></summary>
+      <fieldset className="method-filter">
+        <legend>{language === "zh" ? "选择方法" : "Select methods"} <span>{visible.length} / {benchmark.rows.length}</span></legend>
         <div className="method-choices">
           {benchmark.rows.map(row => <label key={row.method}>
             <input type="checkbox" checked={!hidden.includes(row.method)}
@@ -92,7 +92,7 @@ export function BenchmarkComparison({ benchmark }: { benchmark: Benchmark }) {
           </label>)}
           <button type="button" className="text-action" onClick={() => setHidden([])}>{language === "zh" ? "全选" : "Select all"}</button>
         </div>
-      </details>
+      </fieldset>
       {view !== "table" && <div className="benchmark-metric-controls">{selectedMetrics.map((metric, index) => <div className={`metric-select metric-${metric.group}`} key={metric.group}>
         <label><span>{metric.group === "target" ? (language === "zh" ? "目标效果指标" : "Update metric") : (language === "zh" ? "知识保留指标" : "Retention metric")}</span>
         <select value={metric.id} onChange={event => (index === 0 ? setTarget : setRetention)(event.target.value)}>
