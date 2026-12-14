@@ -4,7 +4,15 @@
 
 # Know-Surgery
 
-**A Unified, Agent-First Workbench for LLM & MLLM Knowledge Editing, Injection, and Unlearning**
+**An Agent-Ready Workbench for Knowledge Injection, Editing, and Unlearning in LLMs and VLMs**
+
+**Mingxuan&nbsp;Liu<sup>1,2</sup> Pengfei&nbsp;Cao<sup>1,2</sup> Zhuoran&nbsp;Jin<sup>1,2</sup> Kang&nbsp;Liu<sup>1,2</sup> Jun&nbsp;Zhao<sup>1,2</sup>**
+
+¹ The Key Laboratory of Cognition and Decision Intelligence for Complex Systems, Institute of Automation, Chinese Academy of Sciences, Beijing, China<br>² School of Artificial Intelligence, University of Chinese Academy of Sciences, Beijing, China
+
+<liumingxuan2025@ia.ac.cn><br>`{pengfei.cao, zhuoran.jin, kliu, jzhao}@nlpr.ia.ac.cn`
+
+[![Homepage](assets/home.svg)](https://know-surgery.github.io/) <a id="arxiv"><img src="assets/arxiv.svg" alt="arXiv coming soon"></a> [![YouTube](assets/youtube.svg)](https://youtu.be/KiBCErewH_4) [![NLPKE group](assets/nlpke.svg)](https://nlpkeg.github.io/en/)
 
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue)
 [![MIT License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -27,9 +35,7 @@
 
 ### 💡 Why Know-Surgery
 
-Pretrained LLMs and MLLMs go stale, hallucinate facts, miss domain rules, or retain sensitive memories. In existing open-source ecosystems, **Knowledge Editing**, **Injection**, and **Unlearning** live in fragmented repositories with incompatible config schemas, often omit side-effect checks, and split text from vision-language pipelines.
-
-**Know-Surgery** unifies all three operations for text and multimodal models on one Hydra backbone, sharing an auditable `--preflight` / `review_hash` contract across CLI, Python API, 19 coding-agent Skills, and a 5-page bilingual WebUI, with mandatory target and side-effect evaluation.
+Models need to learn new facts, correct old ones, and limit the influence of sensitive data. Most tools handle one task. **Know-Surgery** supports all three for text and image–text inputs, with a shared Hydra configuration and separate tests for each update and its side effects.
 
 <p align="center">
   <img src="assets/figure1.png" alt="Know-Surgery unified architecture overview" width="100%">
@@ -45,10 +51,10 @@ Given a base model $f_\theta$ (LLM or MLLM), target updates $D_{\text{target}}$,
 
 ### ⚙️ Core Capabilities
 
-- **One `know-surgery` CLI & Router**: `pip install -e .` installs `know-surgery` (matching `python src/surgery.py`) to dispatch `unlearning`, `inject`, and `edit` across `text` and `multimodal`.
-- **Auditable `--preflight` & Full Parity**: Previews layers, weights, and inputs and mints `review_hash` identically across CLI, Python, Skills, and WebUI.
-- **Fairness-Gated Evaluation**: Records per-example before/after answers, keeps missing probes as `null`/`N/A`, and verifies comparability before ranking.
-- **Agent-First + Interactive WebUI**: Ships 19 shared Skills for Codex/Claude Code and a React/FastAPI workbench with live **Model Compare**.
+- After `pip install -e .`, `know-surgery` and `python src/surgery.py` run `unlearning`, `inject` and `edit` on `text` or `multimodal` inputs.
+- CLI, Python, Skills and WebUI share `--preflight` checks for layers, weights and data, and the same `review_hash`.
+- Evaluation saves before/after answers, marks missing probes `null` or `N/A` and checks comparability before ranking.
+- Codex and Claude Code share 19 Skills. The five-page bilingual React/FastAPI WebUI includes live **Model Compare**.
 
 ### 🎯 One Real Edit Demo
 

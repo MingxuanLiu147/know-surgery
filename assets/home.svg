@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="118" height="30" viewBox="0 0 118 30" role="img" aria-label="Homepage">
+  <rect width="118" height="30" rx="6" fill="#6341d1"/>
+  <g fill="none" stroke="white" stroke-width="1.45">
+    <circle cx="19" cy="15" r="8"/>
+    <ellipse cx="19" cy="15" rx="3.35" ry="8"/>
+    <path d="M11 15h16"/>
+  </g>
+  <text x="35" y="20" fill="white" font-family="Arial,Helvetica,sans-serif" font-weight="bold" font-size="13.5" textLength="72" lengthAdjust="spacingAndGlyphs">Homepage</text>
+</svg>
