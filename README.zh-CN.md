@@ -4,15 +4,9 @@
 
 # Know-Surgery
 
-**An Agent-Ready Workbench for Knowledge Injection, Editing, and Unlearning in LLMs and VLMs**
+**面向语言模型与多模态大模型的统一 Agent-First 知识编辑、注入与遗忘工作台**
 
-**刘明轩<sup>1,2</sup> 曹鹏飞<sup>1,2</sup> 金卓然<sup>1,2</sup> 刘康<sup>1,2</sup> 赵军<sup>1,2</sup>**
-
-¹ 中国科学院自动化研究所，复杂系统认知与决策智能重点实验室，中国北京<br>² 中国科学院大学人工智能学院，中国北京
-
-<liumingxuan2025@ia.ac.cn><br>`{pengfei.cao, zhuoran.jin, kliu, jzhao}@nlpr.ia.ac.cn`
-
-[![项目主页](assets/home.svg)](https://know-surgery.github.io/?lang=zh) <a id="arxiv"><img src="assets/arxiv.svg" alt="arXiv 待发布"></a> [![YouTube 演示](assets/youtube.svg)](https://youtu.be/KiBCErewH_4) [![课题组主页](assets/nlpke.svg)](https://nlpkeg.github.io/)
+[![项目主页](assets/home.svg)](https://know-surgery.github.io/?lang=zh) <a id="arxiv"><img src="assets/arxiv.svg" alt="arXiv 待发布"></a> [![YouTube 演示](assets/youtube.svg)](https://youtu.be/KiBCErewH_4)
 
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue)
 [![MIT 许可](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -35,7 +29,9 @@
 
 ### 💡 为什么做 Know-Surgery
 
-模型需要学习新知识、纠正过时信息，也可能需要减弱敏感数据的影响。**Know-Surgery** 让知识注入、编辑和遗忘共用 Hydra 配置与文本、图文数据处理流程，分别检验更新效果和副作用。
+大模型可能出现知识过时、事实幻觉、领域规则缺失或敏感记忆残留。**知识编辑**、**注入**与**遗忘**工具的配置往往不兼容，文本和图文实验流程各异，也容易漏检副作用。
+
+**Know-Surgery** 在同一套 Hydra 配置骨架上统一三大操作与双模态路线，让 CLI、Python API、19 个共享 Agent Skills 与五页双语 WebUI 严格共用 `--preflight` / `review_hash` 预检机制，并强制核验目标效果与副作用表现。
 
 <p align="center">
   <img src="assets/figure1.png" alt="Know-Surgery 统一架构总览图" width="100%">
@@ -51,10 +47,10 @@
 
 ### ⚙️ 核心工具包能力
 
-- `know-surgery` 与 `python src/surgery.py` 均支持 `unlearning`、`inject`、`edit` 及 `text`、`multimodal` 两种模态。
-- CLI、Python、Skills 和 WebUI 共用 `--preflight`，核对权重、层和数据并生成 `review_hash`。
-- 逐例保存更新前后的回答，缺失项标为 `null` 或 `N/A`，比较前核对协议与预算。
-- Codex 与 Claude Code 共用 19 个 Skills，五页双语工作台支持实时模型对比。
+- **`know-surgery` 统一命令行与路由**：`pip install -e .` 安装 `know-surgery`（等价于 `python src/surgery.py`），统一分派 `unlearning`/`inject`/`edit` × `text`/`multimodal`。
+- **可审计 `--preflight` 与全端等价**：命令行、Python、Skills 与 WebUI 运行前先核对权重、数据与层映射并签发 `review_hash`。
+- **公平性优先的副作用评测**：保存逐例更新前后回答，缺失探针严格记为 `null`/`N/A`，横评前核验协议与预算一致性。
+- **Agent-First + 五页工作台**：内置 19 个共享 Skills 与含实时 **Model Compare** 的双语界面。
 
 ### 🎯 真实编辑演示
 
