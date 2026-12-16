@@ -9,7 +9,7 @@ from typing import Any
 
 import yaml
 
-from know_surgery.core.operations import DATASET_ROLES
+from know_surgery.core import DATASET_ROLES
 
 from ..schemas import ComposeRequest
 from .inventory import (

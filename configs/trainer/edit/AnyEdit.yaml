@@ -1,4 +1,4 @@
-# AnyEdit: autoregressive chunk editing (MEMIT/AlphaEdit/UnKE backend)
+# AnyEdit: autoregressive chunk editing (MEMIT/AlphaEdit backend)
 # Paper/code: https://github.com/jianghoucheng/AnyEdit
 
 defaults:
@@ -46,13 +46,3 @@ method_args:
   rewrite_module_tmp: "model.layers.{}.mlp.down_proj"
   layer_module_tmp: "model.layers.{}"
   projection_path: null
-  # Used only by the optional research-only UnKE_ARE backend.
-  ft_lr: 2.0e-4
-  ft_epochs: 50
-  edit_loss_weight: 1.0
-  preservation_loss_weight: 1.0
-  preservation_data_path: "data/edit/preservation/alpaca_data.json"
-  preservation_sample_size: 20
-  preservation_seed: 2024
-  preservation_max_length: 256
-  require_preservation: true

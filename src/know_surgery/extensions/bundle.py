@@ -1,4 +1,4 @@
-"""Read untrusted extension bundles and locate installed manifests."""
+"""Read bounded bundles, static registry references and catalog records."""
 
 from __future__ import annotations
 
@@ -10,7 +10,16 @@ from typing import Any, Mapping
 
 import yaml
 
-from .schema import ExtensionManifest, ExtensionSchemaError, _safe_relative_path
+from .schema import (
+    EXTENSION_KINDS,
+    SCHEMA_VERSION,
+    TEXT_MODALITY,
+    ExtensionManifest,
+    ExtensionSchemaError,
+    _require_mapping,
+    _safe_relative_path,
+    _strict_keys,
+)
 
 MAX_BUNDLE_BYTES = 50 * 1024 * 1024
 MAX_BUNDLE_FILES = 1_000
@@ -246,3 +255,165 @@ def _installed_manifest_paths(
     if duplicates:
         errors.append(f"duplicate installed extension ids: {duplicates}")
     return manifests, errors
+
+
+def _handler_names(config: Any) -> set[str]:
+    """Collect handler values without interpreting or instantiating YAML."""
+
+    found: set[str] = set()
+    if isinstance(config, Mapping):
+        for key, value in config.items():
+            if key == "handler" and isinstance(value, str):
+                found.add(value)
+            elif isinstance(value, (Mapping, list)):
+                found.update(_handler_names(value))
+    elif isinstance(config, list):
+        for value in config:
+            found.update(_handler_names(value))
+    return found
+
+
+def _primary_handler(kind: str, config: Any) -> str | None:
+    if not isinstance(config, Mapping):
+        return None
+    if kind == "model":
+        value = config.get("model_handler", "AutoModelForCausalLM")
+        return value if isinstance(value, str) else None
+    if kind == "algorithm":
+        value = config.get("handler")
+        return value if isinstance(value, str) else None
+    handlers = _handler_names(config)
+    return next(iter(handlers)) if len(handlers) == 1 else None
+
+
+def _registry_file(project_root: Path) -> Path:
+    return project_root / "configs" / "extensions" / "registry.yaml"
+
+
+def _recipes_file(project_root: Path) -> Path:
+    return project_root / "configs" / "extensions" / "recipes.yaml"
+
+
+def _curated_recipe_ids(project_root: Path) -> set[str]:
+    path = _recipes_file(project_root)
+    if not path.is_file():
+        return set()
+    payload = _safe_yaml(path.read_bytes(), str(path))
+    if not isinstance(payload, Mapping) or not isinstance(payload.get("recipes"), list):
+        return set()
+    return {
+        item["id"]
+        for item in payload["recipes"]
+        if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+    }
+
+
+def _load_static_registry(project_root: Path) -> dict[str, Any]:
+    path = _registry_file(project_root)
+    if not path.is_file():
+        raise ExtensionSchemaError(f"missing static extension registry: {path}")
+    data = _safe_yaml(path.read_bytes(), str(path))
+    mapping = _strict_keys(
+        _require_mapping(data, "extension registry"),
+        required={"schema_version", "installed", "handlers"},
+        where="extension registry",
+    )
+    if str(mapping["schema_version"]) != SCHEMA_VERSION:
+        raise ExtensionSchemaError("extension registry schema_version mismatch")
+    if not isinstance(mapping["installed"], list):
+        raise ExtensionSchemaError("extension registry installed must be a list")
+    handlers = _require_mapping(mapping["handlers"], "extension registry handlers")
+    if set(handlers) != set(EXTENSION_KINDS):
+        raise ExtensionSchemaError(
+            "extension registry handlers must contain model, dataset and algorithm"
+        )
+    return mapping
+
+
+def _handler_metadata(
+    registry: Mapping[str, Any], kind: str, name: str
+) -> dict[str, Any] | None:
+    handlers = registry.get("handlers", {})
+    by_kind = handlers.get(kind, {}) if isinstance(handlers, Mapping) else {}
+    value = by_kind.get(name) if isinstance(by_kind, Mapping) else None
+    return dict(value) if isinstance(value, Mapping) else None
+
+
+def _metadata_allows(metadata: Mapping[str, Any], key: str, value: str) -> bool:
+    allowed = metadata.get(key, [])
+    return isinstance(allowed, list) and ("*" in allowed or value in allowed)
+
+
+def _validate_handler_metadata(
+    metadata: Mapping[str, Any], *, operation: str, model_family: str
+) -> list[str]:
+    errors: list[str] = []
+    if not _metadata_allows(metadata, "operations", operation):
+        errors.append(f"handler does not support operation={operation}")
+    if not _metadata_allows(metadata, "model_families", model_family):
+        errors.append(f"handler does not support model family {model_family}")
+    return errors
+
+
+@dataclass(frozen=True)
+class ValidationResult:
+    """Computed validation state for one bundle or installed extension."""
+
+    id: str | None
+    status: str
+    reasons: tuple[str, ...]
+    manifest: ExtensionManifest | None
+    source: str
+    experiment: str | None = None
+    evidence_path: str | None = None
+    command: tuple[str, ...] = ()
+
+    @property
+    def valid(self) -> bool:
+        return self.status != "disabled"
+
+    @property
+    def default_runnable(self) -> bool:
+        return self.status in {"smoke_verified", "benchmark_verified"}
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "status": self.status,
+            "reasons": list(self.reasons),
+            "manifest": self.manifest.to_dict() if self.manifest else None,
+            "source": self.source,
+            "experiment": self.experiment,
+            "evidence_path": self.evidence_path,
+            "command": list(self.command),
+            "valid": self.valid,
+            "default_runnable": self.default_runnable,
+        }
+
+
+@dataclass(frozen=True)
+class CatalogRecord:
+    """UI-facing catalog record for a curated recipe or extension."""
+
+    id: str
+    status: str
+    reasons: tuple[str, ...]
+    manifest: ExtensionManifest | None
+    source: str
+    experiment: str | None
+    default_runnable: bool
+    operation: str
+    modality: str = TEXT_MODALITY
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "status": self.status,
+            "reasons": list(self.reasons),
+            "manifest": self.manifest.to_dict() if self.manifest else None,
+            "source": self.source,
+            "experiment": self.experiment,
+            "default_runnable": self.default_runnable,
+            "operation": self.operation,
+            "modality": self.modality,
+        }

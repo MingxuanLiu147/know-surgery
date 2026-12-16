@@ -6,9 +6,9 @@ import pytest
 
 from extension_registry import (
     ExtensionSchemaError,
-    _validate_smoke_argv,
     discover_extensions,
 )
+from know_surgery.extensions.validator import _validate_smoke_argv
 
 
 def test_public_catalog_exposes_wikidyk_methods():

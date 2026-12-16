@@ -12,8 +12,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
-from .bundle import _load_yaml_ref, _safe_project_path
-from .references import _handler_metadata, _handler_names, _primary_handler
+from .bundle import (
+    _handler_metadata,
+    _handler_names,
+    _load_yaml_ref,
+    _primary_handler,
+    _safe_project_path,
+)
 from .schema import SCHEMA_VERSION, ExtensionManifest, ExtensionSchemaError
 from .validator import _validate_smoke_argv
 
@@ -55,7 +60,7 @@ def _import_registered_handler(
         registered = getattr(module, attribute, None)
         if not isinstance(registered, Mapping) or handler not in registered:
             return f"handler {handler} is not present in {module_name}.{attribute}"
-    except Exception as error:
+    except (ImportError, OSError, RuntimeError) as error:
         return f"failed to import registered handler {handler}: {type(error).__name__}: {error}"
     finally:
         if inserted:

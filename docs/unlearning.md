@@ -43,8 +43,8 @@ Vanilla training.
 | GD | `mllmu_mip_qwen25vl3b` | Forget then retain training; lr `2e-5`, 4 epochs, 7,708 updates |
 | NPO+RT | `mllmu_npo_rt_qwen25vl3b` | Adam, lr `2e-5`, β `0.4`, batch 4, 4 epochs, 384 updates |
 | RetainFT | `mllmu_retainft_mip_qwen25vl3b` | Continue Vanilla on retain QA; lr `2e-5`, 4 epochs, 7,324 updates |
-| MANU | `manu_mip_qwen25vl3b_mllmu` | Activation statistics and persistent pruning; no optimizer updates |
-| VKD | `vkd_qwen25vl3b_mllmu` | Visual-module updates; lr `2e-5`, 4 epochs, 384 updates |
+| MMMANU | `manu_mip_qwen25vl3b_mllmu` | Activation statistics and persistent pruning; no optimizer updates |
+| MMVKD | `vkd_qwen25vl3b_mllmu` | Visual-module updates; lr `2e-5`, 4 epochs, 384 updates |
 
 RetainFT continues training the Vanilla checkpoint on retain QA.
 

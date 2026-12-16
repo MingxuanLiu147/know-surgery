@@ -144,7 +144,6 @@ handlers:
       operations: [edit]
       model_families: [gpt2, llama3, qwen2]
       architecture_specific: true
-    WISEEditor: *adapter_editor
     WISEMergeEditor: *adapter_editor
     IKEEditor: *edit_algorithm
     SERACEditor:
@@ -154,7 +153,6 @@ handlers:
       model_families: ["*"]
       architecture_specific: false
       requires_checkpoints: true
-    SERACCompactEditor: *edit_algorithm
     MALMENEditor: &checkpointed_meta_editor
       registry_module: trainer
       registry_attribute: TRAINER_REGISTRY

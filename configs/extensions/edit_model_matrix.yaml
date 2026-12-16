@@ -109,30 +109,10 @@ models:
         evidence: null
         mapping_profile: null
         notes: "Requires method-specific inputs; alternative implementation checkpoints are not interchangeable."
-      ROMEEditor:
-        status: "configured"
-        experiment: edit/counterfact/gpt2_rome_real
-        evidence: null
-        mapping_profile: gpt2_transformer_h_mlp_c_proj
-        notes: "ROME with the GPT-2 Conv1D rewrite mapping."
-      MEMITEditor:
-        status: "configured"
-        experiment: edit/counterfact/gpt2_memit_real
-        evidence: null
-        mapping_profile: gpt2_transformer_h_mlp_c_proj
-        notes: "MEMIT with GPT-2 projection mappings; prepare compatible statistics."
-      AlphaEditEditor:
-        status: "configured"
-        experiment: edit/counterfact/gpt2_alphaedit_real
-        evidence: null
-        mapping_profile: gpt2_transformer_h_mlp_c_proj
-        notes: "AlphaEdit with GPT-2 mappings; preserve projection and continuation state."
-      GRACEEditor:
-        status: "configured"
-        experiment: edit/counterfact/gpt2_grace_real
-        evidence: null
-        mapping_profile: gpt2_transformer_h_mlp_c_fc
-        notes: "GRACE with a model-specific adapter location and prompt-boundary lookup."
+      ROMEEditor: *id001
+      MEMITEditor: *id001
+      AlphaEditEditor: *id001
+      GRACEEditor: *id001
       AnyEditEditor:
         status: registered
         experiment: null
@@ -157,12 +137,7 @@ models:
         evidence: null
         mapping_profile: gpt2_compact_instructedit_mend
         notes: "Compact InstructEdit; requires a dedicated checkpoint matching the base model and task template."
-      WISEMergeEditor:
-        status: configured
-        experiment: edit/counterfact/gpt2_wise_real
-        evidence: null
-        mapping_profile: gpt2_transformer_h_mlp_c_proj
-        notes: "Requires method-specific inputs; alternative implementation checkpoints are not interchangeable."
+      WISEMergeEditor: *id001
   gpt2_xl:
     display_name: GPT-2 XL
     aliases:
@@ -253,25 +228,10 @@ models:
         evidence: null
         mapping_profile: null
         notes: "Requires method-specific inputs; alternative implementation checkpoints are not interchangeable."
-      ROMEEditor:
-        status: configured
-        experiment: edit/counterfact/qwen25_1_5b_rome_100
-        evidence: null
-        mapping_profile: qwen2_model_layers_mlp_down_proj
-        notes: "Sequential editing recipe; set the edit count and history evaluation steps explicitly."
-      MEMITEditor:
-        status: configured
-        experiment: edit/counterfact/qwen25_1_5b_memit_100
-        evidence: null
-        mapping_profile: qwen2_model_layers_mlp_down_proj
-        notes: "Sequential editing recipe; set the edit count and history evaluation steps explicitly."
+      ROMEEditor: *id001
+      MEMITEditor: *id001
       AlphaEditEditor: *id001
-      GRACEEditor:
-        status: configured
-        experiment: edit/counterfact/qwen25_1_5b_grace_configured
-        evidence: null
-        mapping_profile: qwen2_model_layers_mlp_down_proj
-        notes: "Qwen2.5-1.5B-Instruct adapter targeting layer 18."
+      GRACEEditor: *id001
       AnyEditEditor: *id001
       MENDEditor: *id001
       InstructEditEditor: *id001
@@ -371,15 +331,15 @@ models:
       InstructEditEditor: *id001
       WISEMergeEditor:
         status: configured
-        experiment: edit/counterfact/qwen25_7b_wise_configured
+        experiment: edit/zsre/qwen25_7b/wise
         evidence: null
         mapping_profile: qwen2_model_layers_mlp_down_proj
         notes: "Requires method-specific inputs; alternative implementation checkpoints are not interchangeable."
-  llama32_1b:
+  llama32_1b_instruct:
     display_name: Llama-3.2-1B-Instruct
     aliases:
-    - llama-3.2-1b
-    - llama32-1b
+    - llama-3.2-1b-instruct
+    - llama32-1b-instruct
     config: configs/model/Llama-3.2-1B-Instruct.yaml
     model_family: llama3
     parameter_scale_billion: 1.0
@@ -429,12 +389,7 @@ models:
       ROMEEditor: *id001
       MEMITEditor: *id001
       AlphaEditEditor: *id001
-      GRACEEditor:
-        status: configured
-        experiment: edit/counterfact/llama32_3b_grace_configured
-        evidence: null
-        mapping_profile: llama3_model_layers_mlp_down_proj
-        notes: "Llama-3.2-3B-Instruct adapter targeting layer 27."
+      GRACEEditor: *id001
       AnyEditEditor: *id001
       MENDEditor: *id001
       InstructEditEditor: *id001
@@ -470,12 +425,7 @@ models:
       AnyEditEditor: *id001
       MENDEditor: *id001
       InstructEditEditor: *id001
-      WISEMergeEditor:
-        status: configured
-        experiment: edit/counterfact/llama31_8b_wise_configured
-        evidence: null
-        mapping_profile: llama3_model_layers_mlp_down_proj
-        notes: "Requires method-specific inputs; alternative implementation checkpoints are not interchangeable."
+      WISEMergeEditor: *id001
   llama3_8b:
     display_name: Meta-Llama-3-8B-Instruct
     aliases:
@@ -509,3 +459,78 @@ models:
         evidence: null
         mapping_profile: null
         notes: "Requires method-specific inputs; alternative implementation checkpoints are not interchangeable."
+  qwen3_4b:
+    display_name: Qwen3-4B
+    aliases: [qwen3-4b]
+    config: configs/model/Qwen3-4B.yaml
+    model_family: qwen3
+    parameter_scale_billion: 4.0
+    source_model_id: Qwen/Qwen3-4B
+    notes: "Text decoder. Check layer indices and method-specific assets before execution."
+    methods: &text_registered
+      FTEditor: *id001
+      IKEEditor: *id001
+      SERACEditor: *id001
+      ROMEEditor: *id001
+      MEMITEditor: *id001
+      AlphaEditEditor: *id001
+      GRACEEditor: *id001
+      AnyEditEditor: *id001
+      MENDEditor: *id001
+      MALMENEditor: *id001
+      InstructEditEditor: *id001
+      WISEMergeEditor: *id001
+  qwen3_8b:
+    display_name: Qwen3-8B
+    aliases: [qwen3-8b]
+    config: configs/model/Qwen3-8B.yaml
+    model_family: qwen3
+    parameter_scale_billion: 8.0
+    source_model_id: Qwen/Qwen3-8B
+    notes: "Text decoder. Check layer indices and method-specific assets before execution."
+    methods: *text_registered
+  qwen25_14b:
+    display_name: Qwen2.5-14B-Instruct
+    aliases: [qwen2.5-14b-instruct]
+    config: configs/model/Qwen2.5-14B-Instruct.yaml
+    model_family: qwen2
+    parameter_scale_billion: 14.0
+    source_model_id: Qwen/Qwen2.5-14B-Instruct
+    notes: "Text decoder. Check layer indices and method-specific assets before execution."
+    methods: *text_registered
+  llama32_1b_base:
+    display_name: Llama-3.2-1B
+    aliases: [llama-3.2-1b]
+    config: configs/model/Llama-3.2-1B.yaml
+    model_family: llama3
+    parameter_scale_billion: 1.0
+    source_model_id: meta-llama/Llama-3.2-1B
+    notes: "Text decoder. Check layer indices and method-specific assets before execution."
+    methods: *text_registered
+  gemma2_2b:
+    display_name: gemma-2-2b-it
+    aliases: [gemma-2-2b-it]
+    config: configs/model/gemma-2-2b-it.yaml
+    model_family: gemma2
+    parameter_scale_billion: 2.0
+    source_model_id: google/gemma-2-2b-it
+    notes: "Text decoder. Check layer indices and method-specific assets before execution."
+    methods: *text_registered
+  gemma3_4b:
+    display_name: gemma-3-4b-it
+    aliases: [gemma-3-4b-it]
+    config: configs/model/gemma-3-4b-it.yaml
+    model_family: gemma3
+    parameter_scale_billion: 4.0
+    source_model_id: google/gemma-3-4b-it
+    notes: "Text decoder. Check layer indices and method-specific assets before execution."
+    methods: *text_registered
+  phi4_mini:
+    display_name: Phi-4-mini-instruct
+    aliases: [phi-4-mini-instruct]
+    config: configs/model/Phi-4-mini-instruct.yaml
+    model_family: phi3
+    parameter_scale_billion: 3.8
+    source_model_id: microsoft/Phi-4-mini-instruct
+    notes: "Text decoder. Check layer indices and method-specific assets before execution."
+    methods: *text_registered

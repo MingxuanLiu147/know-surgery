@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass
 from pathlib import PurePosixPath
 from typing import Any, Literal, Mapping, Sequence
 
-from ..core.operations import PUBLIC_OPERATIONS, REQUIRED_ROLES
+from ..core import PUBLIC_OPERATIONS, REQUIRED_ROLES
 
 SCHEMA_VERSION = "1.0"
 
@@ -266,7 +266,7 @@ class ExtensionRecipe:
     evaluation: str
     model_family: str
     knowledge_types: tuple[str, ...]
-    model_hparams: str | None
+    model_hparams: str | dict[str, Any] | None
     smoke: SmokeRecipe
 
     @classmethod
@@ -313,7 +313,12 @@ class ExtensionRecipe:
             for role, config_path in raw_datasets.items()
         }
         model_hparams = mapping["model_hparams"]
-        if model_hparams is not None:
+        if isinstance(model_hparams, dict):
+            _require_mapping(
+                model_hparams.get("parameters"), "recipe.model_hparams.parameters"
+            )
+            _string(model_hparams.get("handler"), "recipe.model_hparams.handler")
+        elif model_hparams is not None:
             model_hparams = _safe_relative_path(
                 model_hparams,
                 "recipe.model_hparams",

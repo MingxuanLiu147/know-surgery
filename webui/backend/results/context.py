@@ -34,6 +34,27 @@ def _metric_identity(source: str, key: str, context: dict[str, Any]) -> dict[str
     }
 
 
+def _records_token_agreement(item: Any) -> bool:
+    if not isinstance(item, dict):
+        return False
+    before = item.get("pre_prediction_token_ids")
+    after = item.get("post_prediction_token_ids")
+    if not isinstance(before, list) or not before or not isinstance(after, list):
+        return False
+    if any(type(token) is not int for token in before + after):
+        return False
+    matches = sum(left == right for left, right in zip(before, after))
+    score = item.get("score")
+    return (
+        type(item.get("matching_tokens")) is int
+        and item["matching_tokens"] == matches
+        and type(item.get("total_pre_edit_tokens")) is int
+        and item["total_pre_edit_tokens"] == len(before)
+        and type(score) in (int, float)
+        and math.isclose(score, matches / len(before), rel_tol=1e-6, abs_tol=1e-8)
+    )
+
+
 def _metric_context(
     key: str, summary: dict[str, Any], detailed: dict[str, Any]
 ) -> dict[str, Any]:
@@ -62,11 +83,9 @@ def _metric_context(
     }:
         result["unavailable_reason"] = None
     examples = context.get("per_example", context.get("examples", []))
-    first = (
-        next((entry for entry in examples if isinstance(entry, dict)), {})
-        if isinstance(examples, list)
-        else {}
-    )
+    if not isinstance(examples, list):
+        examples = []
+    first = next((entry for entry in examples if isinstance(entry, dict)), {})
     if result["measurement_kind"] is None:
         if "prediction_text" in first or "post_prediction_text" in first:
             result["measurement_kind"] = "teacher_forced_token_prediction"
@@ -74,40 +93,8 @@ def _metric_context(
             result["measurement_kind"] = "generation"
         elif "value_by_index" in context:
             result["measurement_kind"] = "per_example_score"
-    if (
-        key == "locality"
-        and not result["scoring"]
-        and isinstance(examples, list)
-        and examples
-    ):
-
-        def records_token_agreement(item: Any) -> bool:
-            if not isinstance(item, dict):
-                return False
-            before = item.get("pre_prediction_token_ids")
-            after = item.get("post_prediction_token_ids")
-            if (
-                not isinstance(before, list)
-                or not before
-                or not isinstance(after, list)
-            ):
-                return False
-            if any(type(token) is not int for token in before + after):
-                return False
-            matches = sum(left == right for left, right in zip(before, after))
-            score = item.get("score")
-            return (
-                type(item.get("matching_tokens")) is int
-                and item["matching_tokens"] == matches
-                and type(item.get("total_pre_edit_tokens")) is int
-                and item["total_pre_edit_tokens"] == len(before)
-                and type(score) in (int, float)
-                and math.isclose(
-                    score, matches / len(before), rel_tol=1e-6, abs_tol=1e-8
-                )
-            )
-
-        if all(records_token_agreement(item) for item in examples):
+    if key == "locality" and not result["scoring"] and examples:
+        if all(_records_token_agreement(item) for item in examples):
             result["scoring"] = "pre_post_token_agreement"
     if result["protocol_version"] == "inject-v2":
         counts = {

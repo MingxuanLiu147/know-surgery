@@ -8,7 +8,7 @@ from typing import Any
 
 import yaml
 
-from know_surgery.core.operations import OPERATION_DIR
+from know_surgery.core import OPERATION_DIR
 
 EVALUATION_SUPPORT = {
     "edit": ("text", ("edit",)),

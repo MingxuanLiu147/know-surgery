@@ -88,9 +88,9 @@ def test_four_artifact_types_base_priority_and_real_probes(discovery):
     edit = full_model(root / "saves/edit/run")
     write(
         edit / "edit_artifact.json",
-        {"method": "WISEEditor", "state": {"file": "wise_adapter.pt"}},
+        {"method": "WISEMergeEditor", "state": {"file": "wise_merge_adapter.pt"}},
     )
-    (edit / "wise_adapter.pt").write_bytes(b"editor")
+    (edit / "wise_merge_adapter.pt").write_bytes(b"editor")
     write(
         edit / "resolved_config.yaml",
         {"model": {"model_args": {"pretrained_model_name_or_path": base}}},
@@ -143,7 +143,7 @@ def test_partial_or_broken_artifacts_do_not_fall_back_to_full(discovery):
         (
             "edit",
             "edit_artifact.json",
-            {"method": "WISEEditor", "state": {"file": "missing.pt"}},
+            {"method": "WISEMergeEditor", "state": {"file": "missing.pt"}},
         ),
         ("adapter", "adapter_config.json", {"peft_type": "LORA"}),
         ("loreft", "inject_artifact.json", {"method": "loreft"}),

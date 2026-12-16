@@ -1,0 +1,14 @@
+model_args:
+  pretrained_model_name_or_path: microsoft/Phi-4-mini-instruct
+  attn_implementation: sdpa
+  torch_dtype: bfloat16
+tokenizer_args:
+  pretrained_model_name_or_path: microsoft/Phi-4-mini-instruct
+template_args:
+  apply_chat_template: true
+  user_start_tag: "<|user|>"
+  user_end_tag: "<|end|>"
+  asst_start_tag: "<|assistant|>"
+  asst_end_tag: "<|end|><|endoftext|>"
+lora_target_modules: [qkv_proj, o_proj]
+dora_target_modules: [qkv_proj, o_proj, gate_up_proj, down_proj]

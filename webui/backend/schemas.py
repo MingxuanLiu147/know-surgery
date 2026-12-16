@@ -7,7 +7,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
-from know_surgery.core.operations import Modality, Operation
+from know_surgery.core import Modality, Operation
 
 Provider = Literal["local", "openai", "deepseek", "custom"]
 Language = Literal["en", "zh"]

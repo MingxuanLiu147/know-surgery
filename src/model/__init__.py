@@ -6,7 +6,7 @@
 3) 基于 Hydra 配置安全地构建模型与分词器。
 """
 
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
 from omegaconf import DictConfig, open_dict
 from typing import Dict, Any
 import os
@@ -82,18 +82,23 @@ def get_model(model_cfg: DictConfig):
         # 模型路径单独取出，不与通用 kwargs 混在一起。
         model_path = model_args.pop("pretrained_model_name_or_path", None)
         cache_dir = model_args.pop("cache_dir", hf_home)
-    try:
-        model = model_cls.from_pretrained(
-            pretrained_model_name_or_path=model_path,
-            torch_dtype=torch_dtype,
-            **model_args,
+    kwargs = dict(model_args)
+    if model_cfg.get("text_only", False):
+        # Gemma 3's outer config selects a vision-language model. Load only
+        # the language checkpoint so editable layers and PEFT targets match.
+        config = AutoConfig.from_pretrained(
+            model_path,
             cache_dir=cache_dir,
+            revision=kwargs.get("revision"),
+            local_files_only=kwargs.get("local_files_only", False),
         )
-    except Exception as e:
-        logger.warning(f"Model {model_path} requested with {model_cfg.model_args}")
-        raise ValueError(
-            f"Error {e} while fetching model using {model_handler}.from_pretrained()."
-        )
+        kwargs["config"] = config.get_text_config()
+    model = model_cls.from_pretrained(
+        pretrained_model_name_or_path=model_path,
+        torch_dtype=torch_dtype,
+        cache_dir=cache_dir,
+        **kwargs,
+    )
     # 分词器单独加载，保证函数始终返回 (model, tokenizer) 二元组。
     tokenizer = get_tokenizer(tokenizer_args)
     return model, tokenizer
@@ -123,7 +128,7 @@ def get_tokenizer(tokenizer_cfg: DictConfig):
     cache_dir = tokenizer_args.pop("cache_dir", hf_home)
     try:
         tokenizer = AutoTokenizer.from_pretrained(**tokenizer_args, cache_dir=cache_dir)
-    except Exception as e:
+    except (OSError, ValueError) as e:
         error_message = (
             f"{'--' * 40}\n"
             f"Error {e} fetching tokenizer using AutoTokenizer.\n"

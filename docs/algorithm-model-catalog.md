@@ -1,8 +1,6 @@
 # Algorithms and models
 
-Know-Surgery organizes knowledge updates into three operations: **Inject**, **Unlearning**, and **Edit**. The tables link each public implementation to its configuration and source. Model-specific preparation is listed alongside the method; evaluation results belong to individual runs.
-
-This checkout provides 44 operation and modality entries, including the retain-only reference. The tables cover six injection entries, twenty unlearning entries and eighteen editing entries. Profiles and aliases share their parent entry.
+The 44 entries cover six injection, twenty unlearning and eighteen editing methods, including the retain-only reference. Profiles share a method entry.
 
 [Injection](#inject) · [Unlearning](#unlearning) · [Editing](#edit) · [Models](#models)
 
@@ -69,8 +67,8 @@ This group covers loss shaping, reweighting, retention constraints, output disti
 | Method | Modality | Mechanism | Configuration / code | Preparation |
 |---|---|---|---|---|
 | [RMU](https://proceedings.mlr.press/v235/li24bc.html) | Text | Redirects forget representations while preserving retain representations. | [Config](../configs/trainer/RMU.yaml) · [Code](../src/trainer/unlearn/rmu.py) | Model-specific layer mappings, retain set, and reference representations. |
-| MANU adapter | Image–text | Ranks language-model neurons from paired text/image–text activations and attenuates selected weight columns. | [Config](../configs/trainer/MMMANU.yaml) · [Code](../src/trainer/unlearn/mm_manu.py) | Port of the simplified MANU baseline in [MIP-Editor](https://github.com/PreckLi/MIP-Editor), informed by the [MANU paper](https://arxiv.org/abs/2502.15910). Canonical trainer: `MMMANU`. |
-| VKD adapter | Image–text | Prunes visual MLP neurons, then combines masked forget gradients, retain updates, and projector-feature distillation. | [Config](../configs/trainer/MMVKD.yaml) · [Code](../src/trainer/unlearn/mm_vkd.py) | Qwen visual adaptation with training-only calibration. See the [benchmark recipe](../configs/experiment/unlearn/multimodal/vkd_qwen25vl3b_mllmu.yaml). |
+| MMMANU | Image–text | Ranks language-model neurons from paired text/image–text activations and attenuates selected weight columns. | [Config](../configs/trainer/MMMANU.yaml) · [Code](../src/trainer/unlearn/mm_manu.py) | Port of the simplified MANU baseline in [MIP-Editor](https://github.com/PreckLi/MIP-Editor), informed by the [MANU paper](https://arxiv.org/abs/2502.15910). Canonical trainer: `MMMANU`. |
+| MMVKD | Image–text | Prunes visual MLP neurons, then combines masked forget gradients, retain updates, and projector-feature distillation. | [Config](../configs/trainer/MMVKD.yaml) · [Code](../src/trainer/unlearn/mm_vkd.py) | Qwen visual adaptation with training-only calibration. See the [benchmark recipe](../configs/experiment/unlearn/multimodal/vkd_qwen25vl3b_mllmu.yaml). |
 
 ## Edit
 
@@ -116,21 +114,16 @@ CLI operation: `operation=edit`. Requests specify the prompt and new target, wit
 
 ## Implementation profiles and dependencies
 
-- ROME, MEMIT, and AlphaEdit have explicit reference profiles: [ROME_Official](../configs/trainer/edit/ROME_Official.yaml), [MEMIT_Official](../configs/trainer/edit/MEMIT_Official.yaml), and [AlphaEdit_Official](../configs/trainer/edit/AlphaEdit_Official.yaml). They reuse this repository's model mappings and shared utilities. A reference profile identifies an implementation setting; performance depends on the experiment.
+- [ROME](../configs/trainer/edit/ROME_Official.yaml), [MEMIT](../configs/trainer/edit/MEMIT_Official.yaml) and [AlphaEdit](../configs/trainer/edit/AlphaEdit_Official.yaml) provide reference profiles. See the [editing guide](editing.md).
 - [AnyEditOfficial](../configs/trainer/edit/AnyEditOfficial.yaml) selects the reference ARE profile. [IKE_official](../configs/trainer/edit/IKE_official.yaml) uses an independent demonstration corpus and the copy/update/retain protocol. These are configurations of the listed methods.
 - MEND has a factor-network profile (`MEND_official`) and a separate compact profile (`MEND`). MALMEN and InstructEdit use compact native networks. Checkpoints are implementation-specific; supply weights matching the model, matrices and editor.
-- [SERACCompact](../configs/trainer/edit/SERACCompact.yaml) and [WISEAdapted](../configs/trainer/edit/WISEAdapted.yaml) expose alternative local implementations. Their checkpoints and mechanisms differ from the default SERAC and WISE-Merge configurations.
 - Multimodal editor names identify repository adapters. [MMEdit](https://aclanthology.org/2023.emnlp-main.856/) provides the image–text editing context; each adapter's processor, layer mapping, retrieval, or auxiliary-network requirements remain method-specific.
 
-## Additional records
-
-UnKEBench records can be used with the distributed editors. For the UnKE algorithm and the optional AnyEdit backend, see [notices](../LICENSES/THIRD_PARTY_NOTICES.md).
-
-For execution settings, see the [editing guide](../docs/editing.md), [experiment configuration guide](../docs/experiments.md), and [evaluation guide](../docs/evaluation.md). Preview the composed configuration before starting a run.
+Use the public editors on UnKEBench. See [notices](../LICENSES/THIRD_PARTY_NOTICES.md) for distribution limits.
 
 ## Models
 
-The tables below list the model configurations shipped with Know-Surgery. Use a configuration's filename without `.yaml` as the `model=<name>` value. Each model–method pairing also requires the appropriate layer mappings, adapter targets and auxiliary assets; see the [editing guide](../docs/editing.md) and [multimodal registry](../src/mm_registry.py).
+Use the filename stem as `model=<name>`. The [edit matrix](../configs/extensions/edit_model_matrix.yaml) distinguishes registration from a configured recipe. Check layer indices, projections and required assets before execution. The [multimodal registry](../src/mm_registry.py) lists benchmark bindings.
 
 ### Text models
 
@@ -139,11 +132,12 @@ The tables below list the model configurations shipped with Know-Surgery. Use a 
 | GPT-2 | GPT-2; GPT-2 XL (1.5B) | [GPT-2](../configs/model/gpt2.yaml), [GPT-2 XL](../configs/model/gpt2-xl.yaml) | Plain-text prompt formatting. |
 | GPT-J | GPT-J 6B | [GPT-J 6B](../configs/model/gpt-j-6b.yaml) | Plain-text prompt formatting. |
 | Llama 2 | 7B; 7B Chat; 13B | [7B](../configs/model/Llama-2-7b-hf.yaml), [7B Chat](../configs/model/Llama-2-7b-chat-hf.yaml), [13B](../configs/model/Llama-2-13b-hf.yaml) | Separate base and chat prompt formats. |
-| Llama 3 | 3-8B-Instruct; 3.1-8B-Instruct; 3.2-1B-Instruct; 3.2-3B-Instruct | [3 / 8B](../configs/model/Llama-3-8B-Instruct.yaml), [3.1 / 8B](../configs/model/Llama-3.1-8B-Instruct.yaml), [3.2 / 1B](../configs/model/Llama-3.2-1B-Instruct.yaml), [3.2 / 3B](../configs/model/Llama-3.2-3B-Instruct.yaml) | Each version and size has a separate configuration. |
-| Qwen2.5 | 1.5B base; 1.5B, 3B and 7B Instruct | [1.5B base](../configs/model/Qwen2.5-1.5B.yaml), [1.5B Instruct](../configs/model/Qwen2.5-1.5B-Instruct.yaml), [3B Instruct](../configs/model/Qwen2.5-3B-Instruct.yaml), [7B Instruct](../configs/model/Qwen2.5-7B-Instruct.yaml) | Base and instruction checkpoints use separate prompt settings. |
+| Llama 3 | Base and Instruct | [Llama-3-8B-Instruct](../configs/model/Llama-3-8B-Instruct.yaml), [Llama-3.1-8B-Instruct](../configs/model/Llama-3.1-8B-Instruct.yaml), [Llama-3.2-1B](../configs/model/Llama-3.2-1B.yaml), [Llama-3.2-1B-Instruct](../configs/model/Llama-3.2-1B-Instruct.yaml), [Llama-3.2-3B-Instruct](../configs/model/Llama-3.2-3B-Instruct.yaml) | Use plain text for 1B base. |
+| Qwen2.5 | Base and Instruct | [Qwen2.5-1.5B](../configs/model/Qwen2.5-1.5B.yaml), [Qwen2.5-1.5B-Instruct](../configs/model/Qwen2.5-1.5B-Instruct.yaml), [Qwen2.5-3B-Instruct](../configs/model/Qwen2.5-3B-Instruct.yaml), [Qwen2.5-7B-Instruct](../configs/model/Qwen2.5-7B-Instruct.yaml), [Qwen2.5-14B-Instruct](../configs/model/Qwen2.5-14B-Instruct.yaml) | Check layer indices for each size. |
+| Qwen3 | 4B and 8B | [4B](../configs/model/Qwen3-4B.yaml), [8B](../configs/model/Qwen3-8B.yaml) | Native tokenizer chat template, 36 decoder layers. |
 | DeepSeek-R1 distillations | Distill-Qwen-1.5B; Distill-Qwen-7B; Distill-Llama-8B | [Qwen 1.5B](../configs/model/DeepSeek-R1-Distill-Qwen-1.5B.yaml), [Qwen 7B](../configs/model/DeepSeek-R1-Distill-Qwen-7B.yaml), [Llama 8B](../configs/model/DeepSeek-R1-Distill-Llama-8B.yaml) | Includes model-specific chat and answer-prefix settings. |
-| Phi | phi-1_5; Phi-3.5-mini-instruct | [phi-1_5](../configs/model/phi-1_5.yaml), [Phi-3.5 mini](../configs/model/Phi-3.5-mini-instruct.yaml) | QA formatting for phi-1_5; chat formatting for Phi-3.5 mini. |
-| Gemma | gemma-7b-it | [7B IT](../configs/model/gemma-7b-it.yaml) | Instruction-tuned checkpoint with chat formatting. |
+| Phi | 1.5 and Mini | [phi-1_5](../configs/model/phi-1_5.yaml), [Phi-3.5-mini-instruct](../configs/model/Phi-3.5-mini-instruct.yaml), [Phi-4-mini-instruct](../configs/model/Phi-4-mini-instruct.yaml) | Phi-4 Mini LoRA and AdaLoRA target `qkv_proj` and `o_proj`. DoRA also targets `gate_up_proj` and `down_proj`. |
+| Gemma | Instruct | [gemma-7b-it](../configs/model/gemma-7b-it.yaml), [gemma-2-2b-it](../configs/model/gemma-2-2b-it.yaml), [gemma-3-4b-it](../configs/model/gemma-3-4b-it.yaml) | Gemma 3 uses the text tower only. |
 | Zephyr | zephyr-7b-beta | [7B beta](../configs/model/zephyr-7b-beta.yaml) | Chat checkpoint with its own prompt template. |
 
 ### Vision–language models
@@ -152,7 +146,7 @@ The tables below list the model configurations shipped with Know-Surgery. Use a 
 |---|---|---|---|
 | Qwen2-VL | 2B Instruct | [Qwen2VL-2B](../configs/model/Qwen2VL-2B.yaml) | Method bindings for MMEdit/VLKEB editing and MLLMU-Bench/CLEAR unlearning. |
 | Qwen2-VL | 7B Instruct | [Qwen2VL-7B](../configs/model/Qwen2VL-7B.yaml) | Method bindings for MLLMU-Bench/CLEAR unlearning. |
-| Qwen2.5-VL | 3B Instruct | [Qwen2.5-VL-3B](../configs/model/Qwen2.5-VL-3B.yaml) | Includes an [image/text injection recipe](../docs/components.md#imagetext-injection), plus editing and unlearning method bindings. |
+| Qwen2.5-VL | Instruct | [Qwen2.5-VL-3B](../configs/model/Qwen2.5-VL-3B.yaml), [Qwen2.5-VL-7B](../configs/model/Qwen2.5-VL-7B.yaml) | Match processor and checkpoint. See [image-text injection](components.md#imagetext-injection). |
 | Qwen3-VL | 4B Instruct | [Qwen3-VL-4B](../configs/model/Qwen3-VL-4B.yaml) | Model and processor settings are provided; no method bindings are declared. |
 | LLaVA 1.5 | 7B | [LLaVA-1.5-7B](../configs/model/LLaVA-1.5-7B.yaml) | Method bindings for MMEdit/VLKEB editing and MLLMU-Bench/CLEAR unlearning. |
 | BLIP-2 | OPT-2.7B | [BLIP2-OPT-2.7B](../configs/model/BLIP2-OPT-2.7B.yaml) | The model configuration binds `MM_IKE` only. |

@@ -10,10 +10,9 @@ from pathlib import Path
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-from src.extension_registry import validate_bundle, validate_installed  # noqa: E402
+from know_surgery.extensions import validate_bundle, validate_installed  # noqa: E402
 
 
 def _parser() -> argparse.ArgumentParser:

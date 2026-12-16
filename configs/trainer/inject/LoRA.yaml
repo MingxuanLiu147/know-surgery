@@ -13,13 +13,9 @@ method_args:
   lora_alpha: 16          # 缩放因子
   lora_dropout: 0.05      # Dropout 比例
   
-  # 目标模块（常见配置）
-  target_modules:
-    - q_proj
-    - v_proj
-    - k_proj
-    - o_proj
-    
+  # Phi uses a fused attention projection. Other decoders use separate Q/K/V.
+  target_modules: ${oc.select:model.lora_target_modules,[q_proj,v_proj,k_proj,o_proj]}
+
   # Bias 设置
   bias: none              # none | all | lora_only
   

@@ -4,21 +4,23 @@ import argparse
 import os
 import sys
 
-from ..core.operations import MODALITIES, PUBLIC_OPERATIONS
-from .analysis import cmd_aggregate
-from .cases import cmd_build_cases, cmd_normalize
+from ..core import MODALITIES, PUBLIC_OPERATIONS
+from .analysis import cmd_aggregate, cmd_report, cmd_reproduce
 from .command import cmd_run_operation
-from .compare import cmd_compare
-from .inspection import cmd_environment, cmd_inspect
-from .plan import cmd_plan
-from .release import cmd_debug_ui, cmd_release
-from .report import cmd_report, cmd_reproduce
+from .plan import cmd_build_cases, cmd_normalize, cmd_plan
+from .release import (
+    cmd_debug_ui,
+    cmd_environment,
+    cmd_inspect,
+    cmd_release,
+    cmd_validate_config,
+    cmd_validate_mm,
+)
 from .smoke import cmd_smoke
-from .sweep import cmd_sweep
-from .validation import cmd_validate_config, cmd_validate_mm
+from .sweep import cmd_compare, cmd_sweep
 
 
-def build_parser(bind=lambda func: func) -> argparse.ArgumentParser:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Deterministic thin runtime shared by the repository Agent Skills."
     )
@@ -32,13 +34,13 @@ def build_parser(bind=lambda func: func) -> argparse.ArgumentParser:
         default=[],
         help="Local model/cache path to inspect; repeat as needed.",
     )
-    env.set_defaults(func=bind(cmd_environment))
+    env.set_defaults(func=cmd_environment)
 
     inspect = subs.add_parser("inspect")
     inspect.add_argument(
         "--output", default="artifacts/inspect-repo/repo_inventory.json"
     )
-    inspect.set_defaults(func=bind(cmd_inspect))
+    inspect.set_defaults(func=cmd_inspect)
 
     plan = subs.add_parser("plan")
     plan.add_argument("--intent", required=True)
@@ -53,7 +55,7 @@ def build_parser(bind=lambda func: func) -> argparse.ArgumentParser:
         help="Validated custom cases; bind explicit adapters and source hashes.",
     )
     plan.add_argument("--output", default="artifacts/plan-surgery/surgery_plan.json")
-    plan.set_defaults(func=bind(cmd_plan))
+    plan.set_defaults(func=cmd_plan)
 
     normalize = subs.add_parser("normalize")
     normalize.add_argument("--input", required=True)
@@ -65,24 +67,24 @@ def build_parser(bind=lambda func: func) -> argparse.ArgumentParser:
     normalize.add_argument(
         "--output", default="artifacts/normalize-knowledge/normalized.jsonl"
     )
-    normalize.set_defaults(func=bind(cmd_normalize))
+    normalize.set_defaults(func=cmd_normalize)
 
     cases = subs.add_parser("build-cases")
     cases.add_argument("--input", required=True)
     cases.add_argument("--operation", required=True, choices=sorted(PUBLIC_OPERATIONS))
     cases.add_argument("--output", default="artifacts/build-cases/cases.jsonl")
-    cases.set_defaults(func=bind(cmd_build_cases))
+    cases.set_defaults(func=cmd_build_cases)
 
     validate = subs.add_parser("validate-config")
     validate.add_argument("--path", required=True)
     validate.add_argument("--kind", required=True, choices=["model", "dataset"])
     validate.add_argument("--output", default="artifacts/config_validation.json")
-    validate.set_defaults(func=bind(cmd_validate_config))
+    validate.set_defaults(func=cmd_validate_config)
 
     mm = subs.add_parser("validate-mm")
     mm.add_argument("--input", required=True)
     mm.add_argument("--output", default="artifacts/add-multimodal-case/validation.json")
-    mm.set_defaults(func=bind(cmd_validate_mm))
+    mm.set_defaults(func=cmd_validate_mm)
 
     run = subs.add_parser("run-operation")
     run.add_argument("--plan", required=True)
@@ -94,7 +96,7 @@ def build_parser(bind=lambda func: func) -> argparse.ArgumentParser:
     run.add_argument("--cuda")
     run.add_argument("--timeout", type=int, default=120)
     run.add_argument("--output", default="artifacts/run/trace.json")
-    run.set_defaults(func=bind(cmd_run_operation))
+    run.set_defaults(func=cmd_run_operation)
 
     smoke = subs.add_parser("smoke")
     smoke.add_argument("--plan", required=True)
@@ -105,7 +107,7 @@ def build_parser(bind=lambda func: func) -> argparse.ArgumentParser:
     smoke.add_argument("--cuda")
     smoke.add_argument("--timeout", type=int, default=300)
     smoke.add_argument("--output", default="artifacts/smoke-test/trace.json")
-    smoke.set_defaults(func=bind(cmd_smoke))
+    smoke.set_defaults(func=cmd_smoke)
 
     sweep = subs.add_parser("sweep")
     sweep.add_argument("--plan")
@@ -123,21 +125,21 @@ def build_parser(bind=lambda func: func) -> argparse.ArgumentParser:
     )
     sweep.add_argument("--seeds", default="42")
     sweep.add_argument("--output", default="artifacts/batch-sweep/sweep_manifest.json")
-    sweep.set_defaults(func=bind(cmd_sweep))
+    sweep.set_defaults(func=cmd_sweep)
 
     aggregate = subs.add_parser("aggregate")
     aggregate.add_argument("run_dirs", nargs="+")
     aggregate.add_argument(
         "--output", default="artifacts/aggregate-results/aggregate.json"
     )
-    aggregate.set_defaults(func=bind(cmd_aggregate))
+    aggregate.set_defaults(func=cmd_aggregate)
 
     compare = subs.add_parser("compare")
     compare.add_argument("run_dirs", nargs="+")
     compare.add_argument(
         "--output", default="artifacts/compare-methods/comparison.json"
     )
-    compare.set_defaults(func=bind(cmd_compare))
+    compare.set_defaults(func=cmd_compare)
 
     report = subs.add_parser("report")
     report.add_argument("--input", required=True)
@@ -147,14 +149,14 @@ def build_parser(bind=lambda func: func) -> argparse.ArgumentParser:
     report.add_argument(
         "--json-output", default="artifacts/generate-report/report.json"
     )
-    report.set_defaults(func=bind(cmd_report))
+    report.set_defaults(func=cmd_report)
 
     reproduce = subs.add_parser("reproduce")
     reproduce.add_argument("--run-dir", required=True)
     reproduce.add_argument(
         "--output", default="artifacts/reproduce-run/reproduction.json"
     )
-    reproduce.set_defaults(func=bind(cmd_reproduce))
+    reproduce.set_defaults(func=cmd_reproduce)
 
     debug = subs.add_parser("debug-ui")
     api_url = os.getenv("KNOW_SURGERY_API_URL")
@@ -166,7 +168,7 @@ def build_parser(bind=lambda func: func) -> argparse.ArgumentParser:
     )
     debug.add_argument("--timeout", type=int, default=10)
     debug.add_argument("--output", default="artifacts/debug-ui/health.json")
-    debug.set_defaults(func=bind(cmd_debug_ui))
+    debug.set_defaults(func=cmd_debug_ui)
 
     release = subs.add_parser("release")
     release.add_argument(
@@ -177,14 +179,14 @@ def build_parser(bind=lambda func: func) -> argparse.ArgumentParser:
     release.add_argument(
         "--run-dir", help="Local run directory containing reproduction records"
     )
-    release.set_defaults(func=bind(cmd_release))
+    release.set_defaults(func=cmd_release)
     return parser
 
 
-def main(argv: list[str] | None = None, *, parser=None) -> int:
-    args = (parser or build_parser()).parse_args(argv)
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
     try:
         return int(args.func(args))
-    except Exception as exc:
+    except (OSError, ValueError, RuntimeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

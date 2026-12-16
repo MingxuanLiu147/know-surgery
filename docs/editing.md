@@ -34,23 +34,21 @@ their existing results are preserved.
 | `edit/SERAC` | Trained scope encoder and counterfactual model archive | Retrieval and counterfactual routing |
 | `edit/MEND`, `edit/MALMEN`, `edit/InstructEdit` | Matching auxiliary edit-network checkpoint | Compact auxiliary-network implementations |
 
-The same dataset can be reused through its adapter. Supported modes and model mappings differ by method; a model that loads successfully is not automatically compatible with every editor. `WISEAdapted` and `SERACCompact` are separate alternative implementations and are not interchangeable with `WISE` and `SERAC` checkpoints.
+Check model mappings, supported edit modes and required assets for each method.
 
 ## ROME, MEMIT and AlphaEdit
 
 For new ROME/MEMIT reproductions, select `ROME_Official` or `MEMIT_Official`. These profiles implement the original authors' target optimization, context generation and update formulas. `AlphaEdit_Official` supplies the corresponding AlphaEdit profile. The default trainer configurations retain `implementation_variant=native_adapted` for existing experiments; select the reference profile explicitly. Model adapters remain necessary.
 
-Representative GPT-2 reference profiles are under `configs/experiment/edit/counterfact/`:
+Preview the Qwen2.5-7B-Instruct reference recipe on zsRE.
 
 ```bash
-know-surgery operation=edit experiment=edit/counterfact/gpt2_rome_real \
-  task_name=rome_reference max_edits=1 trainer.args.bf16=false \
-  model.model_args.pretrained_model_name_or_path=/path/to/gpt2 \
-  model.tokenizer_args.pretrained_model_name_or_path=/path/to/gpt2 \
-  +data.edit.CounterFact_edit.args.data_path=/path/to/counterfact.json --cfg job
+know-surgery operation=edit experiment=edit/zsre/qwen25_7b/rome \
+  model_path=/path/to/Qwen2.5-7B-Instruct max_edits=1 \
+  data.edit.ZSRE_edit.args.data_path=/path/to/zsre.json --cfg job
 ```
 
-Change the experiment to `edit/counterfact/gpt2_memit_real` or `edit/counterfact/gpt2_alphaedit_real` for the corresponding method. Select `edit_type=batch` for one method call with multiple requests, or `edit_type=sequential` for cumulative updates. Reference profiles describe mechanisms, not a guarantee of published benchmark scores.
+Use `edit/zsre/qwen25_7b/memit` or `edit/zsre/qwen25_7b/alphaedit` for the other reference profiles. These recipes check the complete zsRE split even when `max_edits` limits updates. Prepare matching statistics before execution. The CounterFact profiles `edit/counterfact/default`, `edit/counterfact/memit` and `edit/counterfact/alphaedit` select the native configurations.
 
 Larger architectures (such as GPT-2-XL) can override `model=gpt2-xl` alongside compatible weights and target modules. When a subject appears more than once, use a prompt such as `Paris and {} are different` with `subject=Paris` to identify the intended occurrence. The inserted subject is used consistently for target optimization and key extraction, including when generated context also mentions it. Plain prompts without `{}` retain first-occurrence selection.
 
@@ -171,28 +169,27 @@ The command produces `ike_demonstrations.json`, `serac_train.json`, `serac_valid
 `IKE_official` uses `protocol=paper_copy_update_retain`: 32 different demonstration facts, organized as copy/update/retain examples, plus the current edit. It requires at least 32 independent corpus entries and a local or accessible sentence-transformer model.
 
 ```bash
-know-surgery operation=edit experiment=edit/zsre/ike_official \
+know-surgery operation=edit experiment=edit/zsre/qwen25_7b/ike \
   task_name=ike_example edit_type=independent max_edits=2 \
-  model.model_args.pretrained_model_name_or_path=/path/to/Qwen2.5-1.5B \
-  model.tokenizer_args.pretrained_model_name_or_path=/path/to/Qwen2.5-1.5B \
+  model_path=/path/to/Qwen2.5-7B-Instruct \
   trainer.method_args.sentence_model_name=/path/to/sentence_encoder \
   trainer.method_args.demonstration_path=artifacts/memory_inputs/ike_demonstrations.json \
-  +data.edit.ZSRE_edit.args.data_path=artifacts/memory_inputs/heldout_edit.json --cfg job
+  data.edit.ZSRE_edit.args.data_path=/path/to/zsre.json --cfg job
 ```
 
 Use a model with enough context for all demonstrations and the query; GPT-2's 1024-token window is usually insufficient. The reference protocol permits one active edit. Use `independent` to evaluate multiple edits rather than accumulating them. The native `edit/IKE` configuration uses an edit-memory protocol; it is a different setting.
 
 ### SERAC
 
-Train the scope encoder and counterfactual model before online editing. Use a counterfactual model with the base model's tokenizer vocabulary. The following GPT-2 example first checks the input splits without training:
+Train the scope encoder and counterfactual model before online editing. Use a counterfactual model with the base model's tokenizer vocabulary. The following Qwen2.5-7B-Instruct example first checks the input splits without training:
 
 ```bash
 python scripts/train_serac.py \
-  --model /path/to/gpt2 --counterfactual-model /path/to/gpt2 \
+  --model /path/to/Qwen2.5-7B-Instruct --counterfactual-model /path/to/Qwen2.5-7B-Instruct \
   --scope-model /path/to/roberta-base --local-files-only \
   --data artifacts/memory_inputs/serac_train.json \
   --validation artifacts/memory_inputs/serac_validation.json \
-  --heldout artifacts/memory_inputs/heldout_edit.json \
+  --heldout /path/to/zsre.json \
   --max-records 64 --epochs 1 --device cuda:0 \
   --output saves/edit/serac_auxiliary --validate-only
 ```
@@ -200,26 +197,24 @@ python scripts/train_serac.py \
 Remove `--validate-only` to train. Tune the budget on the independent validation set; the example budget is not a trained model quality guarantee. Training writes `serac_auxiliary.pt`. Then load it through the editing entrypoint:
 
 ```bash
-know-surgery operation=edit experiment=edit/zsre/serac_prepared \
+know-surgery operation=edit experiment=edit/zsre/qwen25_7b/serac \
   task_name=serac_example \
-  model.model_args.pretrained_model_name_or_path=/path/to/gpt2 \
-  model.tokenizer_args.pretrained_model_name_or_path=/path/to/gpt2 \
+  model_path=/path/to/Qwen2.5-7B-Instruct \
   trainer.method_args.archive=saves/edit/serac_auxiliary/serac_auxiliary.pt \
-  +data.edit.ZSRE_edit.args.data_path=artifacts/memory_inputs/heldout_edit.json --cfg job
+  data.edit.ZSRE_edit.args.data_path=/path/to/zsre.json --cfg job
 ```
 
 SERAC's online edit adds a cache entry; it does not train the frozen base model. The implementation provides supervised bi-encoder routing with a counterfactual causal LM, not every optional upstream architecture. Auxiliary training requires explicit `scope_training_prompts` and `scope_training_negatives`; do not use evaluation probes as training labels.
 
 ### WISE
 
-`edit/WISE` selects WISE-Merge. Supply independent `scope_training_negatives`; unrelated evaluation probes must stay out of its routing objective. The preparation command above adds the required inputs to `heldout_edit.json`.
+`edit/WISE` selects WISE-Merge. Supply independent `scope_training_negatives`; unrelated evaluation probes must stay out of its routing objective. For the reviewed zsRE split, supply a separate aligned sidecar and keep the original records unchanged.
 
 ```bash
-know-surgery operation=edit experiment=edit/zsre/wise_prepared \
-  task_name=wise_example trainer.method_args.n_iter=40 \
-  model.model_args.pretrained_model_name_or_path=/path/to/gpt2 \
-  model.tokenizer_args.pretrained_model_name_or_path=/path/to/gpt2 \
-  +data.edit.ZSRE_edit.args.data_path=artifacts/memory_inputs/heldout_edit.json --cfg job
+know-surgery operation=edit experiment=edit/zsre/qwen25_7b/wise \
+  task_name=wise_example data.edit.ZSRE_edit.args.scope_training_path=/path/to/scope.json \
+  model_path=/path/to/Qwen2.5-7B-Instruct \
+  data.edit.ZSRE_edit.args.data_path=/path/to/zsre.json --cfg job
 ```
 
 Check `inner_params` for the chosen model. `save_freq`, `merge_freq`, `mask_ratio` and `merge_strategy` control side-memory updates and merging. WISE-Retrieve is not this configuration.

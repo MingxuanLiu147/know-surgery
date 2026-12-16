@@ -12,7 +12,7 @@
 [![MIT 许可](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![版本](https://img.shields.io/badge/release-v0.2.0-blue)](https://github.com/MingxuanLiu147/know-surgery/releases)
 [![GHCR](https://img.shields.io/badge/container-GHCR-48566a)](https://github.com/MingxuanLiu147/know-surgery/pkgs/container/know-surgery)
-![模型: 27](https://img.shields.io/badge/models-27-orange)
+![模型: 35](https://img.shields.io/badge/models-35-orange)
 ![算法: 44](https://img.shields.io/badge/algorithms-44-yellow)
 ![数据集: 23 (65 配置)](https://img.shields.io/badge/datasets-23%20(65%20configs)-teal)
 ![Skills: 19](https://img.shields.io/badge/agent%20skills-19-purple)
@@ -84,18 +84,18 @@ python examples/demo_real_edit.py
 
 ## 🧩 支持组件清单
 
-当前仓库包含 **27 个模型配置**、**44 个算法条目**（按操作与模态计，含纯保留参考基线）、**23 个基准数据集（65 个配置，含 5 个通用自定义适配器）**与 **19 个共享 Skills**，完整说明见 [docs/algorithm-model-catalog.md](docs/algorithm-model-catalog.md)。
+[完整目录](docs/algorithm-model-catalog.md)收录 **35 个模型配置**、**44 个算法条目**、**23 个基准（65 个数据配置）**和 **19 个 Skills**。使用前请核对模型与方法的兼容性。
 
-🧠 **支持模型（27 个配置）**
+🧠 **支持模型（35 个配置）**
 
 | 模态 | 模型系列 | 可选配置名（`model=<name>`） |
 |---|---|---|
 | 文本 | GPT-2 / GPT-J | `gpt2`, `gpt2-xl`, `gpt-j-6b` |
-| 文本 | Llama 2 / 3 / 3.1 / 3.2 | `Llama-2-7b-hf`, `Llama-2-7b-chat-hf`, `Llama-2-13b-hf`, `Llama-3-8B-Instruct`, `Llama-3.1-8B-Instruct`, `Llama-3.2-1B-Instruct`, `Llama-3.2-3B-Instruct` |
-| 文本 | Qwen2.5 | `Qwen2.5-1.5B`, `Qwen2.5-1.5B-Instruct`, `Qwen2.5-3B-Instruct`, `Qwen2.5-7B-Instruct` |
+| 文本 | Llama 2 / 3 / 3.1 / 3.2 | `Llama-2-7b-hf`, `Llama-2-7b-chat-hf`, `Llama-2-13b-hf`, `Llama-3-8B-Instruct`, `Llama-3.1-8B-Instruct`, `Llama-3.2-1B-Instruct`, `Llama-3.2-1B`, `Llama-3.2-3B-Instruct` |
+| 文本 | Qwen2.5 / 3 | `Qwen2.5-1.5B`, `Qwen2.5-1.5B-Instruct`, `Qwen2.5-3B-Instruct`, `Qwen2.5-7B-Instruct`, `Qwen2.5-14B-Instruct`, `Qwen3-4B`, `Qwen3-8B` |
 | 文本 | DeepSeek-R1 蒸馏版 | `DeepSeek-R1-Distill-Qwen-1.5B`, `DeepSeek-R1-Distill-Qwen-7B`, `DeepSeek-R1-Distill-Llama-8B` |
-| 文本 | Phi / Gemma / Zephyr | `phi-1_5`, `Phi-3.5-mini-instruct`, `gemma-7b-it`, `zephyr-7b-beta` |
-| 图文 | Qwen-VL / LLaVA / BLIP-2 | `Qwen2VL-2B`, `Qwen2VL-7B`, `Qwen2.5-VL-3B`, `Qwen3-VL-4B` *(配置)*, `LLaVA-1.5-7B`, `BLIP2-OPT-2.7B` *(`MM_IKE`)* |
+| 文本 | Phi / Gemma / Zephyr | `phi-1_5`, `Phi-3.5-mini-instruct`, `Phi-4-mini-instruct`, `gemma-7b-it`, `gemma-2-2b-it`, `gemma-3-4b-it`, `zephyr-7b-beta` |
+| 图文 | Qwen-VL / LLaVA / BLIP-2 | `Qwen2VL-2B`, `Qwen2VL-7B`, `Qwen2.5-VL-3B`, `Qwen2.5-VL-7B`, `Qwen3-VL-4B` *(配置)*, `LLaVA-1.5-7B`, `BLIP2-OPT-2.7B` *(`MM_IKE`)* |
 
 🔬 **支持算法（44 个操作 × 模态条目）**
 
@@ -314,11 +314,11 @@ python src/eval.py model=Qwen2.5-3B-Instruct eval=inject task_name=eval_inject m
 | 目录 / 入口 | 承担职责 |
 |---|---|
 | [configs/](configs) | 单一配方源：`surgery.yaml`、`model/`、`data/`、`trainer/`、`eval/`、`experiment/`、`extensions/`。 |
-| [src/surgery.py](src/surgery.py) 与 [preflight.py](src/know_surgery/preflight.py) | 操作/模态分派、Hydra 合成、`model_path=` 简写展开与哈希预检。 |
+| [surgery.py](src/surgery.py) · [preflight.py](src/know_surgery/preflight.py) | 操作分派与配置审核。 |
 | `src/{model,data,trainer,evals}/` | 模型加载、数据适配、三大操作训练/编辑实现与副作用评测。 |
-| [src/know_surgery/](src/know_surgery) | 共享核心（`core/`、`extensions/`、`workflows/`）、`cli.py`、`api.py`、`agent.py`。 |
+| [src/know_surgery/](src/know_surgery) | `core/review.py` · `extensions/` · `workflows/` · CLI / API |
 | [.claude/skills/](.claude/skills), [scripts/](scripts), [webui/](webui) | 19 个 Skills、数据与基线脚本、`skill_runtime.py` 及 FastAPI/React 工作台。 |
-| [tests/](tests), [examples/](examples), [setup_data.py](setup_data.py), [docs/](docs) | 契约回归、20 KiB 文件门禁、数据准备、埃菲尔铁塔示例与架构文档。 |
+| [tests/](tests) · [examples/](examples) · [docs/](docs) | 回归测试、示例与指南。 |
 
 ---
 

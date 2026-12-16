@@ -8,7 +8,7 @@ from typing import Any, Iterable
 
 import yaml
 
-from .hooks import checkout_root
+from ..resources import REFERENCE_PROFILES, resource_root
 
 KNOWN_METHODS = (
     "GradAscent",
@@ -94,25 +94,16 @@ def _operation_from_intent(text: str) -> str:
 
 def _model_from_intent(text: str) -> str | None:
     lowered = text.lower().replace("_", "-")
-    # Honor explicit registered Llama IDs before size/family fallbacks.
+    # Longest match keeps base, instruction and vision checkpoints distinct.
     for path in sorted(
-        (checkout_root() / "configs/model").glob("Llama*.yaml"),
+        (resource_root() / "configs/model").glob("*.yaml"),
         key=lambda path: (-len(path.stem), path.stem),
     ):
-        if re.search(
-            r"(?<![a-z0-9])" + re.escape(path.stem.lower()) + r"(?![a-z0-9])",
-            lowered,
-        ):
+        pattern = re.escape(path.stem.lower().replace("_", "-")).replace(
+            r"\-", r"[- ]?"
+        )
+        if re.search(r"(?<![a-z0-9])" + pattern + r"(?![a-z0-9])", lowered):
             return path.stem
-    for model in (
-        "Qwen2.5-VL-3B",
-        "Qwen2VL-2B",
-        "Qwen2VL-7B",
-        "Qwen3-VL-4B",
-        "LLaVA-1.5-7B",
-    ):
-        if re.sub(r"[^a-z0-9]", "", model.lower()) in re.sub(r"[^a-z0-9]", "", lowered):
-            return model
     if "deepseek" in lowered and "7b" in lowered:
         return "DeepSeek-R1-Distill-Qwen-7B"
     if re.search(r"(?:qwen(?:2\.5)?|qwen25).{0,12}7b", lowered):
@@ -129,12 +120,8 @@ def _model_from_intent(text: str) -> str | None:
         return "Qwen2.5-1.5B-Instruct"
     if "qwen2.5-3b" in lowered or "qwen25-3b" in lowered:
         return "Qwen2.5-3B-Instruct"
-    if "llama-3.2-1b" in lowered:
-        return "Llama-3.2-1B-Instruct"
     if "gpt2" in lowered or "gpt-2" in lowered:
         return "gpt2"
-    if re.search(r"\b7b\b", lowered):
-        return "Qwen2.5-7B-Instruct"
     if "wikidyk" in lowered:
         return "Qwen2.5-1.5B"
     return None
@@ -155,6 +142,23 @@ def _dataset_from_intent(text: str, operation: str) -> tuple[str, str]:
     dataset_id, knowledge_type = workbench_datasets[operation]
     if dataset_id.lower() in lowered:
         return dataset_id, knowledge_type
+    if operation == "edit":
+        if "conceptedit" in lowered:
+            variant = "intra" if "intra" in lowered else "inter"
+            return f"ConceptEdit_{variant}_edit", "concept"
+        if "editevery" in lowered:
+            return "EditEvery_edit", "free_text"
+        if "elken" in lowered:
+            return "ELKEN_edit", "event"
+    if operation == "inject" and "ruletaker" not in lowered:
+        if "gsm8k" in lowered:
+            return "GSM8K_train_inject", "procedural"
+        if "prm800k" in lowered:
+            return "PRM800K_train_inject", "procedural"
+        if "rulearena" in lowered:
+            raise ValueError(
+                "RuleArena airline is evaluation-only. Specify a separate training dataset."
+            )
     if operation == "edit" and "zsre" in lowered:
         return (
             ("LEME_zsre_edit", "free_text")
@@ -218,18 +222,12 @@ def _methods_from_intent(text: str, operation: str) -> list[str]:
         if operation == "inject":
             return ["LoReFT"]
         if operation == "edit":
-            return [
-                method
-                for method in ("UNKE", "AnyEdit")
-                if (
-                    checkout_root() / "configs/trainer/edit" / f"{method}.yaml"
-                ).is_file()
-            ]
+            return ["AnyEdit"]
     return {"unlearning": ["NPO"], "inject": ["LoRA"], "edit": ["FT"]}[operation]
 
 
 def _num_cases(text: str, default: int = 1) -> int:
-    from know_surgery.intent import requested_sample_count
+    from know_surgery.core import requested_sample_count
 
     count = requested_sample_count(text)
     if count is not None:
@@ -245,78 +243,56 @@ def _num_cases(text: str, default: int = 1) -> int:
     return max(1, int(match.group(1))) if match else default
 
 
+def dataset_recipes(dataset: str) -> list[dict]:
+    registry = resource_root() / "configs/extensions/recipes.yaml"
+    rows = yaml.safe_load(registry.read_text(encoding="utf-8"))["recipes"]
+    return [
+        row
+        for row in rows
+        if any(Path(path).stem == dataset for path in row["datasets"].values())
+    ]
+
+
+# CLI-only variants supplement the curated workbench combinations.
+_EXTRA_RECIPES = {
+    "CounterFact_edit": {
+        "ROME": "counterfact/default",
+        "MEMIT": "counterfact/memit",
+        "AlphaEdit": "counterfact/alphaedit",
+    },
+    "UnKE_edit": {
+        "ROME": "unke/rome",
+        "MEMIT": "unke/memit",
+        "AlphaEdit": "unke/alphaedit",
+    },
+    "AKEW_counterfact_unstructured_edit": {"AnyEdit": "akew/anyedit"},
+    "LEME_counterfact_edit": {"MEMIT": "leme/memit"},
+}
+
+
 def _experiments(
-    model: str, dataset: str, methods: Iterable[str], operation: str | None = None
+    model: str,
+    dataset: str,
+    methods: Iterable[str],
+    operation: str | None = None,
+    *,
+    recipes: list[dict] | None = None,
 ) -> dict[str, str | None]:
-    result: dict[str, str | None] = {}
-    for method in methods:
-        experiment = None
-        if dataset == "CounterFact_edit" and model == "Qwen2.5-1.5B-Instruct":
-            if method == "ROME":
-                experiment = "edit/counterfact/qwen25_1_5b_rome_100"
-            elif method == "MEMIT":
-                experiment = "edit/counterfact/qwen25_1_5b_memit_100"
-        elif dataset == "CounterFact_edit" and model == "gpt2":
-            candidates = {
-                "FT": "edit/counterfact/gpt2_ft_workbench",
-                "ROME": "edit/counterfact/gpt2_rome_real",
-                "MEMIT": "edit/counterfact/gpt2_memit_real",
-            }
-            experiment = candidates.get(method)
-        elif dataset == "Alpaca_inject" and model == "Qwen2.5-7B-Instruct":
-            candidates = {
-                "LoRA": "inject/alpaca/default",
-                "DoRA": "inject/alpaca/dora",
-                "AdaLoRA": "inject/alpaca/adalora",
-                "LoReFT": "inject/alpaca/qwen25_7b_loreft",
-            }
-            experiment = candidates.get(method)
-        elif dataset == "UnKE_edit" and model == "Qwen2.5-7B-Instruct":
-            candidates = {
-                "AnyEdit": "edit/unke/anyedit",
-                "ROME": "edit/unke/rome",
-                "MEMIT": "edit/unke/memit",
-                "AlphaEdit": "edit/unke/alphaedit",
-            }
-            experiment = candidates.get(method)
-        elif (
-            dataset == "AKEW_counterfact_unstructured_edit"
-            and model == "Qwen2.5-7B-Instruct"
-            and method == "AnyEdit"
-        ):
-            experiment = "edit/akew/anyedit"
-        elif (
-            dataset == "LEME_counterfact_edit"
-            and model == "Qwen2.5-7B-Instruct"
-            and method == "MEMIT"
-        ):
-            experiment = "edit/leme/memit"
-        if experiment is None:
-            registry = checkout_root() / "configs/extensions/recipes.yaml"
-            rows = (
-                yaml.safe_load(registry.read_text()).get("recipes", [])
-                if registry.is_file()
-                else []
+    """Select exact combinations, preserving each recipe's trainer profile."""
+    available = {}
+    if model == "Qwen2.5-7B-Instruct" and operation in (None, "edit"):
+        available.update(
+            {m: f"edit/{path}" for m, path in _EXTRA_RECIPES.get(dataset, {}).items()}
+        )
+    for row in dataset_recipes(dataset) if recipes is None else recipes:
+        if operation is not None and row["operation"] != operation:
+            continue
+        if Path(row["model"]).stem == model:
+            profile = Path(row["method"]).stem
+            available.setdefault(
+                REFERENCE_PROFILES.get(profile, profile), row["experiment"]
             )
-            for row in rows:
-                if (operation is None or row.get("operation") == operation) and (
-                    Path(row.get("model", "")).stem == model
-                    and Path(row.get("method", "")).stem
-                    in {
-                        method,
-                        f"{method}_Official",
-                        f"{method}Official",
-                        f"{method}_official",
-                    }
-                    and any(
-                        Path(value).stem == dataset
-                        for value in row.get("datasets", {}).values()
-                    )
-                ):
-                    experiment = row["experiment"]
-                    break
-        result[method] = experiment
-    return result
+    return {method: available.get(method) for method in methods}
 
 
 def _task_name(plan: dict[str, Any], method: str, *, prefix: str = "skill") -> str:

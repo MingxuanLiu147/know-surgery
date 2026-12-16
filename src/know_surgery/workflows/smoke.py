@@ -8,18 +8,17 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from .cases import _records
+from ..resources import resource_root
+from . import _path, _summary_paths, _utc, _write_json, read_json, run
 from .command import _reviewed_plan_command
-from .hooks import checkout_root
 from .intent import _task_name
-from .io import _path, _utc, _write_json, read_json, run
-from .summaries import _summary_paths
+from .plan import _records
 
 
 def _run_artifact_candidates(
     operation: str, task_name: str, *, output_dir: str | None = None
 ) -> list[Path]:
-    project_root = checkout_root()
+    project_root = resource_root()
     if output_dir is not None:
         explicit = _path(output_dir)
         return [explicit] if explicit.is_dir() else []
@@ -228,7 +227,7 @@ def cmd_smoke(args: argparse.Namespace) -> int:
                             timeout=args.timeout,
                             cuda=args.cuda,
                         )
-                    except Exception as exc:
+                    except (ValueError, OSError, RuntimeError) as exc:
                         evaluation = {
                             "returncode": 2,
                             "status": "failed",

@@ -171,7 +171,6 @@ MM_UNLEARNING_ALGORITHMS: dict[str, MMAlgorithmRegistration] = {
         supported_benchmarks=("mllmu", "clear"),
         benchmark_origin=("MLLMU-Bench",),
         paper_arxiv="2502.15910",
-        aliases=("MANU", "MMManu"),
         requirements=(
             "paired_text_multimodal_inputs",
             "retain_set",
@@ -266,7 +265,6 @@ MM_UNLEARNING_ALGORITHMS: dict[str, MMAlgorithmRegistration] = {
         status="Prototype",
         supported_benchmarks=("mllmu", "clear"),
         paper_arxiv="2512.11325",
-        aliases=("VKD",),
         requirements=(
             "retain_set",
             "intermediate_visual_teacher_features",
@@ -539,9 +537,6 @@ def _seven_b_method_compatibility(
 
 def _small_qwen_method_compatibility(
     parameter_scale: str,
-    *,
-    ga_single_rtx3090_status: str = "configured",
-    manu_single_rtx3090_status: str = "configured",
 ) -> tuple[MMModelMethodCompatibility, ...]:
     """Return conservative contracts for Qwen2/2.5-VL 2B--3B targets."""
 
@@ -556,7 +551,7 @@ def _small_qwen_method_compatibility(
             update_policy="lora",
             lora_target_policy=_AUTO_LINEAR_LORA_POLICY,
             memory_tier=single_model,
-            single_rtx3090_status=ga_single_rtx3090_status,
+            single_rtx3090_status="configured",
             requirements=("benchmark_trained_base_checkpoint",),
         ),
         MMModelMethodCompatibility(
@@ -633,7 +628,7 @@ def _small_qwen_method_compatibility(
             update_policy="full-parameter-materialized-neuron-scaling",
             lora_target_policy="not-applicable-full-parameter",
             memory_tier=f"{single_model}-activation-statistics",
-            single_rtx3090_status=manu_single_rtx3090_status,
+            single_rtx3090_status="configured",
             requirements=(
                 "benchmark_trained_base_checkpoint",
                 "paired_text_multimodal_inputs",
@@ -679,26 +674,29 @@ MM_UNLEARNING_MODELS: dict[str, MMModelRegistration] = {
             "full-data-finetuned vanilla/base checkpoint."
         ),
     ),
-    "qwen2vl_7b": MMModelRegistration(
-        key="qwen2vl_7b",
-        name="Qwen2-VL-7B",
-        config_name="Qwen2VL-7B",
-        model_family="qwen2vl",
-        source_model_id="Qwen/Qwen2-VL-7B-Instruct",
-        status="Configured",
-        supported_benchmarks=("mllmu", "clear"),
-        paper_original_benchmarks=(),
-        minimum_transformers_version="4.45.0",
-        method_compatibility=_seven_b_method_compatibility(
-            retain_ft_single_rtx3090_status="configured"
+    **{
+        key: MMModelRegistration(
+            key=key,
+            name=name,
+            config_name=name,
+            model_family=family,
+            source_model_id=f"Qwen/{model_id}-Instruct",
+            status="Configured",
+            supported_benchmarks=("mllmu", "clear"),
+            paper_original_benchmarks=(),
+            minimum_transformers_version=version,
+            method_compatibility=_seven_b_method_compatibility(
+                retain_ft_single_rtx3090_status="configured"
+            )
+            + (_vkd_qwen_compatibility(),),
+            aliases=(model_id, key.replace("_", "-"), f"{model_id}-Instruct"),
+            notes="Portability target requiring a benchmark-trained checkpoint.",
         )
-        + (_vkd_qwen_compatibility(),),
-        aliases=("qwen2-vl-7b", "qwen2vl-7b", "qwen2-vl-7b-instruct"),
-        notes=(
-            "Portability extension: MLLMU-Bench did not use Qwen2-VL, and CLEAR's "
-            "appendix used Qwen2-VL-2B rather than 7B."
-        ),
-    ),
+        for key, name, family, model_id, version in (
+            ("qwen2vl_7b", "Qwen2VL-7B", "qwen2vl", "Qwen2-VL-7B", "4.45.0"),
+            ("qwen25vl_7b", "Qwen2.5-VL-7B", "qwen2_5_vl", "Qwen2.5-VL-7B", "4.49.0"),
+        )
+    },
     "qwen2vl_2b": MMModelRegistration(
         key="qwen2vl_2b",
         name="Qwen2-VL-2B",
@@ -709,11 +707,7 @@ MM_UNLEARNING_MODELS: dict[str, MMModelRegistration] = {
         supported_benchmarks=("mllmu", "clear"),
         paper_original_benchmarks=("clear",),
         minimum_transformers_version="4.45.0",
-        method_compatibility=_small_qwen_method_compatibility(
-            "2B",
-            ga_single_rtx3090_status="configured",
-            manu_single_rtx3090_status="configured",
-        ),
+        method_compatibility=_small_qwen_method_compatibility("2B"),
         aliases=("qwen2-vl-2b", "qwen2vl-2b", "qwen2-vl-2b-instruct"),
         notes=(
             "CLEAR appendix architecture and MLLMU portability target; use "
@@ -730,11 +724,7 @@ MM_UNLEARNING_MODELS: dict[str, MMModelRegistration] = {
         supported_benchmarks=("mllmu", "clear"),
         paper_original_benchmarks=(),
         minimum_transformers_version="4.49.0",
-        method_compatibility=_small_qwen_method_compatibility(
-            "3B",
-            ga_single_rtx3090_status="configured",
-            manu_single_rtx3090_status="configured",
-        ),
+        method_compatibility=_small_qwen_method_compatibility("3B"),
         aliases=(
             "qwen2.5-vl-3b",
             "qwen25vl-3b",

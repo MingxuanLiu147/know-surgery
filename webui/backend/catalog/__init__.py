@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from know_surgery.core.operations import DATASET_ROLES as DATASET_ROLES
-from know_surgery.core.operations import OPERATION_DIR as OPERATION_DIR
+from know_surgery.core import DATASET_ROLES as DATASET_ROLES
+from know_surgery.core import OPERATION_DIR as OPERATION_DIR
 
 from .argv import OVERRIDE_KEY as OVERRIDE_KEY
 from .argv import CommandArguments

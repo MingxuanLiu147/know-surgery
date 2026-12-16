@@ -1,4 +1,4 @@
-"""Check UI connectivity and release materials."""
+"""Inspect the environment, validate additions and check a source release."""
 
 from __future__ import annotations
 
@@ -6,11 +6,209 @@ import argparse
 import importlib.util
 import os
 import sys
+from pathlib import Path
 from typing import Any
 
-from .hooks import checkout_root
-from .inspection import _yaml_count
-from .io import _path, _utc, _write_json
+import yaml
+
+from ..core import PUBLIC_OPERATIONS as OPERATIONS
+from ..resources import resource_root
+from . import _path, _utc, _write_json, run
+from .plan import _records
+
+
+def cmd_environment(args: argparse.Namespace) -> int:
+    packages = {}
+    for name in (
+        "torch",
+        "transformers",
+        "accelerate",
+        "hydra",
+        "peft",
+        "fastapi",
+    ):
+        try:
+            module = __import__(name)
+            packages[name] = getattr(module, "__version__", "installed")
+        except (
+            ImportError,
+            OSError,
+            RuntimeError,
+        ) as exc:  # pragma: no cover - environment dependent
+            packages[name] = f"unavailable: {exc}"
+    gpu = run(
+        [
+            "nvidia-smi",
+            "--query-gpu=index,name,memory.total,memory.used,memory.free",
+            "--format=csv,noheader",
+        ],
+        timeout=20,
+    )
+    cache_paths = getattr(args, "model_cache", [])
+    if not cache_paths:
+        from huggingface_hub.constants import HF_HUB_CACHE
+
+        cache_paths = [HF_HUB_CACHE]
+    payload = {
+        "generated_at": _utc(),
+        "python": sys.version,
+        "python_executable": sys.executable,
+        "packages": packages,
+        "cuda_visible_devices": os.getenv("CUDA_VISIBLE_DEVICES"),
+        "gpu_query": {k: gpu[k] for k in ("status", "returncode", "stdout", "stderr")},
+        "model_caches": [
+            {"path": str(path), "exists": path.is_dir()}
+            for path in (Path(raw).expanduser() for raw in cache_paths)
+        ],
+        "evidence_level": "local_validation",
+    }
+    output = _write_json(_path(args.output), payload)
+    print(output)
+    return 0
+
+
+def _yaml_count(path: Path) -> int:
+    return (
+        sum(1 for item in path.rglob("*.yaml") if item.is_file())
+        if path.exists()
+        else 0
+    )
+
+
+def cmd_inspect(args: argparse.Namespace) -> int:
+    root = resource_root()
+    recipes_file = root / "configs/extensions/recipes.yaml"
+    recipes = (
+        yaml.safe_load(recipes_file.read_text(encoding="utf-8"))
+        if recipes_file.exists()
+        else {"recipes": []}
+    )
+    inventory = {
+        "generated_at": _utc(),
+        "entrypoint": "src/surgery.py",
+        "operations": sorted(OPERATIONS),
+        "counts": {
+            "models": _yaml_count(root / "configs/model"),
+            "trainers": _yaml_count(root / "configs/trainer"),
+            "datasets": _yaml_count(root / "configs/data/datasets"),
+            "evaluations": _yaml_count(root / "configs/eval"),
+            "recipes": len(recipes.get("recipes", [])),
+            "skills": len(
+                [
+                    p
+                    for p in (root / ".claude/skills").iterdir()
+                    if (p / "SKILL.md").is_file()
+                ]
+            ),
+        },
+        "recipes": [
+            {
+                k: item.get(k)
+                for k in (
+                    "id",
+                    "operation",
+                    "experiment",
+                    "model",
+                    "method",
+                    "datasets",
+                    "evaluation",
+                    "knowledge_types",
+                )
+            }
+            for item in recipes.get("recipes", [])
+        ],
+        "registry": {
+            area: sorted(
+                path.relative_to(root / "configs" / folder).with_suffix("").as_posix()
+                for path in (root / "configs" / folder).rglob("*.yaml")
+            )
+            for area, folder in {
+                "model_ids": "model",
+                "dataset_ids": "data/datasets",
+                "trainer_ids": "trainer",
+            }.items()
+        },
+        "evidence_level": "configured",
+        "limitations": ["Inventory lists configurations and registered components."],
+    }
+    output = _write_json(_path(args.output), inventory)
+    print(output)
+    return 0
+
+
+def cmd_validate_config(args: argparse.Namespace) -> int:
+    path = _path(args.path)
+    payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("Config must be a mapping")
+    output = _write_json(
+        _path(args.output),
+        {
+            "path": str(path),
+            "kind": args.kind,
+            "keys": sorted(payload),
+            "status": "configured",
+            "checked_at": _utc(),
+        },
+    )
+    print(output)
+    return 0
+
+
+def cmd_validate_mm(args: argparse.Namespace) -> int:
+    from PIL import Image
+
+    source = _path(args.input)
+    records = _records(source)
+    errors = []
+    if not records:
+        errors.append({"error": "no records"})
+    for index, item in enumerate(records):
+        if not isinstance(item, dict):
+            errors.append({"index": index, "error": "record must be an object"})
+            continue
+        images = item.get("images") or (
+            [item.get("image")] if item.get("image") else []
+        )
+        if isinstance(images, str):
+            images = [images]
+        if not isinstance(images, list):
+            errors.append({"index": index, "error": "images must be a path or list"})
+            continue
+        if not images:
+            errors.append({"index": index, "error": "missing image"})
+        for raw in images:
+            if not isinstance(raw, str) or not raw.strip():
+                errors.append(
+                    {"index": index, "error": "image path must be nonempty text"}
+                )
+                continue
+            path = Path(raw).expanduser()
+            if not path.is_absolute():
+                path = source.parent / path
+            if not path.is_file():
+                errors.append({"index": index, "error": f"image not found: {raw}"})
+                continue
+            try:
+                with Image.open(path) as image:
+                    image.verify()
+            except (OSError, ValueError) as exc:
+                errors.append(
+                    {
+                        "index": index,
+                        "error": f"unreadable image: {raw} ({type(exc).__name__})",
+                    }
+                )
+    output = _write_json(
+        _path(args.output),
+        {
+            "records": len(records),
+            "errors": errors,
+            "status": "configured" if not errors else "blocked",
+        },
+    )
+    print(output)
+    return 0 if not errors else 1
 
 
 def cmd_debug_ui(args: argparse.Namespace) -> int:
@@ -22,7 +220,7 @@ def cmd_debug_ui(args: argparse.Namespace) -> int:
         ) as response:
             body = response.read().decode("utf-8")
             status = "passed" if response.status == 200 else "failed"
-    except Exception as exc:
+    except (OSError, ValueError) as exc:
         body = str(exc)
         status = "failed"
     output = _write_json(
@@ -37,7 +235,7 @@ def _release_materials(args: argparse.Namespace) -> dict[str, Any]:
     """Inventory handoff evidence locally. Keep paths portable in public reports."""
     from itertools import islice
 
-    root = checkout_root()
+    root = resource_root()
 
     def display(path):
         if path.is_relative_to(root):
@@ -96,7 +294,7 @@ def _release_materials(args: argparse.Namespace) -> dict[str, Any]:
     )
     video = document(
         "video",
-        ("video", "videos", "demos", "docs/video", "assets/video"),
+        ("video", "videos", "docs/video", "assets/video"),
         {".mp4", ".webm", ".mov", ".m4v"},
         ("demo.mp4", "demo.webm"),
     )
@@ -138,7 +336,7 @@ def _release_materials(args: argparse.Namespace) -> dict[str, Any]:
     }
     licenses = [
         name
-        for name in ("LICENSE", "THIRD_PARTY_NOTICES.md")
+        for name in ("LICENSE", "LICENSES/THIRD_PARTY_NOTICES.md")
         if (root / name).is_file()
     ]
     return {
@@ -156,7 +354,7 @@ def _release_materials(args: argparse.Namespace) -> dict[str, Any]:
 
 def cmd_release(args: argparse.Namespace) -> int:
     """Check a usable source checkout without requiring private validation records."""
-    root = checkout_root()
+    root = resource_root()
     skill_root = root / ".claude/skills"
     skills = (
         sorted(
@@ -193,7 +391,7 @@ def cmd_release(args: argparse.Namespace) -> int:
         "dataset_configs": bool(_yaml_count(root / "configs/data/datasets")),
         "trainer_configs": bool(_yaml_count(root / "configs/trainer")),
         "license": (root / "LICENSE").is_file(),
-        "third_party_notices": (root / "THIRD_PARTY_NOTICES.md").is_file(),
+        "third_party_notices": (root / "LICENSES/THIRD_PARTY_NOTICES.md").is_file(),
     }
     ready = all(checks.values())
     output = _write_json(

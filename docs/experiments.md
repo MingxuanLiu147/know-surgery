@@ -40,8 +40,8 @@ know-surgery operation=unlearning experiment=unlearn/tofu/default \
 know-surgery operation=inject experiment=inject/ruletaker/default \
   trainer=inject/LoRA task_name=rules_lora --cfg job
 
-# ROME: GPT-2 model mapping with reference-method settings.
-know-surgery operation=edit experiment=edit/counterfact/gpt2_rome_real \
+# Preview the native Qwen2.5-7B ROME recipe.
+know-surgery operation=edit experiment=edit/counterfact/default \
   task_name=rome_edit max_edits=1 --cfg job
 ```
 
@@ -93,7 +93,7 @@ The selected method determines whether a batch uses a joint solve. Reference IKE
 For sequential editing, evaluate earlier requests at chosen steps:
 
 ```bash
-know-surgery operation=edit experiment=edit/counterfact/gpt2_alphaedit_real \
+know-surgery operation=edit experiment=edit/counterfact/alphaedit \
   task_name=sequential_edits edit_type=sequential max_edits=100 \
   'edit_history_eval_steps=[1,20,50,100]' --cfg job
 ```

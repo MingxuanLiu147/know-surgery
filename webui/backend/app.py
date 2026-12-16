@@ -29,7 +29,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from fastapi.exceptions import RequestValidationError
-from know_surgery.core.operations import PUBLIC_OPERATIONS
+from know_surgery.core import PUBLIC_OPERATIONS
 
 from .agent_routes import (
     _agent_tasks,

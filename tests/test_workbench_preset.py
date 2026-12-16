@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from src.know_surgery.intent import requested_sample_count
+from src.know_surgery.core import requested_sample_count
 from webui.backend.catalog import RepositoryCatalog
 from webui.backend.planner import create_plan
 from webui.backend.schemas import PlanRequest, RegisterUploadRequest

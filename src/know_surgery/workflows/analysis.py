@@ -1,8 +1,9 @@
-"""Aggregate recorded run metrics and their evidence."""
+"""Collect measured results, write reports and reconstruct runs."""
 
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import re
 from pathlib import Path
@@ -10,9 +11,8 @@ from typing import Any
 
 import yaml
 
-from .io import EVIDENCE_LEVELS, _path, _utc, _write_json, read_json
+from . import EVIDENCE_LEVELS, _path, _summary_paths, _utc, _write_json, read_json
 from .smoke import _has_smoke_evidence
-from .summaries import _summary_paths
 
 
 def _run_inputs(paths: list[str]) -> list[Path]:
@@ -105,6 +105,19 @@ def _edit_metric_observations(evaluation, key, phase):
     return result
 
 
+def _artifact(path: Path, *, optional=False) -> dict:
+    if optional and not path.is_file():
+        return {}
+    value = (
+        yaml.safe_load(path.read_text(encoding="utf-8"))
+        if path.suffix == ".yaml"
+        else read_json(path)
+    )
+    if not isinstance(value, dict):
+        raise ValueError(f"Expected an object in {path}")
+    return value
+
+
 def _summary_payload(run_dir: Path) -> dict[str, Any]:
     if not run_dir.is_dir():
         raise FileNotFoundError(f"Run directory not found: {run_dir}")
@@ -114,100 +127,95 @@ def _summary_payload(run_dir: Path) -> dict[str, Any]:
     paper_protocol_columns: dict[str, Any] = {}
     summary_files = []
     for path in _summary_paths(run_dir):
-        payload = read_json(path)
+        payload = _artifact(path)
         summary_files.append(str(path))
-        if isinstance(payload, dict):
-            source = path.relative_to(run_dir).as_posix()
-            evaluator = path.stem.removesuffix("_SUMMARY")
-            location = path.parent.relative_to(run_dir).as_posix()
-            location = "run" if location == "." else location
-            phase = payload.get("phase") or location
-            identity_phase = phase if phase == location else f"{location}/{phase}"
-            # Evaluation logs can be large; parse the paired file at most once.
-            eval_path = path.with_name("edit_EVAL.json")
-            paired_evaluation = None
-            if (
-                evaluator == "edit"
-                and payload.get("phase")
-                in (None, "post", "post_edit", "post_update", "after_edit")
-                and eval_path.is_file()
-            ):
-                paired_evaluation = read_json(eval_path)
+        source = path.relative_to(run_dir).as_posix()
+        evaluator = path.stem.removesuffix("_SUMMARY")
+        location = path.parent.relative_to(run_dir).as_posix()
+        location = "run" if location == "." else location
+        phase = payload.get("phase") or location
+        identity_phase = phase if phase == location else f"{location}/{phase}"
+        # Evaluation logs can be large; parse the paired file at most once.
+        eval_path = path.with_name("edit_EVAL.json")
+        paired_evaluation = None
+        if (
+            evaluator == "edit"
+            and payload.get("phase")
+            in (None, "post", "post_edit", "post_update", "after_edit")
+            and eval_path.is_file()
+        ):
+            paired_evaluation = _artifact(eval_path)
 
-            def append(key: str, value: Any, detail: dict | None = None) -> None:
-                # Preserve the full metric key and evaluator/location, matching
-                # the UI's IDs; two evaluators must never overwrite each other.
-                metric_id = f"{evaluator}:{identity_phase}:{key}"
-                context = {**payload, **(detail or {})}
-                metrics[metric_id] = (
-                    value
-                    if type(value) in (int, float) and math.isfinite(value)
-                    else None
-                )
-                metric_details[metric_id] = {
-                    **(detail or {}),
-                    "metric_name": key,
-                    "evaluator": evaluator,
-                    "phase": phase,
-                    "source": source,
-                    **{
-                        name: context.get(name)
-                        for name in (
-                            "protocol_version",
-                            "scoring",
-                            "measurement_kind",
-                            "denominator",
-                            "numerator",
-                            "unit",
-                            "unavailable_reason",
-                        )
-                    },
-                }
-                reason = context.get(f"{key}_unavailable_reason")
-                if reason is not None:
-                    metric_details[metric_id]["unavailable_reason"] = reason
-                elif metrics[metric_id] is not None:
-                    metric_details[metric_id]["unavailable_reason"] = None
-                # Counts in edit_EVAL are observations, not necessarily the
-                # denominator of a macro-averaged score. Keep them separate.
-                counts = _edit_metric_observations(
-                    paired_evaluation, key, payload.get("phase")
-                )
-                if counts:
-                    metric_details[metric_id].update(counts)
-                    metric_details[metric_id]["per_example_source"] = (
-                        eval_path.relative_to(run_dir).as_posix()
+        def append(key: str, value: Any, detail: dict | None = None) -> None:
+            # Preserve the full metric key and evaluator/location, matching
+            # the UI's IDs; two evaluators must never overwrite each other.
+            metric_id = f"{evaluator}:{identity_phase}:{key}"
+            context = {**payload, **(detail or {})}
+            metrics[metric_id] = (
+                value if type(value) in (int, float) and math.isfinite(value) else None
+            )
+            metric_details[metric_id] = {
+                **(detail or {}),
+                "metric_name": key,
+                "evaluator": evaluator,
+                "phase": phase,
+                "source": source,
+                **{
+                    name: context.get(name)
+                    for name in (
+                        "protocol_version",
+                        "scoring",
+                        "measurement_kind",
+                        "denominator",
+                        "numerator",
+                        "unit",
+                        "unavailable_reason",
                     )
+                },
+            }
+            reason = context.get(f"{key}_unavailable_reason")
+            if reason is not None:
+                metric_details[metric_id]["unavailable_reason"] = reason
+            elif metrics[metric_id] is not None:
+                metric_details[metric_id]["unavailable_reason"] = None
+            # Counts in edit_EVAL are observations, not necessarily the
+            # denominator of a macro-averaged score. Keep them separate.
+            counts = _edit_metric_observations(
+                paired_evaluation, key, payload.get("phase")
+            )
+            if counts:
+                metric_details[metric_id].update(counts)
+                metric_details[metric_id]["per_example_source"] = eval_path.relative_to(
+                    run_dir
+                ).as_posix()
 
-            nested_metrics = payload.get("metrics")
-            if isinstance(nested_metrics, dict):
-                for key, detail in nested_metrics.items():
-                    if isinstance(detail, dict):
-                        append(key, detail.get("mean"), detail)
-            if isinstance(payload.get("paper_columns"), dict):
-                paper_columns = payload["paper_columns"]
-            if isinstance(payload.get("paper_protocol_columns"), dict):
-                paper_protocol_columns = payload["paper_protocol_columns"]
-            for key, value in payload.items():
-                if key in {
-                    "protocol_version",
-                    "scoring",
-                    "measurement_kind",
-                    "phase",
-                    "denominator",
-                    "numerator",
-                    "unit",
-                    "unavailable_reason",
-                } or key.endswith("_unavailable_reason"):
-                    continue
-                if isinstance(value, (int, float)) and not isinstance(value, bool):
-                    append(key, value)
-                elif value is None:
-                    append(key, None)
-                elif isinstance(value, dict) and (
-                    "value" in value or "agg_value" in value
-                ):
-                    append(key, value.get("value", value.get("agg_value")), value)
+        nested_metrics = payload.get("metrics")
+        if isinstance(nested_metrics, dict):
+            for key, detail in nested_metrics.items():
+                if isinstance(detail, dict):
+                    append(key, detail.get("mean"), detail)
+        if isinstance(payload.get("paper_columns"), dict):
+            paper_columns = payload["paper_columns"]
+        if isinstance(payload.get("paper_protocol_columns"), dict):
+            paper_protocol_columns = payload["paper_protocol_columns"]
+        for key, value in payload.items():
+            if key in {
+                "protocol_version",
+                "scoring",
+                "measurement_kind",
+                "phase",
+                "denominator",
+                "numerator",
+                "unit",
+                "unavailable_reason",
+            } or key.endswith("_unavailable_reason"):
+                continue
+            if type(value) in (int, float):
+                append(key, value)
+            elif value is None:
+                append(key, None)
+            elif isinstance(value, dict) and ("value" in value or "agg_value" in value):
+                append(key, value.get("value", value.get("agg_value")), value)
     local = run_dir / "unlearning_metrics.json"
     explicit_evidence = None
     if local.exists():
@@ -237,11 +245,7 @@ def _summary_payload(run_dir: Path) -> dict[str, Any]:
                 "target_nll_delta": payload.get("delta_post_minus_base"),
             }
         )
-    trace = (
-        read_json(run_dir / "run_trace.json")
-        if (run_dir / "run_trace.json").exists()
-        else {}
-    )
+    trace = _artifact(run_dir / "run_trace.json", optional=True)
     if trace.get("runtime_seconds") is not None:
         metrics["runtime_seconds"] = trace["runtime_seconds"]
     evaluation_present = any(
@@ -261,26 +265,10 @@ def _summary_payload(run_dir: Path) -> dict[str, Any]:
     )
     if evidence in {"verified_smoke", "verified_result"} and not evaluation_present:
         evidence = "local_validation"
-    manifest = (
-        read_json(run_dir / "input_manifest.json")
-        if (run_dir / "input_manifest.json").exists()
-        else {}
-    )
-    environment = (
-        read_json(run_dir / "environment.json")
-        if (run_dir / "environment.json").exists()
-        else {}
-    )
-    resolved = (
-        yaml.safe_load((run_dir / "resolved_config.yaml").read_text(encoding="utf-8"))
-        if (run_dir / "resolved_config.yaml").exists()
-        else {}
-    )
-    trainer_args = (
-        resolved.get("trainer", {}).get("args", {})
-        if isinstance(resolved, dict)
-        else {}
-    )
+    manifest = _artifact(run_dir / "input_manifest.json", optional=True)
+    environment = _artifact(run_dir / "environment.json", optional=True)
+    resolved = _artifact(run_dir / "resolved_config.yaml", optional=True)
+    trainer_args = resolved.get("trainer", {}).get("args", {})
     # Older and current producers use different manifest keys.
     data_hashes = sorted(
         {
@@ -296,9 +284,7 @@ def _summary_payload(run_dir: Path) -> dict[str, Any]:
     # A declared phase is not evidence an update actually happened.
     update_evidence = False
     state_file = run_dir / "trainer_state.json"
-    operation = trace.get("operation") or (
-        resolved.get("operation") if isinstance(resolved, dict) else None
-    )
+    operation = trace.get("operation") or resolved.get("operation")
     # A trainer state attached to an edit may be inherited from pretraining;
     # editing requires a completed editor result rather than a prior step count.
     if operation in {"inject", "unlearning", "unlearn"} and state_file.is_file():
@@ -309,8 +295,8 @@ def _summary_payload(run_dir: Path) -> dict[str, Any]:
     for name in ("edit_results.json", "independent_results.json"):
         file = run_dir / name
         if file.is_file():
-            edit = read_json(file)
-            if isinstance(edit, dict) and edit.get("success") is True:
+            edit = _artifact(file)
+            if edit.get("success") is True:
                 count = edit.get("successful_cases")
                 if type(count) is not int:
                     result = edit.get("result", {})
@@ -344,10 +330,8 @@ def _summary_payload(run_dir: Path) -> dict[str, Any]:
         "evidence_level": evidence,
         "complete_benchmark": manifest.get("complete_benchmark"),
         "request_count": manifest.get("request_count"),
-        "seed": trainer_args.get("seed") if isinstance(trainer_args, dict) else None,
-        "gpu_name": environment.get("gpu_name")
-        if isinstance(environment, dict)
-        else None,
+        "seed": trainer_args.get("seed"),
+        "gpu_name": environment.get("gpu_name") or environment.get("cuda_devices"),
     }
     return {
         "run_dir": str(run_dir),
@@ -372,5 +356,56 @@ def cmd_aggregate(args: argparse.Namespace) -> int:
         _path(args.output),
         {"generated_at": _utc(), "runs": runs, "missing_metrics_are_null": True},
     )
+    print(output)
+    return 0
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    payload = read_json(_path(args.input))
+    json_output = _write_json(_path(args.json_output), payload)
+    lines = [
+        "# Know-Surgery Auditable Report",
+        "",
+        f"Generated: {_utc()}",
+        "",
+        "## Evidence",
+        "",
+        "```json",
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        "```",
+        "",
+        "## Limitations",
+        "",
+        "- This report preserves the evidence level of its inputs.",
+        "- Missing metrics are not replaced with zero.",
+    ]
+    md = _path(args.markdown_output)
+    md.parent.mkdir(parents=True, exist_ok=True)
+    md.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(md)
+    print(json_output)
+    return 0
+
+
+def cmd_reproduce(args: argparse.Namespace) -> int:
+    run_dir = _path(args.run_dir)
+    command_file = run_dir / "command.txt"
+    if not command_file.exists():
+        raise FileNotFoundError(command_file)
+    command = command_file.read_text(encoding="utf-8").strip()
+    if not command:
+        raise ValueError("The run's command.txt is empty")
+    payload = {
+        "run_dir": str(run_dir),
+        "command": command,
+        "resolved_config": str(run_dir / "resolved_config.yaml")
+        if (run_dir / "resolved_config.yaml").exists()
+        else None,
+        "environment": str(run_dir / "environment.json")
+        if (run_dir / "environment.json").exists()
+        else None,
+        "checked_at": _utc(),
+    }
+    output = _write_json(_path(args.output), payload)
     print(output)
     return 0

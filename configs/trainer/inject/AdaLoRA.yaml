@@ -16,12 +16,8 @@ method_args:
   lora_dropout: 0.05        # Dropout 比例
   
   # 目标模块
-  target_modules:
-    - q_proj
-    - v_proj
-    - k_proj
-    - o_proj
-  
+  target_modules: ${oc.select:model.lora_target_modules,[q_proj,v_proj,k_proj,o_proj]}
+
   # 秩调度参数
   tinit: 0                  # 开始调整秩的训练步数
   tfinal: 0                 # 停止调整秩的训练步数（0 表示训练结束）

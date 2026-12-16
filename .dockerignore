@@ -2,6 +2,7 @@
 **
 !Dockerfile
 !.dockerignore
+!Makefile
 !README.md
 !README.zh-CN.md
 !assets/
@@ -22,6 +23,7 @@
 !configs/
 !configs/**
 !scripts/
+scripts/**
 !scripts/skill_runtime.py
 !scripts/bounded_training.py
 !scripts/injection_extension.py
@@ -61,6 +63,7 @@ examples/data/**
 !examples/counterfact_anyedit/
 !examples/counterfact_anyedit/**
 !.claude/
+.claude/**
 !.claude/skills/
 !.claude/skills/**
 # Keep restricted implementations out of COPY and package builds.

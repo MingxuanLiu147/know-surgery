@@ -334,3 +334,25 @@ def test_other_datasets_bind_the_actual_external_file(
     path.write_text('[{"prompt":"Q", "target_new":"B"}]')
     with pytest.raises(PreflightError):
         require_review(inspect_configuration(config), report["review_hash"])
+
+
+def test_multimodal_assets_and_weight_index_are_reviewed(config, tmp_path):
+    folder = Path(config.model.model_args.pretrained_model_name_or_path)
+    processor = tmp_path / "processor"
+    processor.mkdir()
+    asset = processor / "preprocessor_config.json"
+    asset.write_text("{}")
+    config.model = {"model_path": str(folder), "processor_path": str(processor)}
+    report = inspect_configuration(config)
+    assert report["model"]["num_hidden_layers"] == 36
+    asset.write_text('{"size": 224}')
+    assert inspect_configuration(config)["review_hash"] != report["review_hash"]
+    index = folder / "model.safetensors.index.json"
+    for shard, code in [
+        ("missing.safetensors", "missing_model_shards"),
+        ("../cases.json", "model_index_invalid"),
+    ]:
+        index.write_text(json.dumps({"weight_map": {"x": shard}}))
+        report = inspect_configuration(config)
+        assert not report["valid"]
+        assert code in {issue["code"] for issue in report["errors"]}

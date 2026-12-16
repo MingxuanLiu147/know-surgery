@@ -42,7 +42,7 @@ not start from a WebUI configuration.
 
 ## External coding agents
 
-Open the repository in Codex or Claude Code. Shared workflows live in `.claude/skills/`; `.agents/skills` points to the same directory. Typical workflows are:
+Open the repository in Codex or Claude Code. Shared workflows live in `.claude/skills/`. Run `know-surgery export-skills --output .` to create the optional `.agents/skills` link.
 
 | Task | Skills |
 |---|---|

@@ -12,7 +12,9 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any, BinaryIO, Iterable, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence
+
+from know_surgery.core import DATASET_ROLES, PUBLIC_OPERATIONS as OPERATIONS
 
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 
@@ -21,10 +23,6 @@ MAX_RECORDS = 100_000
 
 
 MAX_CSV_COLUMNS = 256
-
-
-OPERATIONS = ("unlearning", "inject", "edit")
-
 
 KNOWLEDGE_TYPES = (
     "fact",
@@ -35,13 +33,6 @@ KNOWLEDGE_TYPES = (
     "concept",
     "multimodal",
 )
-
-
-DATASET_ROLES = {
-    "unlearning": ("forget", "retain"),
-    "inject": ("train",),
-    "edit": ("edit",),
-}
 
 
 _ID_RE = re.compile(r"^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$")
@@ -124,60 +115,55 @@ def validate_identifier(value: str, *, field: str = "extension id") -> str:
     return value
 
 
-def validate_upload_size(source: Any, *, max_bytes: int = MAX_UPLOAD_BYTES) -> int:
-    """Return upload size and reject payloads over the 50 MiB gate."""
-
-    if max_bytes <= 0:
-        raise ValueError("max_bytes must be positive")
-    if isinstance(source, (bytes, bytearray, memoryview)):
-        size = len(source)
-    elif isinstance(source, (str, os.PathLike)):
-        size = Path(source).stat().st_size
-    elif hasattr(source, "name") and isinstance(source.name, (str, os.PathLike)):
-        candidate = Path(source.name)
-        if candidate.exists():
-            size = candidate.stat().st_size
-        else:
-            size = _file_object_size(source)
-    elif hasattr(source, "read"):
-        size = _file_object_size(source)
-    else:
-        raise ExtensionInputError("Unsupported upload object. / 不支持的上传对象。")
-    if size > max_bytes:
+def _check_size(size: int, limit: int) -> int:
+    if size > limit:
         raise ExtensionInputError(
-            f"Upload is {size} bytes; limit is {max_bytes} bytes (50 MiB). / 上传文件超过 50 MB。"
+            f"Upload is {size} bytes, limit is {limit} bytes. / 上传文件过大。"
         )
     return size
 
 
-def _file_object_size(source: BinaryIO) -> int:
-    try:
-        position = source.tell()
-        source.seek(0, os.SEEK_END)
-        size = source.tell()
-        source.seek(position)
-        return int(size)
-    except (AttributeError, OSError):
-        data = source.read(MAX_UPLOAD_BYTES + 1)
-        return len(data.encode("utf-8") if isinstance(data, str) else data)
+def validate_upload_size(source: Any, *, max_bytes: int = MAX_UPLOAD_BYTES) -> int:
+    """Check the supplied bytes or file itself. A stream name is never a path."""
+    if max_bytes <= 0:
+        raise ValueError("max_bytes must be positive")
+    if isinstance(source, (str, os.PathLike)):
+        size = Path(source).stat().st_size
+    elif isinstance(source, (bytes, bytearray, memoryview)):
+        size = memoryview(source).nbytes
+    elif hasattr(source, "read"):
+        try:
+            pos = source.tell()
+            source.seek(0, os.SEEK_END)
+            size = source.tell()
+            source.seek(pos)
+        except (AttributeError, OSError):
+            size = len(_read_stream(source, max_bytes))
+    else:
+        raise ExtensionInputError("Unsupported upload object. / 不支持的上传对象。")
+    return _check_size(size, max_bytes)
+
+
+def _read_stream(source, limit: int) -> bytes:
+    data = source.read(limit + 1)
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    _check_size(len(data), limit)
+    return bytes(data)
 
 
 def _read_upload(source: Any) -> bytes:
-    validate_upload_size(source)
-    if isinstance(source, (bytes, bytearray, memoryview)):
-        return bytes(source)
     if isinstance(source, (str, os.PathLike)):
-        return Path(source).read_bytes()
-    if hasattr(source, "name") and Path(str(source.name)).exists():
-        return Path(str(source.name)).read_bytes()
-    if hasattr(source, "seek"):
-        source.seek(0)
-    data = source.read(MAX_UPLOAD_BYTES + 1)
-    if isinstance(data, str):
-        data = data.encode("utf-8")
-    if len(data) > MAX_UPLOAD_BYTES:
-        raise ExtensionInputError("Upload exceeds 50 MiB.")
-    return bytes(data)
+        with Path(source).open("rb") as stream:
+            return _read_stream(stream, MAX_UPLOAD_BYTES)
+    if hasattr(source, "read"):
+        if hasattr(source, "seek") and (
+            not hasattr(source, "seekable") or source.seekable()
+        ):
+            source.seek(0)
+        return _read_stream(source, MAX_UPLOAD_BYTES)
+    validate_upload_size(source)
+    return bytes(source)
 
 
 def _source_filename(source: Any, filename: str | None) -> str:
@@ -336,8 +322,8 @@ def parse_field_mapping(
     return result
 
 
-def _resolve_field(record: Any, path: str) -> Any:
-    if isinstance(record, Mapping) and path in record:
+def _resolve_field(record: Mapping[str, Any], path: str) -> Any:
+    if path in record:
         return record[path]
     current = record
     for part in path.split("."):

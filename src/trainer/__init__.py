@@ -45,14 +45,12 @@ from trainer.edit.mend_official import MENDFactorEditor
 from trainer.edit.ft import FTEditor
 from trainer.edit.alphaedit import AlphaEditEditor
 from trainer.edit.grace import GRACEEditor
-from trainer.edit.wise import WISEEditor
 from trainer.edit.wise_merge import WISEMergeEditor
 from trainer.edit.ike import IKEEditor
 from trainer.edit.serac import SERACEditor
-from trainer.edit.serac_compact import SERACCompactEditor
 from trainer.edit.malmen import MALMENEditor
 from trainer.edit.instructedit import InstructEditEditor
-from trainer.edit.anyedit import AnyEditEditor, unke_research_available
+from trainer.edit.anyedit import AnyEditEditor
 
 # Multimodal Knowledge Editing 训练器
 from trainer.edit.mm_ike import MMIKEEditor
@@ -196,11 +194,9 @@ _register_trainer(MENDFactorEditor)
 _register_trainer(FTEditor)
 _register_trainer(AlphaEditEditor)
 _register_trainer(GRACEEditor)
-_register_trainer(WISEEditor)
 _register_trainer(WISEMergeEditor)
 _register_trainer(IKEEditor)
 _register_trainer(SERACEditor)
-_register_trainer(SERACCompactEditor)
 _register_trainer(MALMENEditor)
 _register_trainer(InstructEditEditor)
 _register_trainer(AnyEditEditor)
@@ -212,9 +208,3 @@ _register_trainer(MMGRACEEditor)
 _register_trainer(MMWISEEditor)
 _register_trainer(MMMENDEditor)
 _register_trainer(MMSERACEditor)
-
-# Register only when the local research backend is actually installed.
-if unke_research_available():
-    from trainer.edit.unke_editor import UNKEEditor
-
-    _register_trainer(UNKEEditor)

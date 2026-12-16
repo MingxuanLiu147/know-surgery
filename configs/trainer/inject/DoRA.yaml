@@ -17,14 +17,7 @@ method_args:
   use_dora: true
   
   # 目标模块（DoRA 通常应用于更多模块）
-  target_modules:
-    - q_proj
-    - v_proj
-    - k_proj
-    - o_proj
-    - gate_proj
-    - up_proj
-    - down_proj
-    
+  target_modules: ${oc.select:model.dora_target_modules,[q_proj,v_proj,k_proj,o_proj,gate_proj,up_proj,down_proj]}
+
   bias: none
   task_type: CAUSAL_LM

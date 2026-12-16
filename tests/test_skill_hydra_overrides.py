@@ -1,20 +1,16 @@
 """Typed Agent Skill plans must compose without changing nested value types."""
 
-import importlib.util
 import json
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from hydra.core.override_parser.overrides_parser import OverridesParser
 
-
-def runtime():
-    path = Path(__file__).resolve().parents[1] / "scripts" / "skill_runtime.py"
-    spec = importlib.util.spec_from_file_location("skill_runtime_override_test", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+from know_surgery.core.hydra_args import encode_hydra_override
+from know_surgery.workflows import command as commands
+from know_surgery.workflows import smoke
+from know_surgery.workflows.intent import _experiments
+from know_surgery.workflows.plan import build_plan
 
 
 @pytest.mark.parametrize(
@@ -30,10 +26,10 @@ def test_mllmu_npo_variant_resolves_through_skill(
     intent, requested_method, variant, monkeypatch
 ):
     from omegaconf.errors import InterpolationResolutionError
+
     from surgery import _compose_config
 
-    module = runtime()
-    plan = module.build_plan(
+    plan = build_plan(
         SimpleNamespace(
             intent=intent,
             methods=requested_method,
@@ -44,7 +40,7 @@ def test_mllmu_npo_variant_resolves_through_skill(
             num_cases=381,
         )
     )
-    command = module._plan_command(plan, "MMNPO", preview=True)
+    command = commands.plan_command(plan, "MMNPO", preview=True)
     cfg, _ = _compose_config(command[2:])
     assert cfg.benchmark_protocol.method == variant
     assert (float(cfg.trainer.args.lr), cfg.trainer.args.num_epochs) == (2e-5, 4)
@@ -78,7 +74,7 @@ def test_mllmu_npo_variant_resolves_through_skill(
     ],
 )
 def test_nested_plan_values_round_trip_through_hydra(value):
-    encoded = runtime()._encode_hydra_override(value)
+    encoded = encode_hydra_override(value)
     override = OverridesParser.create().parse_override("++test=" + encoded)
     assert override.value() == value
 
@@ -97,7 +93,7 @@ def test_checkpointing_dict_in_real_plan_composes():
             "++trainer.args.gradient_checkpointing_kwargs": {"use_reentrant": False}
         },
     }
-    command = runtime()._plan_command(plan, "base_inject", preview=True)
+    command = commands.plan_command(plan, "base_inject", preview=True)
     cfg, _ = _compose_config(command[2:])
     assert cfg.trainer.args.gradient_checkpointing_kwargs.use_reentrant is False
     assert cfg.max_train_samples == 2
@@ -105,17 +101,16 @@ def test_checkpointing_dict_in_real_plan_composes():
 
 def test_nested_interpolation_is_rejected_like_top_level_value():
     with pytest.raises(ValueError, match="Unsafe override"):
-        runtime()._encode_hydra_override({"value": "${oc.env:UNRELATED_SECRET}"})
+        encode_hydra_override({"value": "${oc.env:UNRELATED_SECRET}"})
 
 
 def test_skill_never_turns_a_preview_into_automatic_confirmation(monkeypatch):
-    module = runtime()
     monkeypatch.setattr(
-        module, "_plan_command", lambda *a, **k: ["python", "src/surgery.py"]
+        commands, "plan_command", lambda *a, **k: ["python", "src/surgery.py"]
     )
     plan = {"operation": "inject", "methods": ["LoRA"]}
     args = SimpleNamespace(execute=False, preflight=True, reviewed_config=None)
-    preview = module._reviewed_plan_command(plan, "LoRA", args, smoke=True)
+    preview = commands._reviewed_plan_command(plan, "LoRA", args, smoke=True)
     assert preview[-1] == "--preflight"
     assert preview.count("++trainer.args.max_steps=1") == 1
     assert "++trainer.args.warmup_steps=0" in preview
@@ -123,9 +118,9 @@ def test_skill_never_turns_a_preview_into_automatic_confirmation(monkeypatch):
     assert "--reviewed-config" not in preview and "--execute" not in preview
     args.preflight, args.execute = False, True
     with pytest.raises(ValueError, match="--reviewed-config"):
-        module._reviewed_plan_command(plan, "LoRA", args, smoke=True)
+        commands._reviewed_plan_command(plan, "LoRA", args, smoke=True)
     args.reviewed_config = ["LoRA=" + "a" * 64]
-    command = module._reviewed_plan_command(plan, "LoRA", args, smoke=True)
+    command = commands._reviewed_plan_command(plan, "LoRA", args, smoke=True)
     assert command[-2:] == ["--reviewed-config", "a" * 64]
 
 
@@ -133,9 +128,8 @@ def test_skill_never_turns_a_preview_into_automatic_confirmation(monkeypatch):
 def test_all_eight_zsre_methods_resolve_and_keep_their_reference_profiles(model_id):
     from surgery import _compose_config
 
-    module = runtime()
     methods = ["FT", "ROME", "MEMIT", "AlphaEdit", "AnyEdit", "IKE", "SERAC", "WISE"]
-    experiments = module._experiments(model_id, "ZSRE_edit", methods, "edit")
+    experiments = _experiments(model_id, "ZSRE_edit", methods, "edit")
     assert all(experiments.values())
     plan = {
         "operation": "edit",
@@ -146,7 +140,7 @@ def test_all_eight_zsre_methods_resolve_and_keep_their_reference_profiles(model_
         "experiments": experiments,
     }
     for method in methods:
-        cfg, _ = _compose_config(module._plan_command(plan, method, preview=True)[2:])
+        cfg, _ = _compose_config(commands.plan_command(plan, method, preview=True)[2:])
         assert cfg.data.edit.ZSRE_edit.args.expected_num_samples == 1301
         assert cfg.edit_type == "independent"
         if method in {"ROME", "MEMIT", "AlphaEdit", "AnyEdit"}:
@@ -161,7 +155,6 @@ def test_all_eight_zsre_methods_resolve_and_keep_their_reference_profiles(model_
 def test_smoke_finds_explicit_paths_output_dir(
     tmp_path, monkeypatch, explicit_trainer_dir
 ):
-    module = runtime()
     run_dir = tmp_path / "custom-run-directory"
     run_dir.mkdir()
     plan = {
@@ -177,12 +170,12 @@ def test_smoke_finds_explicit_paths_output_dir(
     plan_file = tmp_path / "plan.json"
     plan_file.write_text(json.dumps(plan))
     output = tmp_path / "trace.json"
-    monkeypatch.setattr(module, "_plan_command", lambda *args, **kwargs: ["unused"])
+    monkeypatch.setattr(commands, "plan_command", lambda *args, **kwargs: ["unused"])
     monkeypatch.setattr(
-        module, "_run", lambda *args, **kwargs: {"returncode": 0, "started_at": None}
+        smoke, "run", lambda *args, **kwargs: {"returncode": 0, "started_at": None}
     )
     assert (
-        module.cmd_smoke(
+        smoke.cmd_smoke(
             SimpleNamespace(
                 plan=str(plan_file),
                 method=None,
@@ -224,7 +217,7 @@ def test_catalog_and_skill_compose_identical_nested_parameters():
         ComposeRequest(operation="inject", experiment=experiment, overrides=overrides),
         preview=True,
     )
-    skill = runtime()._plan_command(plan, "base_inject", preview=True)
+    skill = commands.plan_command(plan, "base_inject", preview=True)
     for argv in (web, skill):
         cfg, _ = _compose_config(argv[2:])
         for key, value in overrides.items():
@@ -238,7 +231,7 @@ def test_catalog_and_skill_compose_identical_nested_parameters():
 def test_public_routes_match_hydra_and_dataset_role_contract():
     import yaml
 
-    from know_surgery.core.operations import (
+    from know_surgery.core import (
         DATASET_ROLES,
         MODALITIES,
         OPERATION_DIR,

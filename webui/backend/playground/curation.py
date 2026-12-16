@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from know_surgery.core.fs_safety import read_small
-from know_surgery.core.operations import PUBLIC_OPERATIONS
+from know_surgery.core import PUBLIC_OPERATIONS
 
 
 def artifact_identity(record: dict[str, Any]) -> str:

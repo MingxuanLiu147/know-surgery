@@ -1,7 +1,6 @@
 """Public MLLMU NPO defaults must reproduce the four-epoch NPO+RT protocol."""
 
 from copy import deepcopy
-from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -10,7 +9,6 @@ import torch
 from torch.utils.data import DataLoader
 
 from surgery import _compose_config
-
 
 ROOT = Path(__file__).resolve().parents[1]
 ROUTE = ["operation=unlearning", "modality=multimodal"]
@@ -95,6 +93,7 @@ def test_explicit_overrides_and_pure_controls(monkeypatch):
 
 def test_direct_python_trainer_defaults(tmp_path, monkeypatch):
     from accelerate import Accelerator
+
     from trainer.unlearn import mm_base
     from trainer.unlearn.mm_npo import MMNPO
 
@@ -136,10 +135,10 @@ def test_direct_python_trainer_defaults(tmp_path, monkeypatch):
 def test_plan_uses_the_requested_variant_and_scope(
     intent, method, count, variant, monkeypatch
 ):
-    spec = spec_from_file_location("planner", ROOT / "scripts/skill_runtime.py")
-    planner = module_from_spec(spec)
-    spec.loader.exec_module(planner)
-    plan = planner.build_plan(
+    from know_surgery.workflows.command import plan_command
+    from know_surgery.workflows.plan import build_plan
+
+    plan = build_plan(
         SimpleNamespace(
             intent=intent,
             methods=method,
@@ -151,7 +150,7 @@ def test_plan_uses_the_requested_variant_and_scope(
         )
     )
     assert plan["methods"] == ["MMNPO"] and plan["num_cases"] == count
-    cfg, _ = _compose_config(planner._plan_command(plan, "MMNPO", preview=True)[2:])
+    cfg, _ = _compose_config(plan_command(plan, "MMNPO", preview=True)[2:])
     assert cfg.benchmark_protocol.method == variant and cfg.data.max_samples == count
 
     from data import multimodal

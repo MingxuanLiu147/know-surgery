@@ -1,0 +1,12 @@
+model_args:
+  pretrained_model_name_or_path: Qwen/Qwen3-4B
+  attn_implementation: sdpa
+  torch_dtype: bfloat16
+tokenizer_args:
+  pretrained_model_name_or_path: Qwen/Qwen3-4B
+template_args:
+  apply_chat_template: true
+  user_start_tag: "<|im_start|>user\n"
+  user_end_tag: "<|im_end|>\n"
+  asst_start_tag: "<|im_start|>assistant\n"
+  asst_end_tag: "<|im_end|>\n"

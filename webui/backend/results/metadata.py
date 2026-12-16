@@ -10,28 +10,31 @@ from typing import Any
 from .discovery import _history_link, _read_json, _read_yaml
 
 
+def _section(mapping: dict, key: str) -> dict:
+    """File sections may be missing, null or scalar Hydra selections."""
+    value = mapping.get(key)
+    return value if isinstance(value, dict) else {}
+
+
 def _resolved_metadata(run_dir: Path) -> dict[str, Any]:
-    config_name = "resolved_config.yaml"
-    config = _read_yaml(run_dir / "resolved_config.yaml")
-    if not config:
-        config_name = ".hydra/config.yaml"
-        config = _read_yaml(run_dir / ".hydra" / "config.yaml")
     history_link = _history_link(run_dir)
-    source_dir = run_dir
-    if history_link and not config:
-        source_dir = history_link[0]
+    sources = [run_dir, history_link[0]] if history_link else [run_dir]
+    for source_dir in sources:
         config_name = "resolved_config.yaml"
-        config = _read_yaml(source_dir / "resolved_config.yaml")
+        config = _read_yaml(source_dir / config_name)
         if not config:
             config_name = ".hydra/config.yaml"
-            config = _read_yaml(source_dir / ".hydra" / "config.yaml")
-    model = config.get("model") if isinstance(config.get("model"), dict) else {}
-    model_args = (
-        model.get("model_args") if isinstance(model.get("model_args"), dict) else {}
+            config = _read_yaml(source_dir / config_name)
+        if config:
+            break
+    model = _section(config, "model")
+    model_args = _section(model, "model_args")
+    trainer = _section(config, "trainer")
+    args = _section(trainer, "args")
+    data = _section(config, "data")
+    comparison = _comparison_metadata(
+        source_dir, config, model, model_args, trainer, args, data
     )
-    trainer = config.get("trainer") if isinstance(config.get("trainer"), dict) else {}
-    data = config.get("data") if isinstance(config.get("data"), dict) else {}
-    comparison = _comparison_metadata(source_dir, config)
     if history_link:
         history = history_link[1]
         comparison.update(
@@ -59,12 +62,8 @@ def _resolved_metadata(run_dir: Path) -> dict[str, Any]:
     return {
         "modality": config.get("modality"),
         "model": model_args.get("pretrained_model_name_or_path")
-        or model.get("name")
-        or config.get("model_name"),
-        "trainer": trainer.get("_target_")
-        or trainer.get("handler")
-        or trainer.get("method")
-        or trainer.get("name"),
+        or model.get("model_path"),
+        "trainer": trainer.get("handler") or trainer.get("_target_"),
         "dataset": sorted(
             f"{role}/{name}"
             for role, datasets in data.items()
@@ -75,11 +74,7 @@ def _resolved_metadata(run_dir: Path) -> dict[str, Any]:
         "task_name": run_dir.name
         if history_link
         else config.get("task_name") or run_dir.name,
-        "seed": (
-            trainer.get("args", {}).get("seed")
-            if isinstance(trainer.get("args"), dict)
-            else None
-        ),
+        "seed": args.get("seed"),
         "comparison": comparison,
         **(
             {
@@ -275,7 +270,15 @@ def _unlearning_settings(payload: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
-def _comparison_metadata(run_dir: Path, config: dict[str, Any]) -> dict[str, Any]:
+def _comparison_metadata(
+    run_dir: Path,
+    config: dict,
+    model: dict,
+    model_args: dict,
+    trainer: dict,
+    args: dict,
+    data: dict,
+) -> dict[str, Any]:
     """Align with Skill comparison fields, adding data-role, evaluator and budget checks.
 
     These are checks of recorded conditions, not proof of method fidelity or of
@@ -286,22 +289,11 @@ def _comparison_metadata(run_dir: Path, config: dict[str, Any]) -> dict[str, Any
     environment = _read_json(run_dir / "environment.json")
     unlearning = _read_json(run_dir / "unlearning_metrics.json")
     saved_evaluation = _unlearning_settings(unlearning)
-    model_identity = unlearning.get("base_model_identity")
-    boundary = unlearning.get("boundary_contract")
-    model = config.get("model") if isinstance(config.get("model"), dict) else {}
-    model_args = (
-        model.get("model_args") if isinstance(model.get("model_args"), dict) else {}
-    )
-    trainer = config.get("trainer") if isinstance(config.get("trainer"), dict) else {}
-    args = trainer.get("args") if isinstance(trainer.get("args"), dict) else {}
-    method_args = (
-        trainer.get("method_args")
-        if isinstance(trainer.get("method_args"), dict)
-        else {}
-    )
-    data = config.get("data") or {}
-    budget = trace.get("budget")
-    if not isinstance(budget, dict) or not budget:
+    model_identity = _section(unlearning, "base_model_identity")
+    boundary = _section(unlearning, "boundary_contract")
+    method_args = _section(trainer, "method_args")
+    budget = _section(trace, "budget")
+    if not budget:
         limits = {
             key: args[key]
             for key in ("max_steps", "num_train_epochs")
@@ -329,8 +321,8 @@ def _comparison_metadata(run_dir: Path, config: dict[str, Any]) -> dict[str, Any
         )
     scope = trace.get("scope") or manifest.get("used_samples")
     count = manifest.get("request_count")
-    if count is None and isinstance(manifest.get("used_samples"), dict):
-        count = manifest["used_samples"].get("train")
+    if count is None:
+        count = _section(manifest, "used_samples").get("train")
     if not scope and type(count) is int and count > 0:
         scope = {"request_count": count}
     gpu = environment.get("gpu_name") or environment.get("cuda_devices")
@@ -343,18 +335,11 @@ def _comparison_metadata(run_dir: Path, config: dict[str, Any]) -> dict[str, Any
         "model_revision": trace.get("model_revision")
         or environment.get("model_revision")
         or model_args.get("revision")
-        or (
-            _recorded_sha256(model_identity.get("identity_sha256"))
-            if isinstance(model_identity, dict)
-            else None
-        ),
-        "dataset": _data_identity(manifest, data, config.get("eval"))
-        if isinstance(data, dict)
-        else None,
+        or _recorded_sha256(model_identity.get("identity_sha256")),
+        "dataset": _data_identity(manifest, data, config.get("eval")),
         "scope": scope,
         "request_count": count if type(count) is int and count > 0 else None,
-        "protocol": trace.get("protocol")
-        or (boundary.get("version") if isinstance(boundary, dict) else None),
+        "protocol": trace.get("protocol") or boundary.get("version"),
         "evaluation": _fingerprint(
             {
                 "configured": _evaluation_settings(config.get("eval")),

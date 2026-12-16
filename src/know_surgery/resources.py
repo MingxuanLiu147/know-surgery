@@ -29,6 +29,17 @@ def config_dir() -> Path:
     return resource_root() / "configs"
 
 
+# The reference profiles are distinct trainer configs for these algorithms.
+REFERENCE_PROFILES = {
+    "ROME_Official": "ROME",
+    "MEMIT_Official": "MEMIT",
+    "AlphaEdit_Official": "AlphaEdit",
+    "AnyEditOfficial": "AnyEdit",
+    "IKE_official": "IKE",
+    "MEND_official": "MEND",
+}
+
+
 def reference_trainer_for_experiment(experiment: str | None, trainer: str) -> str:
     """Keep a recipe's reference profile when a plan names its base algorithm.
 
@@ -45,10 +56,8 @@ def reference_trainer_for_experiment(experiment: str | None, trainer: str) -> st
     for item in recipe.get("defaults", []):
         if isinstance(item, dict):
             selected = item.get("override /trainer", item.get("/trainer"))
-            if selected in {
-                f"{trainer}_Official",
-                f"{trainer}Official",
-                f"{trainer}_official",
-            }:
-                return selected
+            if selected and selected.startswith("edit/"):
+                base = REFERENCE_PROFILES.get(selected.removeprefix("edit/"))
+                if base and trainer == f"edit/{base}":
+                    return selected
     return trainer

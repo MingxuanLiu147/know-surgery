@@ -70,9 +70,9 @@ def test_preserves_callers_hydra_context():
 
 def test_explicit_recipe_and_overrides_support_other_models(tmp_path, monkeypatch):
     # This checks recipe selection, independently of a developer's model cache.
-    from know_surgery import preflight
+    from know_surgery.core import review
 
-    monkeypatch.setattr(preflight, "_local_model", lambda *args: None)
+    monkeypatch.setattr(review, "_local_model", lambda *args: None)
     result = run_surgery(
         {
             "operation": "edit",

@@ -8,19 +8,19 @@ import json
 import re
 from typing import Any
 
+from ..core import MODALITIES, REQUIRED_ROLES
+from ..core import PUBLIC_OPERATIONS as OPERATIONS
 from ..core.hydra_args import encode_hydra_override, surgery_argv
-from ..core.operations import MODALITIES, REQUIRED_ROLES
-from ..core.operations import PUBLIC_OPERATIONS as OPERATIONS
-from .cases import _records
-from .hooks import checkout_root, resolve_hook
+from ..resources import resource_root
+from . import _path, _utc, _write_json, read_json, run
 from .intent import _task_name
-from .io import _path, _utc, _write_json, read_json, run
+from .plan import _records
 
 
-def _plan_command(plan: dict[str, Any], method: str, *, preview: bool) -> list[str]:
+def plan_command(plan: dict[str, Any], method: str, *, preview: bool) -> list[str]:
     from know_surgery.resources import reference_trainer_for_experiment
 
-    root = checkout_root()
+    root = resource_root()
     operation = plan["operation"]
     modality = plan.get("modality", "text")
     if modality not in MODALITIES:
@@ -254,7 +254,3 @@ def cmd_run_operation(args: argparse.Namespace) -> int:
     )
     print(output)
     return 0 if all(item["returncode"] == 0 for item in results) else 1
-
-
-def plan_command(plan: dict[str, Any], method: str, *, preview: bool) -> list[str]:
-    return resolve_hook(_plan_command)(plan, method, preview=preview)

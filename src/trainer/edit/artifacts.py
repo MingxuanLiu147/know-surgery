@@ -25,8 +25,6 @@ _SCHEMA_VERSION = 1
 _STATE_HANDLERS = {
     "IKEEditor": ("ike_edit_state.json", "save_edit_state", "load_edit_state"),
     "SERACEditor": ("serac_archive.pt", "save_archive", "load_archive"),
-    "SERACCompactEditor": ("serac_compact_archive.pt", "save_archive", "load_archive"),
-    "WISEEditor": ("wise_adapter.pt", "save_adapter", "load_adapter"),
     "WISEMergeEditor": ("wise_merge_adapter.pt", "save_adapter", "load_adapter"),
     "GRACEEditor": ("grace_adapter.pt", "save_adapter", "load_adapter"),
     "AlphaEditEditor": ("alphaedit_state.pt", "save_editor_state", "load_editor_state"),
@@ -193,7 +191,7 @@ def load_edit_artifacts(model, tokenizer, directory, *, manifest=None):
     from transformers import TrainingArguments
 
     method = manifest["method"]
-    if method in {"SERACEditor", "SERACCompactEditor"}:
+    if method == "SERACEditor":
         import torch
 
         state = torch.load(

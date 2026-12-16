@@ -12,7 +12,7 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Release](https://img.shields.io/badge/release-v0.2.0-blue)](https://github.com/MingxuanLiu147/know-surgery/releases)
 [![GHCR](https://img.shields.io/badge/container-GHCR-48566a)](https://github.com/MingxuanLiu147/know-surgery/pkgs/container/know-surgery)
-![Models: 27](https://img.shields.io/badge/models-27-orange)
+![Models: 35](https://img.shields.io/badge/models-35-orange)
 ![Algorithms: 44](https://img.shields.io/badge/algorithms-44-yellow)
 ![Datasets: 23 (65 configs)](https://img.shields.io/badge/datasets-23%20(65%20configs)-teal)
 ![Skills: 19](https://img.shields.io/badge/agent%20skills-19-purple)
@@ -84,18 +84,18 @@ python examples/demo_real_edit.py
 
 ## 🧩 Available Components
 
-This repository provides **27 model configs**, **44 algorithm entries** (by operation and modality, including a retain-only reference), **23 benchmarks (65 dataset configs, including 5 canonical adapters)**, and **19 shared Agent Skills**. Full catalog details: [docs/algorithm-model-catalog.md](docs/algorithm-model-catalog.md).
+The [catalog](docs/algorithm-model-catalog.md) lists **35 model configs**, **44 method entries**, **23 benchmarks (65 data configs)** and **19 Skills**. Check each model–method pairing before use.
 
-🧠 **Supported Models (27 Configurations)**
+🧠 **Supported Models (35 Configurations)**
 
 | Modality | Family | Model Variants (`model=<name>`) |
 |---|---|---|
 | Text | GPT-2 / GPT-J | `gpt2`, `gpt2-xl`, `gpt-j-6b` |
-| Text | Llama 2 / 3 / 3.1 / 3.2 | `Llama-2-7b-hf`, `Llama-2-7b-chat-hf`, `Llama-2-13b-hf`, `Llama-3-8B-Instruct`, `Llama-3.1-8B-Instruct`, `Llama-3.2-1B-Instruct`, `Llama-3.2-3B-Instruct` |
-| Text | Qwen2.5 | `Qwen2.5-1.5B`, `Qwen2.5-1.5B-Instruct`, `Qwen2.5-3B-Instruct`, `Qwen2.5-7B-Instruct` |
+| Text | Llama 2 / 3 / 3.1 / 3.2 | `Llama-2-7b-hf`, `Llama-2-7b-chat-hf`, `Llama-2-13b-hf`, `Llama-3-8B-Instruct`, `Llama-3.1-8B-Instruct`, `Llama-3.2-1B-Instruct`, `Llama-3.2-1B`, `Llama-3.2-3B-Instruct` |
+| Text | Qwen2.5 / 3 | `Qwen2.5-1.5B`, `Qwen2.5-1.5B-Instruct`, `Qwen2.5-3B-Instruct`, `Qwen2.5-7B-Instruct`, `Qwen2.5-14B-Instruct`, `Qwen3-4B`, `Qwen3-8B` |
 | Text | DeepSeek-R1 Distill | `DeepSeek-R1-Distill-Qwen-1.5B`, `DeepSeek-R1-Distill-Qwen-7B`, `DeepSeek-R1-Distill-Llama-8B` |
-| Text | Phi / Gemma / Zephyr | `phi-1_5`, `Phi-3.5-mini-instruct`, `gemma-7b-it`, `zephyr-7b-beta` |
-| Image–Text | Qwen-VL / LLaVA / BLIP-2 | `Qwen2VL-2B`, `Qwen2VL-7B`, `Qwen2.5-VL-3B`, `Qwen3-VL-4B` *(config)*, `LLaVA-1.5-7B`, `BLIP2-OPT-2.7B` *(`MM_IKE`)* |
+| Text | Phi / Gemma / Zephyr | `phi-1_5`, `Phi-3.5-mini-instruct`, `Phi-4-mini-instruct`, `gemma-7b-it`, `gemma-2-2b-it`, `gemma-3-4b-it`, `zephyr-7b-beta` |
+| Image–Text | Qwen-VL / LLaVA / BLIP-2 | `Qwen2VL-2B`, `Qwen2VL-7B`, `Qwen2.5-VL-3B`, `Qwen2.5-VL-7B`, `Qwen3-VL-4B` *(config)*, `LLaVA-1.5-7B`, `BLIP2-OPT-2.7B` *(`MM_IKE`)* |
 
 🔬 **Supported Algorithms (44 Operation × Modality Entries)**
 
@@ -314,11 +314,11 @@ Open this checkout in **Codex** or **Claude Code** (`.claude/skills/`, or run `k
 | Path | Responsibility |
 |---|---|
 | [configs/](configs) | Single source of truth: `surgery.yaml`, `model/`, `data/`, `trainer/`, `eval/`, `experiment/`, `extensions/`. |
-| [src/surgery.py](src/surgery.py) & [preflight.py](src/know_surgery/preflight.py) | Operation/modality routing, Hydra composition, `model_path=` shorthand, and hash preflight. |
+| [surgery.py](src/surgery.py) · [preflight.py](src/know_surgery/preflight.py) | Routing and configuration review. |
 | `src/{model,data,trainer,evals}/` | Loaders, adapters, inject/edit/unlearn trainers, and evaluators. |
-| [src/know_surgery/](src/know_surgery) | Shared core (`core/`, `extensions/`, `workflows/`), `cli.py`, `api.py`, `agent.py`. |
+| [src/know_surgery/](src/know_surgery) | `core/review.py` · `extensions/` · `workflows/` · CLI / API |
 | [.claude/skills/](.claude/skills), [scripts/](scripts), [webui/](webui) | 19 Skills, data/baseline launchers, `skill_runtime.py`, and FastAPI/React workbench. |
-| [tests/](tests), [examples/](examples), [setup_data.py](setup_data.py), [docs/](docs) | Contract tests, 20 KiB size gate, data setup, Eiffel Tower demo, and guides. |
+| [tests/](tests) · [examples/](examples) · [docs/](docs) | Tests, examples and guides. |
 
 ---
 

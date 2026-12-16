@@ -9,10 +9,10 @@ import uuid
 from typing import Any
 
 from know_surgery.workflows.plan import build_plan
-from know_surgery.workflows.io import _write_json
+from know_surgery.workflows import _write_json
 from pathlib import Path
 from know_surgery.providers import REMOTE, provider_info, public_text, public_value
-from know_surgery.intent import requested_sample_count
+from know_surgery.core import requested_sample_count
 from know_surgery.resources import reference_trainer_for_experiment
 
 from .catalog import ROOT, RepositoryCatalog
@@ -173,8 +173,6 @@ def _localize_warning(warning: str, language: str = "zh") -> str:
         return "LoReFT 需要 pyreft 与 ReFT 数据整理器。"
     if warning.startswith("Multimodal injection requires"):
         return "多模态注入需要本地图文样本；请分别检查目标效果和保留探针。"
-    if warning.startswith("UNKE requires preservation data"):
-        return "UNKE 需要保留数据，公开包未提供此方法。"
     if warning.startswith("AnyEdit MEMIT/AlphaEdit backends require"):
         return "AnyEdit 的 MEMIT/AlphaEdit 后端在启用统计校正时需要相应统计量。"
     return "规划器发现需要人工检查的兼容性问题。"

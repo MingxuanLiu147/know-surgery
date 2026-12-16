@@ -30,6 +30,7 @@ DEMO_FILES = (
     "examples/data/event.json",
     "examples/data/sharegpt_sample.json",
     "examples/counterfact_anyedit/README.md",
+    "examples/counterfact_anyedit/results/command.txt",
 )
 PRIVATE_DIRS = (
     "docs/codex-tasks",
@@ -117,6 +118,8 @@ class DockerContextTests(unittest.TestCase):
 
             for name in (
                 *PRIVATE_DIRS,
+                "scripts/size-baseline.json",
+                ".claude/commands",
                 "webui/frontend/vite.config.js",
                 "webui/frontend/vite.config.d.ts",
             ):

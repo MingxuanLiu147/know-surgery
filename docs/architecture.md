@@ -24,10 +24,12 @@ src/
   extension_registry.py        public extension imports
   know_surgery/
     cli.py  api.py             installed CLI and synchronous Python API
-    preflight.py               review the actual model, inputs and parameters
-    core/                      operation metadata, Hydra arguments, file checks
+    preflight.py               parameter review, layer checks and confirmation
+    core/review.py             model paths, file identities and review hash
+    core/review_data.py        data files, probes and role overlap
+    core/review_methods.py     editor checkpoints, resume and statistics policies
     extensions/                manifest schema, discovery, validation, evidence
-    workflows/                 reusable planning, execution and analysis commands
+    workflows/                 intent, plan, command, smoke, sweep, analysis, release and CLI
 scripts/skill_runtime.py       checkout CLI for repository Skills
 .claude/skills/                shared definitions and wrappers for 19 Skills
 webui/

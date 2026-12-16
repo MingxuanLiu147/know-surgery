@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
 import re
 from pathlib import Path
@@ -16,25 +17,33 @@ from know_surgery.core.fs_safety import contained
 from .definitions import CURATED_DEMOS
 
 
-def _read_json(path: Path) -> dict[str, Any]:
+logger = logging.getLogger(__name__)
+
+
+def _read_mapping(path: Path, load) -> dict[str, Any]:
+    """Skip absent artifacts, surface corrupt files without losing other runs."""
     try:
         if path.stat().st_size > 12 * 1024 * 1024:
+            logger.warning("Skipping oversized result file %s", path)
             return {}
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        payload = load(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
         return {}
-    return payload if isinstance(payload, dict) else {}
+    except (OSError, UnicodeError, json.JSONDecodeError, yaml.YAMLError) as exc:
+        logger.warning("Unreadable result file %s (%s)", path, type(exc).__name__)
+        return {}
+    if not isinstance(payload, dict):
+        logger.warning("Expected an object in %s", path)
+        return {}
+    return payload
+
+
+def _read_json(path: Path) -> dict[str, Any]:
+    return _read_mapping(path, json.loads)
 
 
 def _read_yaml(path: Path) -> dict[str, Any]:
-    try:
-        payload = yaml.load(
-            path.read_text(encoding="utf-8"),
-            Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader),
-        )
-    except (OSError, yaml.YAMLError):
-        return {}
-    return payload if isinstance(payload, dict) else {}
+    return _read_mapping(path, yaml.safe_load)
 
 
 def _relative(path: Path, root: Path) -> str:
@@ -156,16 +165,15 @@ def _independent_cases(run_dir: Path) -> list[tuple[int, Path]]:
     records = index.get("cases")
     if index.get("edit_type") != "independent" or not isinstance(records, list):
         return []
-    indices = [item.get("case_index") for item in records if isinstance(item, dict)]
-    if (
-        len(indices) != len(records)
-        or any(type(value) is not int or value < 0 for value in indices)
-        or len(set(indices)) != len(indices)
-    ):
-        return []
     paths = []
+    seen = set()
     for record in records:
-        case_index = record["case_index"]
+        if not isinstance(record, dict):
+            return []
+        case_index = record.get("case_index")
+        if type(case_index) is not int or case_index < 0 or case_index in seen:
+            return []
+        seen.add(case_index)
         relative = Path("independent_cases") / f"{case_index:05d}"
         recorded = record.get("output_dir")
         # Stored paths can contain the original checkout prefix. Rebase only
