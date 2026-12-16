@@ -256,15 +256,11 @@ def _experiments(
                 experiment = "edit/counterfact/qwen25_1_5b_rome_100"
             elif method == "MEMIT":
                 experiment = "edit/counterfact/qwen25_1_5b_memit_100"
-            elif method == "FT":
-                experiment = "edit/model_coverage/qwen25_1_5b_ft_counterfact"
         elif dataset == "CounterFact_edit" and model == "gpt2":
             candidates = {
                 "FT": "edit/counterfact/gpt2_ft_workbench",
                 "ROME": "edit/counterfact/gpt2_rome_real",
                 "MEMIT": "edit/counterfact/gpt2_memit_real",
-                "IKE": "edit/model_coverage/gpt2_ike_counterfact",
-                "SERAC": "edit/model_coverage/gpt2_serac_counterfact",
             }
             experiment = candidates.get(method)
         elif dataset == "Alpaca_inject" and model == "Qwen2.5-7B-Instruct":

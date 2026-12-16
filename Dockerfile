@@ -40,11 +40,11 @@ RUN export HTTP_PROXY= HTTPS_PROXY= ALL_PROXY= http_proxy= https_proxy= all_prox
     && uv venv --python "${PYTHON_VERSION}" /opt/venv
 
 WORKDIR /workspace/know-surgery
-COPY requirements.txt requirements-know.lock ./
+COPY requirements.txt .github/requirements.lock ./
 # Use the full lock as constraints; request runtime requirements and lm-eval.
 # Optional methods may still pull their own notebook dependencies transitively.
 RUN export HTTP_PROXY= HTTPS_PROXY= ALL_PROXY= http_proxy= https_proxy= all_proxy=; \
-    sed '/^-e /d' requirements-know.lock > /tmp/know-surgery-constraints.txt \
+    sed '/^-e /d' requirements.lock > /tmp/know-surgery-constraints.txt \
     && uv pip install --python /opt/venv/bin/python \
        --constraint /tmp/know-surgery-constraints.txt \
        --requirement requirements.txt lm-eval==0.4.8 \

@@ -37,7 +37,7 @@ Use a task branch and keep each change reproducible.
   CLI/Skill and WebUI adapters call those implementations.
 - Keep new source files at or below 20,480 bytes. Existing oversized product
   files may shrink. When editing one, record its new measured size in
-  `.size-baseline.json`; remove the entry when it drops below the cap or is deleted.
+  `scripts/size-baseline.json`; remove the entry when it drops below the cap or is deleted.
 - Keep security policies specific to their callers. Extract common filesystem
   primitives without broadening accepted model or data paths.
 
@@ -80,4 +80,4 @@ as exit codes. The file-size hook checks staged Git blobs; CI uses the merge bas
 - [Component contracts](docs/components.md) and [method/model catalog](docs/algorithm-model-catalog.md)
 - [Evaluation and evidence](docs/evaluation.md) and [Python API](docs/python-api.md)
 - [Agent guide](docs/agent_mode.md) and [shared Skills](.claude/skills)
-- [WebUI](webui/README.md), [Docker](docs/docker.md) and [license notices](THIRD_PARTY_NOTICES.md)
+- [WebUI](webui/README.md), [Docker](docs/docker.md) and [license notices](LICENSES/THIRD_PARTY_NOTICES.md)

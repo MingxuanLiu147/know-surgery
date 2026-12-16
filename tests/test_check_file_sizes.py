@@ -31,7 +31,9 @@ def file(repo, path, size):
 
 
 def caps(repo, entries):
-    (repo / ".size-baseline.json").write_text(json.dumps(entries))
+    path = repo / "scripts/size-baseline.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(entries))
 
 
 def commit(repo):
@@ -140,7 +142,7 @@ def test_precise_exemptions_and_lookalikes(repo):
         "body.woff2",
         "webui/frontend/public/fonts/LICENSE.txt",
         "configs/data.yaml",
-        "demos/example.json",
+        "examples/counterfact_anyedit/results/example.json",
         "docs/codex-tasks/task.md",
         "webui/frontend/src/data/benchmark-results.json",
     ):

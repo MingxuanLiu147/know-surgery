@@ -263,7 +263,7 @@ Validate bundles statically without executing uploaded code: `python scripts/val
 
 ## 🤖 Agent-First Workbench & WebUI
 
-Open this checkout in **Codex** or **Claude Code** (`.claude/skills/`, linked from `.agents/skills`) to use 19 shared Skills with structured component discovery and fairness checks:
+Open this checkout in **Codex** or **Claude Code** (`.claude/skills/`, or run `know-surgery export-skills` to link `.agents/skills`) to use 19 shared Skills with structured component discovery and fairness checks:
 
 ```text
 > Check the local Python environment and model cache.
@@ -330,4 +330,4 @@ docker run --rm --network none know-surgery:local \
   know-surgery operation=edit experiment=edit/demo/eiffel_tower_ft --cfg job
 ```
 
-See [docs/docker.md](docs/docker.md) for GPU mounts and running WebUI on port `17860`. Know-Surgery builds on [OpenUnlearning](https://github.com/locuslab/open-unlearning), draws on [EasyEdit](https://github.com/zjunlp/EasyEdit) and the original methods, and takes inspiration from [TSFLab](https://github.com/D2I-Group/TSFLab) for agent-driven workflows. Released under [MIT License](LICENSE); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+See [docs/docker.md](docs/docker.md) for GPU mounts and running WebUI on port `17860`. Know-Surgery builds on [OpenUnlearning](https://github.com/locuslab/open-unlearning), draws on [EasyEdit](https://github.com/zjunlp/EasyEdit) and the original methods, and takes inspiration from [TSFLab](https://github.com/D2I-Group/TSFLab) for agent-driven workflows. Released under [MIT License](LICENSE); see [LICENSES/THIRD_PARTY_NOTICES.md](LICENSES/THIRD_PARTY_NOTICES.md).

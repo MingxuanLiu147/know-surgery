@@ -41,9 +41,8 @@ webui/
     pages/                     Workbench, Runs, Performance, Extensions, Model Compare
     components/  state/        shared controls, layout and task draft
     styles/                    theme tokens and domain-specific styles
-examples/                      runnable one-edit Python example and input
-demos/                         reusable cases, recipes and evaluation examples
-tests/                         API, ML, workflow and packaging regression tests
+examples/                      Eiffel Tower demo, sample data, and CounterFact snapshot
+tests/                         contract, packaging, API, and UI verification tests
 setup.py  MANIFEST.in          Python package and source distribution
 Dockerfile  .dockerignore      runtime image and its build-context boundary
 ```

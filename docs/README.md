@@ -13,7 +13,7 @@ Install, choose an operation, preview the configuration, then run and evaluate.
 
 | Topic / 主题 | Guide / 文档 |
 |---|---|
-| Entrypoints and execution flow / 入口与流程 | [Architecture](architecture.md) · [中文仓库导读](repository-tour.zh-CN.md) |
+| Entrypoints and execution flow / 入口与流程 | [Architecture](architecture.md) |
 | Recipes and overrides / 配方与参数 | [Run configuration](experiments.md) · [Hydra](hydra.md) |
 | Models, data and extensions / 模型、数据与扩展 | [Components](components.md) · [Method/model catalog](algorithm-model-catalog.md) · [Dataset table / 数据集表](../README.md#datasets) |
 | Metrics and outputs / 指标与产物 | [Evaluation](evaluation.md) |
@@ -21,7 +21,6 @@ Install, choose an operation, preview the configuration, then run and evaluate.
 | Skills and providers / Agent 技能与模型服务 | [Agent usage](agent_mode.md) |
 | Interactive workbench / 可视化工作台 | [WebUI](../webui/README.md) |
 | Containers / 容器安装 | [Docker](docker.md) |
-| Method and dataset sources / 方法与数据来源 | [References](links.md) |
 
 Model weights, full datasets and run outputs are prepared separately. Recipe
 coverage does not imply every model/method combination has been evaluated.

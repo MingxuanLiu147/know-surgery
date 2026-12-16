@@ -2,10 +2,8 @@
 
 import json
 
-import pytest
 import yaml
 
-from scripts.export_workbench_demo import export
 from webui.backend.results import CURATED_DEMOS, ResultStore
 
 
@@ -85,48 +83,6 @@ def measured_source(tmp_path):
     (source / "resolved_config.yaml").write_text(yaml.safe_dump(config))
     (source / "command.txt").write_text("python src/surgery.py")
     return source
-
-
-def test_public_snapshot_preserves_measurements_and_model_identity(tmp_path):
-    source = measured_source(tmp_path)
-    output = tmp_path / "published"
-    manifest = export(source, output)
-    assert json.loads((output / "public_summary.json").read_text()) == {
-        "reliability": 1.0,
-        "portability": None,
-    }
-    identity = json.loads((output / "model_configuration.json").read_text())
-    assert identity["config_json_sha256"] == "a" * 64
-    assert identity["original_config_json"]["rope_scaling"]["factor"] == 4.0
-    assert (
-        yaml.safe_load((output / "resolved_config.yaml").read_text())["model"][
-            "model_args"
-        ]["pretrained_model_name_or_path"]
-        == "Qwen/Qwen2.5-7B-Instruct"
-    )
-    assert (
-        manifest["command_kind"]
-        == "recipe_example_requires_matching_model_configuration"
-    )
-    assert all(
-        row["source_sha256"] and row["published_sha256"]
-        for row in manifest["source_files"]
-    )
-    assert (
-        json.loads((source / "environment.json").read_text())["python_executable"]
-        == "/private/bin/python"
-    )
-
-
-def test_public_snapshot_rejects_secrets_before_writing(tmp_path):
-    source = measured_source(tmp_path)
-    (source / "environment.json").write_text(
-        json.dumps({"note": "OPENAI_API_KEY=not-a-real-key"})
-    )
-    output = tmp_path / "published"
-    with pytest.raises(ValueError, match="credential"):
-        export(source, output)
-    assert not output.exists()
 
 
 def test_generation_exact_match_keeps_its_own_verified_denominator(tmp_path):

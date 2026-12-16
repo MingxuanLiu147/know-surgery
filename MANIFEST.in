@@ -1,14 +1,14 @@
-include README.md README.zh-CN.md LICENSE THIRD_PARTY_NOTICES.md setup_data.py
-include requirements.txt requirements-know.in requirements-know.lock Makefile Dockerfile .dockerignore
-recursive-include LICENSES *.txt
+include README.md README.zh-CN.md LICENSE setup_data.py
+include requirements.txt .github/requirements.lock Makefile Dockerfile .dockerignore
+recursive-include LICENSES *.txt *.md
 recursive-include assets *.png *.svg
 recursive-include configs *.yaml *.json
 recursive-include src *.py
 recursive-include .claude/skills *.md *.py *.json *.yaml
 recursive-include docs *.md
 prune docs/codex-tasks
-include examples/demo_real_edit.py examples/data/eiffel_tower.jsonl
-recursive-include demos *.json *.jsonl *.md *.yaml *.png
+include examples/demo_real_edit.py examples/data/eiffel_tower.jsonl examples/data/replacement_requests.jsonl examples/data/retention_benchmark.json examples/data/rule_ruletaker.json examples/data/procedure_wikihow.json examples/data/fact.json examples/data/event.json examples/data/sharegpt_sample.json
+recursive-include examples/counterfact_anyedit *.json *.md *.yaml
 recursive-include webui *.py
 include webui/frontend/package.json webui/frontend/package-lock.json
 include webui/frontend/tsconfig*.json webui/frontend/vite.config.ts webui/frontend/index.html
@@ -36,7 +36,7 @@ prune webui/backend/tests
 prune webui/backend/data
 prune tests
 prune validation
-prune .github
+prune .github/workflows
 exclude AGENTS.md
 exclude src/trainer/edit/unke_editor.py src/trainer/edit/preservation.py src/trainer/edit/research_unke_backend.py
 prune emnlp_demo

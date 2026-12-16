@@ -45,7 +45,7 @@ RuleTaker 示例使用现有训练数据、40 条测试样本和 5 条无关事�
 ```python
 config = {
     "operation": "edit",
-    "experiment": "edit/model_coverage/gpt2_ft_counterfact",
+    "experiment": "edit/counterfact/gpt2_ft_workbench",
     "overrides": ["max_edits=2", "trainer.method_args.num_steps=1"],
     "output_dir": "saves/edit/python-example",
 }

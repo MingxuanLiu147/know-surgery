@@ -76,7 +76,7 @@ def test_explicit_recipe_and_overrides_support_other_models(tmp_path, monkeypatc
     result = run_surgery(
         {
             "operation": "edit",
-            "experiment": "edit/model_coverage/gpt2_ft_counterfact",
+            "experiment": "edit/counterfact/gpt2_ft_workbench",
             "overrides": ["max_edits=2", "trainer.method_args.num_steps=1"],
             "output_dir": tmp_path / "custom",
         },
@@ -222,9 +222,10 @@ def _edit_config(target, counterfact_file):
         metadata.write_text('{"model_type":"gpt2","n_layer":12}')
     return {
         "operation": "edit",
-        "experiment": "edit/model_coverage/gpt2_ft_counterfact",
+        "experiment": "edit/counterfact/gpt2_ft_workbench",
         "output_dir": target,
         "overrides": [
+            "edit_type=single",
             f"model.model_args.pretrained_model_name_or_path='{model}'",
             "++data.edit.CounterFact_edit.args.data_path="
             + json.dumps(str(counterfact_file)),

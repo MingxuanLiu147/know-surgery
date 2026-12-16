@@ -29,11 +29,7 @@ a new experiment.
 The snapshot retains the native summaries, evaluations, input identity, model
 configuration, execution trace and public audit summary. `public_export_manifest.json`
 records original and exported file hashes and path substitutions. No model
-weights are bundled. Export an existing completed run with:
-
-```bash
-python scripts/export_workbench_demo.py saves/edit/COMPLETED_RUN
-```
+weights are bundled; the curated snapshot lives under `examples/counterfact_anyedit/results/`.
 
 The recorded checkpoint configuration SHA256 is
 `945ea4bf3fe3cf110e39167eea2805dba05bad4fc0647590d84bf004d52042ce`.

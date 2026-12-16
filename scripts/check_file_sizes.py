@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 LIMIT = 20_480
-BASELINE = ".size-baseline.json"
+BASELINE = "scripts/size-baseline.json"
 # The local research checkout also tracks historical non-product artifacts.
 # Only the whole-working-tree inventory excludes them. Staging a change or
 # submitting a PR still checks the actual changed paths.
@@ -37,7 +37,12 @@ def exempt(path):
     name = PurePosixPath(path)
     return (
         path.startswith(
-            ("configs/", "demos/", "docs/codex-tasks/", "webui/frontend/public/fonts/")
+            (
+                "configs/",
+                "examples/counterfact_anyedit/results/",
+                "docs/codex-tasks/",
+                "webui/frontend/public/fonts/",
+            )
         )
         or path == "webui/frontend/src/data/benchmark-results.json"
         or name.name == "package-lock.json"

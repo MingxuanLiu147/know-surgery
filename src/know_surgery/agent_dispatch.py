@@ -136,10 +136,10 @@ class SkillDispatcher:
         # Skills may read knowledge inputs and run artifacts, never server secrets.
         if not any(
             candidate.is_relative_to(self.root / name)
-            for name in ("data", "demos", "artifacts", "saves")
+            for name in ("data", "examples", "artifacts", "saves")
         ):
             raise ValueError(
-                "Input must be inside data/, demos/, artifacts/ or saves/."
+                "Input must be inside data/, examples/, artifacts/ or saves/."
             )
         if any(part.startswith(".") for part in candidate.relative_to(self.root).parts):
             raise ValueError("Hidden input paths are not allowed.")

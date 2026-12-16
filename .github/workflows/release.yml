@@ -18,10 +18,10 @@ jobs:
           python-version: "3.11.15"
       - name: Build wheel and source package
         run: |
-          sed '/^-e /d' requirements-know.lock > /tmp/build-constraints.txt
+          sed '/^-e /d' .github/requirements.lock > /tmp/build-constraints.txt
           python -m pip install -c /tmp/build-constraints.txt build setuptools wheel
           python -m build --no-isolation
-          cp requirements-know.lock dist/
+          cp .github/requirements.lock dist/requirements-know.lock
           cd dist
           sha256sum *.whl *.tar.gz *.lock > SHA256SUMS
       - uses: actions/upload-artifact@v4

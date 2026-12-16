@@ -24,9 +24,9 @@ trainer:
 eval:
   inject_metrics:
     task_accuracy:
-      eval_data_path: ${paths.root_dir}/demos/inject/basic/data/rule_ruletaker.json
+      eval_data_path: ${paths.root_dir}/examples/data/rule_ruletaker.json
     knowledge_retention:
-      benchmark_data_path: ${paths.root_dir}/demos/inject/basic/data/retention_benchmark.json
+      benchmark_data_path: ${paths.root_dir}/examples/data/retention_benchmark.json
       original_model_path: ${model.model_args.pretrained_model_name_or_path}
 
 task_name: ruletaker_lora_workbench

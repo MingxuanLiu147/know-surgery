@@ -40,19 +40,19 @@ The same dataset can be reused through its adapter. Supported modes and model ma
 
 For new ROME/MEMIT reproductions, select `ROME_Official` or `MEMIT_Official`. These profiles implement the original authors' target optimization, context generation and update formulas. `AlphaEdit_Official` supplies the corresponding AlphaEdit profile. The default trainer configurations retain `implementation_variant=native_adapted` for existing experiments; select the reference profile explicitly. Model adapters remain necessary.
 
-The complete GPT-2 and GPT-2-XL experiments are under `configs/experiment/edit/official/`:
+Representative GPT-2 reference profiles are under `configs/experiment/edit/counterfact/`:
 
 ```bash
-know-surgery operation=edit experiment=edit/official/gpt2_rome \
+know-surgery operation=edit experiment=edit/counterfact/gpt2_rome_real \
   task_name=rome_reference max_edits=1 trainer.args.bf16=false \
   model.model_args.pretrained_model_name_or_path=/path/to/gpt2 \
   model.tokenizer_args.pretrained_model_name_or_path=/path/to/gpt2 \
   +data.edit.CounterFact_edit.args.data_path=/path/to/counterfact.json --cfg job
 ```
 
-Change the experiment to `edit/official/gpt2_memit` or `edit/official/gpt2_alphaedit` for the corresponding method. Select `edit_type=batch` for one method call with multiple requests, or `edit_type=sequential` for cumulative updates. Reference profiles describe mechanisms, not a guarantee of published benchmark scores.
+Change the experiment to `edit/counterfact/gpt2_memit_real` or `edit/counterfact/gpt2_alphaedit_real` for the corresponding method. Select `edit_type=batch` for one method call with multiple requests, or `edit_type=sequential` for cumulative updates. Reference profiles describe mechanisms, not a guarantee of published benchmark scores.
 
-The `gpt2-xl_rome` and `gpt2-xl_memit` experiments load weights in FP32, matching the original authors' model-loading precision. Their smaller `gpt2_*` counterparts adapt the same algorithms to GPT-2. When a subject appears more than once, use a prompt such as `Paris and {} are different` with `subject=Paris` to identify the intended occurrence. The inserted subject is used consistently for target optimization and key extraction, including when generated context also mentions it. Plain prompts without `{}` retain first-occurrence selection.
+Larger architectures (such as GPT-2-XL) can override `model=gpt2-xl` alongside compatible weights and target modules. When a subject appears more than once, use a prompt such as `Paris and {} are different` with `subject=Paris` to identify the intended occurrence. The inserted subject is used consistently for target optimization and key extraction, including when generated context also mentions it. Plain prompts without `{}` retain first-occurrence selection.
 
 CounterFact adapters retain this template automatically. Canonical records can also provide an expanded `prompt` plus a matching `prompt_template`; displayed questions and evaluation continue to use the expanded prompt.
 
@@ -60,8 +60,7 @@ CounterFact adapters retain this template automatically. Canonical records can a
 
 The paper uses **Qwen2.5-7B-Instruct**, BF16/eager, seed 42 and 1,301 independent
 edits. Each case starts from the original weights. Main recipes are under
-`edit/zsre/qwen25_7b/`; the separate 3B recipes are model-size extensions, not
-the source of the current table. / 正文采用 7B；3B 配方供扩展使用，不对应正文结果。
+`edit/zsre/qwen25_7b/` (other model sizes can override `model=...`). / 正文采用 7B；其余尺寸可通过 `model=` 覆盖扩展。
 
 | Recipe | Implementation | Required resources |
 |---|---|---|
@@ -267,4 +266,4 @@ Keep `require_pretrained=true`; bypassing it does not replace training an auxili
 
 Use `save_edited_model=true` when you need to restore a run; some example experiments disable saving by default. Keep the entire output directory, including edit-state files and metadata. IKE embeds its demonstration corpus in saved state but still needs sentence-encoder weights. SERAC needs compatible auxiliary networks; WISE needs its side-memory state. AlphaEdit/AnyEdit continuation requires matching method and statistics settings.
 
-Use the project evaluator to restore runtime state and compare to the original model. Copying only Hugging Face weight files is insufficient for memory-based methods. See [evaluation](evaluation.md) for commands and metrics, and [third-party notices](../THIRD_PARTY_NOTICES.md) for method-specific terms.
+Use the project evaluator to restore runtime state and compare to the original model. Copying only Hugging Face weight files is insufficient for memory-based methods. See [evaluation](evaluation.md) for commands and metrics, and [third-party notices](../LICENSES/THIRD_PARTY_NOTICES.md) for method-specific terms.

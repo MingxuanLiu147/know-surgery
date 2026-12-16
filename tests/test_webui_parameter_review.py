@@ -50,7 +50,7 @@ def request_config(tmp_path, counterfact_file):
     tokenizer.save_pretrained(model)
     return ComposeRequest(
         operation="edit",
-        experiment="edit/model_coverage/gpt2_ft_counterfact",
+        experiment="edit/counterfact/gpt2_ft_workbench",
         smoke=True,
         task_name="review_test",
         overrides={

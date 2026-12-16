@@ -98,19 +98,14 @@ models:
     methods:
       FTEditor:
         status: "configured"
-        experiment: edit/model_coverage/gpt2_ft_counterfact
+        experiment: edit/counterfact/gpt2_ft_workbench
         evidence: null
         mapping_profile: null
         notes: "FT with a small optimization budget; inspect target and side-effect metrics."
-      IKEEditor:
-        status: "configured"
-        experiment: edit/model_coverage/gpt2_ike_counterfact
-        evidence: null
-        mapping_profile: null
-        notes: "IKE edit-memory configuration using token-overlap retrieval."
+      IKEEditor: *id001
       SERACEditor:
-        status: configured
-        experiment: edit/model_coverage/gpt2_serac_counterfact
+        status: registered
+        experiment: null
         evidence: null
         mapping_profile: null
         notes: "Requires method-specific inputs; alternative implementation checkpoints are not interchangeable."
@@ -139,8 +134,8 @@ models:
         mapping_profile: gpt2_transformer_h_mlp_c_fc
         notes: "GRACE with a model-specific adapter location and prompt-boundary lookup."
       AnyEditEditor:
-        status: configured
-        experiment: edit/editevery/gpt2_anyedit_real
+        status: registered
+        experiment: null
         evidence: null
         mapping_profile: gpt2_memit_are
         notes: "AnyEdit requires a compatible ARE backend, target chunks and preservation statistics."
@@ -180,12 +175,7 @@ models:
     notes: "Registered model size; supply compatible weights and method settings."
     methods:
       FTEditor: *id001
-      IKEEditor:
-        status: configured
-        experiment: edit/model_coverage/gpt2_xl_ike_counterfact
-        evidence: null
-        mapping_profile: null
-        notes: "IKE edit-memory configuration; check retrieval settings and available context length."
+      IKEEditor: *id001
       SERACEditor:
         status: registered
         experiment: null
@@ -224,12 +214,7 @@ models:
     notes: "Registered model architecture; supply compatible weights and method settings."
     methods:
       FTEditor: *id001
-      IKEEditor:
-        status: configured
-        experiment: edit/model_coverage/gpt_j_6b_ike_counterfact
-        evidence: null
-        mapping_profile: null
-        notes: "IKE edit-memory configuration; check retrieval settings and available context length."
+      IKEEditor: *id001
       SERACEditor:
         status: registered
         experiment: null
@@ -260,21 +245,11 @@ models:
     source_model_id: Qwen/Qwen2.5-1.5B-Instruct
     notes: "Model-specific recipes; check method assets before execution."
     methods:
-      FTEditor:
-        status: configured
-        experiment: edit/model_coverage/qwen25_1_5b_ft_counterfact
-        evidence: null
-        mapping_profile: null
-        notes: "FT with CounterFact data; set the editable layers and optimization budget."
-      IKEEditor:
-        status: configured
-        experiment: edit/model_coverage/qwen25_1_5b_ike_counterfact
-        evidence: null
-        mapping_profile: null
-        notes: "IKE edit-memory configuration using token-overlap retrieval."
+      FTEditor: *id001
+      IKEEditor: *id001
       SERACEditor:
-        status: configured
-        experiment: edit/model_coverage/qwen25_1_5b_serac_counterfact
+        status: registered
+        experiment: null
         evidence: null
         mapping_profile: null
         notes: "Requires method-specific inputs; alternative implementation checkpoints are not interchangeable."
@@ -320,8 +295,8 @@ models:
       FTEditor: *id001
       IKEEditor: *id001
       SERACEditor:
-        status: configured
-        experiment: edit/model_coverage/qwen25_1_5b_base_serac_counterfact
+        status: registered
+        experiment: null
         evidence: null
         mapping_profile: null
         notes: "Requires method-specific inputs; alternative implementation checkpoints are not interchangeable."
@@ -351,19 +326,19 @@ models:
     methods:
       FTEditor:
         status: configured
-        experiment: edit/model_coverage/qwen25_7b_ft_counterfact
+        experiment: edit/counterfact/ft
         evidence: null
         mapping_profile: null
         notes: "FT with CounterFact data; set the editable layers and optimization budget."
       IKEEditor:
         status: configured
-        experiment: edit/model_coverage/qwen25_7b_ike_counterfact
+        experiment: edit/zsre/qwen25_7b/ike
         evidence: null
         mapping_profile: null
         notes: "IKE edit-memory configuration using token-overlap retrieval."
       SERACEditor:
         status: configured
-        experiment: edit/model_coverage/qwen25_7b_serac_counterfact
+        experiment: edit/zsre/qwen25_7b/serac
         evidence: null
         mapping_profile: null
         notes: "Requires method-specific inputs; alternative implementation checkpoints are not interchangeable."
@@ -411,21 +386,11 @@ models:
     source_model_id: meta-llama/Llama-3.2-1B-Instruct
     notes: "Use the model-specific recipe and check local weights and method assets."
     methods:
-      FTEditor:
-        status: configured
-        experiment: edit/model_coverage/llama32_1b_ft_counterfact
-        evidence: null
-        mapping_profile: null
-        notes: "FT with CounterFact data; set the editable layers and optimization budget."
-      IKEEditor:
-        status: configured
-        experiment: edit/model_coverage/llama32_1b_ike_counterfact
-        evidence: null
-        mapping_profile: null
-        notes: "IKE edit-memory configuration using token-overlap retrieval."
+      FTEditor: *id001
+      IKEEditor: *id001
       SERACEditor:
-        status: configured
-        experiment: edit/model_coverage/llama32_1b_serac_counterfact
+        status: registered
+        experiment: null
         evidence: null
         mapping_profile: null
         notes: "Requires method-specific inputs; alternative implementation checkpoints are not interchangeable."
@@ -453,21 +418,11 @@ models:
     source_model_id: meta-llama/Llama-3.2-3B-Instruct
     notes: "Model-specific recipes; check layer mappings and method assets."
     methods:
-      FTEditor:
-        status: configured
-        experiment: edit/model_coverage/llama32_3b_ft_counterfact
-        evidence: null
-        mapping_profile: null
-        notes: "FT with CounterFact data; set the editable layers and optimization budget."
-      IKEEditor:
-        status: configured
-        experiment: edit/model_coverage/llama32_3b_ike_counterfact
-        evidence: null
-        mapping_profile: null
-        notes: "IKE edit-memory configuration using token-overlap retrieval."
+      FTEditor: *id001
+      IKEEditor: *id001
       SERACEditor:
-        status: configured
-        experiment: edit/model_coverage/llama32_3b_serac_counterfact
+        status: registered
+        experiment: null
         evidence: null
         mapping_profile: null
         notes: "Requires method-specific inputs; alternative implementation checkpoints are not interchangeable."
@@ -500,21 +455,11 @@ models:
     source_model_id: meta-llama/Llama-3.1-8B-Instruct
     notes: This is the 3.1 checkpoint, not an alias for the original Meta-Llama-3-8B-Instruct.
     methods:
-      FTEditor:
-        status: configured
-        experiment: edit/model_coverage/llama31_8b_ft_counterfact
-        evidence: null
-        mapping_profile: null
-        notes: "FT with CounterFact data; set the editable layers and optimization budget."
-      IKEEditor:
-        status: configured
-        experiment: edit/model_coverage/llama31_8b_ike_counterfact
-        evidence: null
-        mapping_profile: null
-        notes: "IKE edit-memory configuration using token-overlap retrieval."
+      FTEditor: *id001
+      IKEEditor: *id001
       SERACEditor:
-        status: configured
-        experiment: edit/model_coverage/llama31_8b_serac_counterfact
+        status: registered
+        experiment: null
         evidence: null
         mapping_profile: null
         notes: "Requires method-specific inputs; alternative implementation checkpoints are not interchangeable."

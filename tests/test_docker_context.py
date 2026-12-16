@@ -19,7 +19,18 @@ RESTRICTED_MODULES = (
 )
 
 
-DEMO_FILES = ("examples/demo_real_edit.py", "examples/data/eiffel_tower.jsonl")
+DEMO_FILES = (
+    "examples/demo_real_edit.py",
+    "examples/data/eiffel_tower.jsonl",
+    "examples/data/replacement_requests.jsonl",
+    "examples/data/retention_benchmark.json",
+    "examples/data/rule_ruletaker.json",
+    "examples/data/procedure_wikihow.json",
+    "examples/data/fact.json",
+    "examples/data/event.json",
+    "examples/data/sharegpt_sample.json",
+    "examples/counterfact_anyedit/README.md",
+)
 PRIVATE_DIRS = (
     "docs/codex-tasks",
     "emnlp_demo",
@@ -110,13 +121,15 @@ class DockerContextTests(unittest.TestCase):
                 "webui/frontend/vite.config.d.ts",
             ):
                 self.assertFalse((context / name).exists(), name)
-            self.assertEqual(
-                {
-                    f.relative_to(context).as_posix()
-                    for f in (context / "examples").rglob("*")
-                    if f.is_file()
-                },
-                set(DEMO_FILES),
+            examples_files = {
+                f.relative_to(context).as_posix()
+                for f in (context / "examples").rglob("*")
+                if f.is_file()
+            }
+            self.assertTrue(set(DEMO_FILES) <= examples_files)
+            self.assertIn(
+                "examples/counterfact_anyedit/results/run_trace.json",
+                examples_files,
             )
             for path in context.rglob("*"):
                 if path.is_file() and path.suffix in {

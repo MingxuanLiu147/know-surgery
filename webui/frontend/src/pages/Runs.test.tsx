@@ -17,7 +17,7 @@ const root = createRoot(container);
 afterEach(() => { act(() => root.render(null)); vi.clearAllMocks(); });
 
 it("opens recorded CLI results as read only without creating a workbench job", async () => {
-  const result: ResultDetail = { id: "published", name: "Four independent CounterFact edits", path: "demos/editing/counterfact_anyedit/results",
+  const result: ResultDetail = { id: "published", name: "Four independent CounterFact edits", path: "examples/counterfact_anyedit/results",
     operation: "edit", status: "success", evidence_level: "local_validation", updated_at: 0, metadata: {}, metrics: [], files: [], timeline: [] };
   vi.mocked(api.runs).mockResolvedValue({ runs: [] });
   vi.mocked(api.results).mockResolvedValue({ results: [result] });

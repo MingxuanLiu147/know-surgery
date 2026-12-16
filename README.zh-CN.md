@@ -263,7 +263,7 @@ python src/eval.py model=Qwen2.5-3B-Instruct eval=inject task_name=eval_inject m
 
 ## 🤖 Agent-First 工作台与 WebUI
 
-在 **Codex** 或 **Claude Code** 中打开本仓库（`.claude/skills/`，由 `.agents/skills` 软链指向），即可调用 19 个共享 Skills 完成组件查询、预检与公平比对：
+在 **Codex** 或 **Claude Code** 中打开本仓库（`.claude/skills/`，可由 `know-surgery export-skills` 导出），调用 19 个共享 Skills：
 
 ```text
 > 检查本机 Python 环境、依赖与本地模型缓存。
@@ -330,4 +330,4 @@ docker run --rm --network none know-surgery:local \
   know-surgery operation=edit experiment=edit/demo/eiffel_tower_ft --cfg job
 ```
 
-模型挂载、GPU 运行与端口 `17860` 说明见 [docs/docker.md](docs/docker.md)。Know-Surgery 基于 [OpenUnlearning](https://github.com/locuslab/open-unlearning) 构建，参考了 [EasyEdit](https://github.com/zjunlp/EasyEdit) 与各方法原始实现，并借鉴了 [TSFLab](https://github.com/D2I-Group/TSFLab) 的 Agent 驱动科研工作流设计。代码采用 [MIT 许可](LICENSE)，第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+模型挂载与端口 `17860` 见 [docs/docker.md](docs/docker.md)。Know-Surgery 基于 [OpenUnlearning](https://github.com/locuslab/open-unlearning)，参考 [EasyEdit](https://github.com/zjunlp/EasyEdit) 与原方法实现及 [TSFLab](https://github.com/D2I-Group/TSFLab) Agent 工作流；[MIT 许可](LICENSE)，声明见 [THIRD_PARTY_NOTICES](LICENSES/THIRD_PARTY_NOTICES.md)。

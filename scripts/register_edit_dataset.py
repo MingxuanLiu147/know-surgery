@@ -294,7 +294,7 @@ def main():
     p.add_argument(
         "--regression-fixture",
         type=Path,
-        default=ROOT / "demos/editing/replacement/requests.jsonl",
+        default=ROOT / "examples/data/replacement_requests.jsonl",
     )
     try:
         args = p.parse_args()

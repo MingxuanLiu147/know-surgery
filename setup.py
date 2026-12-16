@@ -98,7 +98,7 @@ setup(
     long_description_content_type="text/markdown",
     url="https://github.com/MingxuanLiu147/know-surgery",
     license="MIT",
-    license_files=["LICENSE", "THIRD_PARTY_NOTICES.md", "LICENSES/*.txt"],
+    license_files=["LICENSE", "LICENSES/*.txt", "LICENSES/THIRD_PARTY_NOTICES.md"],
     packages=find_packages("src") + ["know_surgery.configs"],
     package_dir={"": "src", "know_surgery.configs": "configs"},
     py_modules=[path.stem for path in sorted((ROOT / "src").glob("*.py"))],

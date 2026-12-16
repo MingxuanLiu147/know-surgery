@@ -5,7 +5,7 @@
 Run commands from the repository root after installation. The common form is:
 
 ```bash
-know-surgery operation=edit experiment=edit/model_coverage/gpt2_ft_counterfact \
+know-surgery operation=edit experiment=edit/counterfact/gpt2_ft_workbench \
   task_name=my_edit --cfg job
 ```
 
@@ -26,7 +26,7 @@ Python API previews and WebUI previews use this same checker.
 |---|---|---|
 | `unlearning` | `configs/unlearn.yaml` | `unlearn/tofu/default` |
 | `inject` | `configs/inject.yaml` | `inject/ruletaker/default` |
-| `edit` | `configs/edit.yaml` | `edit/model_coverage/gpt2_ft_counterfact` |
+| `edit` | `configs/edit.yaml` | `edit/counterfact/gpt2_ft_workbench` |
 
 Experiment IDs are paths below `configs/experiment/`, without `.yaml`. A complete recipe chooses model, trainer, datasets and evaluation. Use `configs/extensions/recipes.yaml` to find curated combinations.
 
@@ -41,7 +41,7 @@ know-surgery operation=inject experiment=inject/ruletaker/default \
   trainer=inject/LoRA task_name=rules_lora --cfg job
 
 # ROME: GPT-2 model mapping with reference-method settings.
-know-surgery operation=edit experiment=edit/official/gpt2_rome \
+know-surgery operation=edit experiment=edit/counterfact/gpt2_rome_real \
   task_name=rome_edit max_edits=1 --cfg job
 ```
 
@@ -68,7 +68,7 @@ Override existing keys with `key=value`; add missing keys with `+key=value`. Use
 Local weights example:
 
 ```bash
-know-surgery operation=edit experiment=edit/model_coverage/gpt2_ft_counterfact \
+know-surgery operation=edit experiment=edit/counterfact/gpt2_ft_workbench \
   task_name=local_edit \
   model.model_args.pretrained_model_name_or_path=/path/to/gpt2 \
   model.tokenizer_args.pretrained_model_name_or_path=/path/to/gpt2 \
@@ -93,7 +93,7 @@ The selected method determines whether a batch uses a joint solve. Reference IKE
 For sequential editing, evaluate earlier requests at chosen steps:
 
 ```bash
-know-surgery operation=edit experiment=edit/official/gpt2_alphaedit \
+know-surgery operation=edit experiment=edit/counterfact/gpt2_alphaedit_real \
   task_name=sequential_edits edit_type=sequential max_edits=100 \
   'edit_history_eval_steps=[1,20,50,100]' --cfg job
 ```

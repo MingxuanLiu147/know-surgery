@@ -23,7 +23,6 @@ EXPERIMENT = "experiment=unlearn/multimodal/"
     [
         BARE,
         [EXPERIMENT + "mllmu_npo_rt_qwen25vl3b"],
-        [EXPERIMENT + "mllmu_npo_rt_paper_qwen25vl3b"],
     ],
 )
 def test_qwen_npo_training_protocol(selection, monkeypatch):

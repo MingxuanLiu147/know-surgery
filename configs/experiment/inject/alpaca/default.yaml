@@ -1,6 +1,6 @@
 # @package _global_
 # Alpaca LoRA injection — general SFT-format baseline (not a Fact/Event knowledge benchmark).
-# Fact and Event knowledge use demos/inject/basic/data/{fact,event}.json separately.
+# Fact and Event knowledge use examples/data/{fact,event}.json separately.
 
 defaults:
   - override /model: Qwen2.5-7B-Instruct

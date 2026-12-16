@@ -2,14 +2,31 @@
 # Preserve the explicitly selected legacy GPT-2 workbench recipe.
 
 defaults:
-  - /experiment/edit/model_coverage/gpt2_ft_counterfact
+  - override /model: gpt2
+  - override /trainer: edit/FT
+  - override /data: edit
+  - override /data/datasets@data.edit: CounterFact_edit
+  - override /eval: edit
   - _self_
 
 edit_type: independent
 max_edits: 4
+save_edit_summary: true
+save_edited_model: false
 
 trainer:
+  args:
+    do_eval: true
+    bf16: false
   method_args:
+    layers: [4, 5]
     num_steps: 25
+
+data:
+  edit:
+    CounterFact_edit:
+      args:
+        split: train
+        max_length: 256
 
 task_name: counterfact_ft_workbench

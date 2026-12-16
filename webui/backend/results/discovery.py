@@ -53,7 +53,7 @@ def _operation(relative_path: str) -> str:
     if len(parts) < 2:
         return "unknown"
     lane = parts[1]
-    if parts[0] == "demos" and lane == "editing":
+    if parts[:2] == ("examples", "counterfact_anyedit"):
         return "edit"
     return {
         "unlearn": "unlearning",

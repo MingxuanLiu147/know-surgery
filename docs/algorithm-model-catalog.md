@@ -124,7 +124,7 @@ CLI operation: `operation=edit`. Requests specify the prompt and new target, wit
 
 ## Additional records
 
-UnKEBench records can be used with the distributed editors. For the UnKE algorithm and the optional AnyEdit backend, see the [distribution terms](../THIRD_PARTY_NOTICES.md).
+UnKEBench records can be used with the distributed editors. For the UnKE algorithm and the optional AnyEdit backend, see [notices](../LICENSES/THIRD_PARTY_NOTICES.md).
 
 For execution settings, see the [editing guide](../docs/editing.md), [experiment configuration guide](../docs/experiments.md), and [evaluation guide](../docs/evaluation.md). Preview the composed configuration before starting a run.
 

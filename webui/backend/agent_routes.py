@@ -25,7 +25,7 @@ _agent_tasks: dict[str, asyncio.Task] = {}
 
 
 def read_response_examples(root: Path) -> list[dict[str, Any]]:
-    path = root / "demos" / "response_comparisons.json"
+    path = root / "examples" / "response_comparisons.json"
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):

@@ -172,7 +172,7 @@ new output directory.
 
 The local `manifest.json` records source hashes, splits, selected row indices and
 output hashes. Injection retention uses the bundled
-`demos/inject/basic/data/retention_benchmark.json` with five factual questions.
+`examples/data/retention_benchmark.json` with five factual questions.
 
 For existing local checkpoints, set these optional variables **before starting
 the backend**:
@@ -193,7 +193,7 @@ recipes use `meta-llama/Llama-3.2-1B-Instruct` and
 server's Hugging Face cache. All three default recipes use PyTorch SDPA attention.
 
 To reproduce the saved CounterFact example, use a checkpoint matching
-`demos/editing/counterfact_anyedit/results/model_configuration.json`. The measured
+`examples/counterfact_anyedit/results/model_configuration.json`. The measured
 checkpoint's configuration uses YaRN with factor 4 and original context length
 32,768; its configuration hash is recorded with the results. A generic same-name
 model ID may resolve a different configuration.

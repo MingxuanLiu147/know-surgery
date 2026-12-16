@@ -249,7 +249,7 @@ def test_cli_preflight_and_rejection_do_not_import_training(
         ("wise", "WISEMergeEditor"),
     ],
 )
-@pytest.mark.parametrize("model_size,loss_layer", [("3b", 35), ("7b", 27)])
+@pytest.mark.parametrize("model_size,loss_layer", [("7b", 27)])
 def test_eight_recipes_share_the_pinned_protocol(
     method, handler, model_size, loss_layer
 ):
@@ -296,7 +296,7 @@ def test_external_data_root_is_pinned_in_composed_config(config, tmp_path):
 
 
 def test_prepared_cli_configuration_can_be_saved_without_hydra_runtime():
-    cfg, _ = _compose_config(["operation=edit", "experiment=edit/zsre/qwen25_3b/ft"])
+    cfg, _ = _compose_config(["operation=edit", "experiment=edit/zsre/qwen25_7b/ft"])
     prepare_config(cfg)
     assert "HydraConfig" not in OmegaConf.to_yaml(cfg, resolve=True)
 

@@ -129,7 +129,7 @@ def test_skill_never_turns_a_preview_into_automatic_confirmation(monkeypatch):
     assert command[-2:] == ["--reviewed-config", "a" * 64]
 
 
-@pytest.mark.parametrize("model_id", ["Qwen2.5-3B-Instruct", "Qwen2.5-7B-Instruct"])
+@pytest.mark.parametrize("model_id", ["Qwen2.5-7B-Instruct"])
 def test_all_eight_zsre_methods_resolve_and_keep_their_reference_profiles(model_id):
     from surgery import _compose_config
 

@@ -1,0 +1,2 @@
+# Same-recipe example; match model_configuration.json to reproduce measurements.
+python src/surgery.py --config-name=surgery.yaml operation=edit experiment=edit/counterfact/workbench task_name=counterfact_anyedit_workbench ++trainer.args.seed=42

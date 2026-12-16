@@ -201,7 +201,7 @@ CURATED_DEMOS: list[dict[str, Any]] = [
         "model": "Qwen2.5-7B-Instruct",
         "trainer": "AnyEditEditor",
         "datasets": ["edit/CounterFact_edit"],
-        "path": "demos/editing/counterfact_anyedit/results",
+        "path": "examples/counterfact_anyedit/results",
         "title": {
             "en": "Qwen2.5-7B · AnyEdit · CounterFact",
             "zh": "Qwen2.5-7B · AnyEdit · CounterFact",

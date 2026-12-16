@@ -5,7 +5,7 @@ one of three operations: `unlearning`, `inject` or `edit`.
 
 ```bash
 python src/surgery.py --config-name=surgery.yaml \
-  operation=edit experiment=examples/edit_replacement_intent_demo --cfg job
+  operation=edit experiment=edit/demo/eiffel_tower_ft --cfg job
 ```
 
 `--cfg job` prints the combined configuration without loading model weights.
@@ -15,7 +15,7 @@ Remove it to execute after reviewing the inputs and output directory.
 
 - `model=gpt2` selects `configs/model/gpt2.yaml`.
 - `trainer=edit/FT` selects `configs/trainer/edit/FT.yaml`.
-- `experiment=examples/edit_replacement_intent_demo` selects the example above.
+- `experiment=edit/demo/eiffel_tower_ft` selects the example above.
 - `task_name=my_edit` names the run and its output directory.
 
 Experiments use `defaults` to select components and nested mappings to override
@@ -46,7 +46,7 @@ Use dot notation to replace an existing value:
 
 ```bash
 python src/surgery.py --config-name=surgery.yaml \
-  operation=edit experiment=examples/edit_replacement_intent_demo \
+  operation=edit experiment=edit/demo/eiffel_tower_ft \
   model.model_args.pretrained_model_name_or_path=/path/to/model \
   model.tokenizer_args.pretrained_model_name_or_path=/path/to/model \
   trainer.method_args.num_steps=5 task_name=my_edit --cfg job

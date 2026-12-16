@@ -9,7 +9,7 @@ Reuse an existing handler whenever it accepts your model or data format. Most cu
 Select a model configuration with `model=<name>`, then override both weight and tokenizer paths:
 
 ```bash
-know-surgery operation=edit experiment=edit/model_coverage/gpt2_ft_counterfact \
+know-surgery operation=edit experiment=edit/counterfact/gpt2_ft_workbench \
   task_name=local_model \
   model.model_args.pretrained_model_name_or_path=/path/to/gpt2 \
   model.tokenizer_args.pretrained_model_name_or_path=/path/to/gpt2 --cfg job

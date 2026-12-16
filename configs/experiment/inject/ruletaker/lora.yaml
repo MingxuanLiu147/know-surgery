@@ -26,6 +26,6 @@ trainer:
 # python src/eval.py --config-name=eval.yaml experiment=eval/inject/default \
 #   task_name=ruletaker_eval \
 #   inject_model_path=saves/inject/<task_name> \
-#   eval_data_path=demos/inject/basic/data/rule_ruletaker.json \
-#   benchmark_data_path=demos/inject/basic/data/retention_benchmark.json \
+#   eval_data_path=examples/data/rule_ruletaker.json \
+#   benchmark_data_path=examples/data/retention_benchmark.json \
 #   original_model_path=<base_model>
